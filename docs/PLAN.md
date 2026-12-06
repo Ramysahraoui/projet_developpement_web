@@ -108,7 +108,7 @@ Le code est prêt à être branché sur le vrai service. Argument de démonstrat
 ## 5. Découpage en tâches
 
 ### Phase 0 – Cadrage
-- [ ] 0.1 Réponse de l'enseignant sur Leaflet, tuiles OpenStreetMap, Chart.js, GeoJSON Natural Earth, polices, bibliothèque QR code
+- [x] 0.1 Accord de l'enseignant sur Leaflet, les tuiles OpenStreetMap et les contours Natural Earth. Chart.js et la bibliothèque QR code ne sont finalement pas utilisés (graphiques en CSS et SVG)
 - [ ] 0.2 Questions ouvertes : objet de la validation du gestionnaire, purge à 24 h sans tâche planifiée, envoi d'emails en local
 - [ ] 0.3 Figer les rôles
 - [ ] 0.4 Règles métier écrites : transitions de statut, droits par rôle, règles du budget
@@ -134,7 +134,7 @@ Le code est prêt à être branché sur le vrai service. Argument de démonstrat
 ### Phase 3 – Socle MVC
 - [x] 3.1 Routeur, contrôleur de base, PDO, autoload
 - [x] 3.2 Classes de vue de base : layout, en-tête, menu latéral, traduction AR / FR / EN
-- [x] 3.3 Composants génériques : tableau, filtres, graphique, alertes, pagination (carte : avec 4.10, après l'accord sur Leaflet)
+- [x] 3.3 Composants génériques : tableau, filtres, graphique, alertes, pagination (carte : avec 4.10)
 - [x] 3.4 Sécurité : sessions, CSRF, échappement, hachage des mots de passe, contrôle d'accès par rôle
 - [x] 3.5 Bibliothèque de fonctions utilitaires
 
@@ -148,7 +148,7 @@ Le code est prêt à être branché sur le vrai service. Argument de démonstrat
 - [x] 4.7 §3 Tableau national : recherche, filtres combinés Ajax, appels en cours d'abord
 - [x] 4.8 §4 Tableau de bord : indicateurs, taux, répartitions, pipeline
 - [x] 4.9 §5 Analyse des échecs et des besoins d'accompagnement
-- [x] 4.10 §7 Carte mondiale (Leaflet 1.9.4 en copie locale, tuiles OpenStreetMap, contours Natural Earth : à confirmer avec l'enseignant, point 0.1)
+- [x] 4.10 §7 Carte mondiale (Leaflet 1.9.4 en copie locale, tuiles OpenStreetMap, contours Natural Earth : accord de l'enseignant)
 - [x] 4.11 Innovation : suggestion de partenaires, alertes d'échéance, projets à accompagner, vérifications avant soumission, risque d'échec
 - [x] 4.12 Page « Questions du ministère », entonnoir national, export CSV, fiche imprimable
 
