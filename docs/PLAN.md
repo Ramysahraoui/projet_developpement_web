@@ -102,7 +102,7 @@ Le code est prêt à être branché sur le vrai service. Argument de démonstrat
   `DzdsSimule` (démonstration) et `Dzds` (à brancher plus tard),
   choisie par un paramètre de configuration.
 - **Base de données** : table `dzds_identite_test` (identités fictives avec NIN) ; colonnes
-  `fournisseur_identite` et `identifiant_externe` sur les utilisateurs ; table des codes
+  `fournisseur_identite` et `nin` sur les utilisateurs ; table des codes
   d'autorisation à usage unique avec expiration.
 
 ## 5. Découpage en tâches
