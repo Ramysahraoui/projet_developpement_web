@@ -16,21 +16,38 @@ pas de dégradés ni d'ombres colorées, libellés courts sans point final.
 
 ## Typographie
 
-| Style | Police | Taille / interligne |
-|---|---|---|
-| Titre/Affichage | Poppins SemiBold | 32 / 40 |
-| Titre/H1 | Poppins SemiBold | 24 / 32 |
-| Titre/H2 | Poppins Medium | 20 / 28 |
-| Titre/H3 | Poppins Medium | 16 / 24 |
-| Texte/Corps | Inter Regular | 14 / 20 |
-| Texte/Corps fort | Inter Medium | 14 / 20 |
-| Texte/Petit | Inter Regular | 12 / 16 |
-| Texte/Libellé | Inter Medium | 13 / 16 |
-| Chiffre/KPI | Inter Medium (chiffres tabulaires) | 28 / 32 |
-| Arabe/Corps | Noto Sans Arabic Regular | 15 / 24 |
+Une seule famille, Inter, la plus proche de la police système d'Apple ; Noto Sans Arabic pour
+l'arabe. La hiérarchie vient de la taille, de la graisse et de l'interligne ensemble.
 
-Interlettrage à 0 partout. Seul le titre d'affichage (32 px) peut descendre à -1 %. L'arabe
-reste toujours à 0.
+| Style | Police | Taille / interligne | Interlettrage |
+|---|---|---|---|
+| Titre/Affichage | Inter Semi Bold | 32 / 36 | −2 % |
+| Chiffre/KPI | Inter Semi Bold (chiffres tabulaires) | 28 / 32 | −2 % |
+| Titre/H1 | Inter Semi Bold | 24 / 30 | −1,5 % |
+| Titre/H2 | Inter Semi Bold | 20 / 26 | −1 % |
+| Titre/H3 | Inter Semi Bold | 16 / 22 | −0,5 % |
+| Texte/Corps | Inter Regular | 14 / 20 | 0 |
+| Texte/Corps fort | Inter Medium | 14 / 20 | 0 |
+| Texte/Libellé | Inter Medium | 13 / 18 | +0,5 % |
+| Texte/Petit | Inter Regular | 12 / 16 | +1 % |
+| Arabe/Corps | Noto Sans Arabic Regular | 15 / 24 | 0 |
+
+L'interlettrage dépend de la taille (passe « apple-design », d'après *The Details of UI
+Typography*, WWDC 2020) : serré quand le texte grandit, légèrement ouvert quand il est petit.
+L'arabe, écriture liée, reste toujours à 0. Cette règle remplace celle de la passe unslop
+(interlettrage à 0 sous 32 px).
+
+## Matières et mouvement
+
+- **En-têtes** : matière claire et translucide (blanc à 72 %, flou d'arrière-plan 20 px), collée
+  en haut ; le contenu défile dessous. Pas de filet : une ombre légère n'apparaît que lorsque du
+  contenu passe sous l'en-tête.
+- **Barre latérale** : matière pleine et sombre, réservée à la structure.
+- **Appui** : retour immédiat sur le bouton (échelle 0,97 en 100 ms), sans attendre le relâchement.
+- **Préférences du système** : mouvement réduit (transitions quasi nulles, sans mise à
+  l'échelle), transparence réduite et contraste élevé (en-têtes opaques, bordures marquées).
+- Les valeurs de ressort pour les futurs panneaux et la carte sont sur la planche « Mouvement,
+  matières et typographie » de la page « Composants » dans Figma.
 
 ### Règles de finition (passe unslop du 06/12/2026)
 

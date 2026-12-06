@@ -1,2 +1,4 @@
 stockage/emails.log
 .claude/
+app/config.local.php
+en-ligne/

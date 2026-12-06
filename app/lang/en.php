@@ -462,4 +462,5 @@ return [
     'Créer le compte' => 'Create account',
     'Mes projets' => 'My projects',
     'Le dossier stockage/ n\'est pas accessible en écriture.' => 'The stockage/ folder is not writable.',
+    'Projet universitaire (TDW 2026-2027) avec des données fictives. Ce site n\'est pas un service du ministère.' => 'University project (TDW 2026-2027) with fictitious data. This site is not a ministry service.',
 ];

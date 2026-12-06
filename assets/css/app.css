@@ -2,9 +2,6 @@
 @font-face { font-family: 'Inter'; src: url('../fonts/inter-latin-400-normal.woff2') format('woff2'); font-weight: 400; font-display: swap; }
 @font-face { font-family: 'Inter'; src: url('../fonts/inter-latin-500-normal.woff2') format('woff2'); font-weight: 500; font-display: swap; }
 @font-face { font-family: 'Inter'; src: url('../fonts/inter-latin-600-normal.woff2') format('woff2'); font-weight: 600; font-display: swap; }
-@font-face { font-family: 'Poppins'; src: url('../fonts/poppins-latin-400-normal.woff2') format('woff2'); font-weight: 400; font-display: swap; }
-@font-face { font-family: 'Poppins'; src: url('../fonts/poppins-latin-500-normal.woff2') format('woff2'); font-weight: 500; font-display: swap; }
-@font-face { font-family: 'Poppins'; src: url('../fonts/poppins-latin-600-normal.woff2') format('woff2'); font-weight: 600; font-display: swap; }
 @font-face { font-family: 'Noto Sans Arabic'; src: url('../fonts/noto-sans-arabic-arabic-400-normal.woff2') format('woff2'); font-weight: 400; font-display: swap; }
 @font-face { font-family: 'Noto Sans Arabic'; src: url('../fonts/noto-sans-arabic-arabic-500-normal.woff2') format('woff2'); font-weight: 500; font-display: swap; }
 @font-face { font-family: 'Noto Sans Arabic'; src: url('../fonts/noto-sans-arabic-arabic-600-normal.woff2') format('woff2'); font-weight: 600; font-display: swap; }
@@ -41,11 +38,12 @@
 *, *::before, *::after { box-sizing: border-box; }
 body { margin: 0; font: 400 15px/1.5 Inter, system-ui, sans-serif; color: var(--texte-primaire); background: var(--fond-page); }
 html[lang="ar"] body { font-family: 'Noto Sans Arabic', Inter, sans-serif; }
-h1, h2, h3 { font-family: Poppins, Inter, sans-serif; font-weight: 600; line-height: 1.25; margin: 0 0 var(--espace-12); }
+h1, h2, h3 { font-family: inherit; font-weight: 600; margin: 0 0 var(--espace-12); }
 html[lang="ar"] :is(h1, h2, h3) { font-family: 'Noto Sans Arabic', sans-serif; }
-h1 { font-size: 24px; } h2 { font-size: 18px; }
+/* Interlettrage selon la taille : serré quand le texte grandit, légèrement ouvert quand il est petit */
+h1 { font-size: 24px; line-height: 30px; letter-spacing: -0.015em; } h2 { font-size: 18px; line-height: 24px; letter-spacing: -0.005em; }
 a { color: var(--accent-defaut); }
-small { display: block; color: var(--texte-discret); font-size: 13px; }
+small { display: block; color: var(--texte-discret); font-size: 13px; letter-spacing: 0.005em; }
 .discret { color: var(--texte-secondaire); }
 :focus-visible { outline: 2px solid var(--accent-vif); outline-offset: 2px; }
 
@@ -66,7 +64,7 @@ input, select { font: inherit; padding: var(--espace-8) var(--espace-12); border
 /* Gabarit connecté -------------------------------------------------------- */
 .gabarit-app { display: grid; grid-template-columns: 240px 1fr; min-block-size: 100vh; }
 .sidebar { background: var(--fond-sidebar); color: var(--texte-sur-sidebar); padding: var(--espace-24) var(--espace-12); }
-.sidebar-marque { display: block; color: #fff; font: 600 18px Poppins, sans-serif; text-decoration: none; padding: 0 var(--espace-12) var(--espace-24); }
+.sidebar-marque { display: block; color: #fff; font: 600 18px/24px Inter, sans-serif; letter-spacing: -0.005em; text-decoration: none; padding: 0 var(--espace-12) var(--espace-24); }
 .sidebar nav { display: grid; gap: var(--espace-4); }
 .sidebar nav a { color: var(--texte-sur-sidebar); text-decoration: none; padding: var(--espace-8) var(--espace-12); border-radius: var(--rayon-md); }
 .sidebar nav a:hover { background: var(--fond-sidebar-actif); }
@@ -75,7 +73,7 @@ input, select { font: inherit; padding: var(--espace-8) var(--espace-12); border
 .principal { min-inline-size: 0; }
 .barre-haut { display: flex; align-items: center; gap: var(--espace-16); padding: var(--espace-12) var(--espace-32);
   background: var(--fond-surface); border-block-end: 1px solid var(--bordure-defaut); }
-.barre-haut h1 { margin: 0; font-size: 20px; flex: 1; }
+.barre-haut h1 { margin: 0; font-size: 20px; line-height: 26px; letter-spacing: -0.01em; flex: 1; }
 .utilisateur { font-weight: 500; font-size: 14px; }
 .bouton-menu { display: none; border: 0; background: none; font-size: 22px; cursor: pointer; }
 .contenu { padding: var(--espace-32); display: grid; gap: var(--espace-24); align-content: start; }
@@ -83,9 +81,9 @@ input, select { font: inherit; padding: var(--espace-8) var(--espace-12); border
 /* Gabarit public ---------------------------------------------------------- */
 .entete-public { display: flex; align-items: center; gap: var(--espace-16); padding: var(--espace-16) var(--espace-32);
   background: var(--fond-surface); border-block-end: 1px solid var(--bordure-defaut); }
-.marque { font: 600 18px Poppins, sans-serif; color: var(--accent-defaut); text-decoration: none; margin-inline-end: auto; }
+.marque { font: 600 18px/24px Inter, sans-serif; letter-spacing: -0.005em; color: var(--accent-defaut); text-decoration: none; margin-inline-end: auto; }
 .contenu-public { padding: var(--espace-48) var(--espace-24); max-inline-size: 1040px; margin: 0 auto; display: grid; gap: var(--espace-24); }
-.accueil h1 { font-size: 40px; max-inline-size: 18ch; }
+.accueil h1 { font-size: 40px; line-height: 44px; letter-spacing: -0.02em; max-inline-size: 18ch; }
 .accueil-intro { font-size: 18px; color: var(--texte-secondaire); max-inline-size: 60ch; margin: 0 0 var(--espace-32); }
 .accueil-points { list-style: none; padding: 0; margin: var(--espace-48) 0 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: var(--espace-24); }
 .accueil-points li { display: grid; gap: var(--espace-4); padding-block-start: var(--espace-16); border-block-start: 2px solid var(--accent-defaut); }
@@ -101,9 +99,9 @@ input, select { font: inherit; padding: var(--espace-8) var(--espace-12); border
 .contexte { margin: 0; color: var(--texte-secondaire); font-size: 14px; }
 .indicateur { display: grid; align-content: start; gap: var(--espace-4); background: var(--fond-surface); border: 1px solid var(--bordure-defaut); border-radius: var(--rayon-lg); padding: var(--espace-20); }
 .indicateur-libelle { color: var(--texte-secondaire); font-size: 14px; }
-.indicateur-valeur { font: 600 32px/1.1 Poppins, sans-serif; }
+.indicateur-valeur { font: 600 32px/36px Inter, sans-serif; letter-spacing: -0.02em; font-variant-numeric: tabular-nums; }
 .indicateur-detail { color: var(--texte-discret); font-size: 13px; }
-.code-erreur { font: 600 48px Poppins, sans-serif; color: var(--accent-defaut); margin: 0; }
+.code-erreur { font: 600 48px/52px Inter, sans-serif; letter-spacing: -0.02em; color: var(--accent-defaut); margin: 0; }
 
 /* Alertes -------------------------------------------------------------------- */
 .alerte { padding: var(--espace-12) var(--espace-16); border-radius: var(--rayon-md); border-inline-start: 4px solid; }
@@ -220,7 +218,7 @@ legend { font-weight: 600; padding: 0 var(--espace-4); }
 .identite:has(input:checked) { border-color: var(--accent-defaut); background: var(--accent-subtil); }
 .grille-egale { grid-template-columns: repeat(auto-fit, minmax(min(420px, 100%), 1fr)); }
 .deux-listes { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: var(--espace-24); }
-h3 { font-size: 16px; }
+h3 { font-size: 16px; line-height: 22px; letter-spacing: -0.005em; }
 .carte h2 { font-size: 18px; }
 .sr-only { position: absolute; inline-size: 1px; block-size: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 .en-ligne { display: inline; }
@@ -229,7 +227,7 @@ h3 { font-size: 16px; }
 /* Fiche projet */
 .fiche { display: grid; gap: var(--espace-24); }
 .fiche-entete { display: flex; flex-wrap: wrap; justify-content: space-between; gap: var(--espace-16); align-items: start; }
-.fiche-titre h2 { font-size: 22px; margin: var(--espace-8) 0 var(--espace-4); }
+.fiche-titre h2 { font-size: 22px; line-height: 28px; letter-spacing: -0.01em; margin: var(--espace-8) 0 var(--espace-4); }
 .fiche-titre p { margin: 0; }
 .etiquettes { display: flex; flex-wrap: wrap; gap: var(--espace-8); align-items: center; }
 .fiche-grille { display: grid; grid-template-columns: minmax(0, 2fr) minmax(280px, 1fr); gap: var(--espace-24); align-items: start; }
@@ -266,9 +264,9 @@ details[open] > summary { margin-block-end: var(--espace-16); }
 .verifications { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--espace-12); }
 .verifications li { display: flex; gap: var(--espace-12); align-items: start; }
 .verifications li > span:nth-child(2) { display: grid; flex: 1; justify-items: start; text-align: start; }
-.marque { flex: 0 0 24px; block-size: 24px; border-radius: 50%; display: grid; place-items: center; font-weight: 600; font-size: 13px; }
-.ok .marque { background: var(--accent-subtil); color: var(--accent-defaut); }
-.manque .marque { background: var(--danger-subtil); color: var(--danger-defaut); }
+.verifications .marque { flex: 0 0 24px; block-size: 24px; border-radius: 50%; display: grid; place-items: center; font-weight: 600; font-size: 13px; }
+.verifications .ok .marque { background: var(--accent-subtil); color: var(--accent-defaut); }
+.verifications .manque .marque { background: var(--danger-subtil); color: var(--danger-defaut); }
 .puces { margin: 0 0 var(--espace-8); padding-inline-start: var(--espace-20); }
 
 /* Gestionnaire, questions, classements */
@@ -298,7 +296,7 @@ details[open] > summary { margin-block-end: var(--espace-16); }
 
 /* Accueil public */
 .accueil-hero { display: grid; grid-template-columns: 1fr minmax(320px, 460px); gap: var(--espace-48); align-items: center; }
-.accueil-hero h1 { font-size: 36px; }
+.accueil-hero h1 { font-size: 36px; line-height: 40px; letter-spacing: -0.02em; }
 .surtitre { color: var(--accent-defaut); font-size: 14px; font-weight: 500; margin: 0 0 var(--espace-12); }
 .entonnoir-public { margin: 0; display: grid; gap: var(--espace-16); }
 .entonnoir-public figcaption { display: grid; }
@@ -336,3 +334,44 @@ details[open] > summary { margin-block-end: var(--espace-16); }
 .deux-listes .barre { grid-template-columns: minmax(0, 1fr) minmax(48px, 1fr) 32px; }
 .pile { display: grid; gap: var(--espace-24); }
 input[type="file"] { max-inline-size: 100%; min-inline-size: 0; inline-size: 100%; }
+.bandeau-universitaire { grid-column: 1 / -1; margin: 0; }
+.gabarit-app:has(> .bandeau-universitaire) { grid-template-rows: auto 1fr; }
+
+/* Passe Apple (WWDC) : matières, retour à l'appui, préférences du système ------------- */
+/* L'arabe est une écriture liée : jamais d'interlettrage */
+html[lang="ar"] body * { letter-spacing: 0 !important; }
+
+/* En-têtes : matière claire et translucide, le contenu défile dessous, sans filet */
+.barre-haut, .entete-public { position: sticky; inset-block-start: 0; z-index: 10; border-block-end: 0;
+  background: rgb(255 255 255 / .72); -webkit-backdrop-filter: blur(20px) saturate(180%); backdrop-filter: blur(20px) saturate(180%);
+  transition: box-shadow 150ms ease-out; }
+/* Bord de défilement : une ombre légère n'apparaît que lorsque du contenu passe dessous */
+.defile .barre-haut, .defile .entete-public { box-shadow: 0 1px 0 rgb(22 32 27 / .06), 0 4px 12px rgb(22 32 27 / .04); }
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  .barre-haut, .entete-public { background: var(--fond-surface); }
+}
+
+/* Retour dès l'appui, pas au relâchement */
+.bouton, .filtre-pilule, .liste-pays button, .langues a { transition: transform 100ms ease-out, background-color 100ms ease-out; }
+.bouton:active, .filtre-pilule:active, .liste-pays button:active { transform: scale(.97); }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { transition-duration: 1ms !important; animation-duration: 1ms !important; scroll-behavior: auto !important; }
+  .bouton:active, .filtre-pilule:active, .liste-pays button:active { transform: none; }
+}
+@media (prefers-reduced-transparency: reduce) {
+  .barre-haut, .entete-public { background: var(--fond-surface); -webkit-backdrop-filter: none; backdrop-filter: none; }
+}
+@media (prefers-contrast: more) {
+  .barre-haut, .entete-public { background: var(--fond-surface); -webkit-backdrop-filter: none; backdrop-filter: none; border-block-end: 1px solid var(--bordure-forte); }
+  .carte, .indicateur { border-color: var(--bordure-forte); }
+}
+@media print { .barre-haut, .entete-public { position: static; box-shadow: none; background: none; } }
+/* Repère permanent : la navigation reste visible pendant le défilement (bureau) */
+@media (min-width: 761px) {
+  .gabarit-app > .sidebar { position: sticky; inset-block-start: 0; align-self: start; block-size: 100vh; overflow-y: auto; }
+  .gabarit-app:has(> .bandeau-universitaire) > .sidebar { block-size: auto; min-block-size: 100%; }
+}
+@media (max-width: 760px) {
+  .barre-haut h1 { font-size: 18px; line-height: 24px; flex: 1 1 0; min-inline-size: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+}

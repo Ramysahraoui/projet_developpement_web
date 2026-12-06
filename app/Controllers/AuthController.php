@@ -87,7 +87,9 @@ final class AuthController extends Controller
 
         $lien = (isset($_SERVER['HTTPS']) ? 'https' : 'http') . '://' . $_SERVER['HTTP_HOST'] . url('/inscription/confirmer/' . $jeton);
         $message = t('Bonjour :prenom,', ['prenom' => $d['prenom']]) . "\n\n" . t('Confirmez votre compte dans les 24 heures :') . "\n$lien\n";
-        @mail($d['email'], t('Confirmez votre compte'), $message, 'Content-Type: text/plain; charset=utf-8');
+        $entetes = "MIME-Version: 1.0\r\nContent-Type: text/plain; charset=utf-8";
+        if (config('email_expediteur')) $entetes .= "\r\nFrom: " . config('email_expediteur');
+        @mail($d['email'], mb_encode_mimeheader(t('Confirmez votre compte'), 'UTF-8'), $message, $entetes);
         file_put_contents(RACINE . '/stockage/emails.log', date('c') . " → {$d['email']}\n$message\n", FILE_APPEND);
 
         (new MessageVue(t('Confirmez votre adresse email'),

@@ -27,6 +27,7 @@ if ($base !== '' && str_starts_with($chemin, $base)) $chemin = substr($chemin, s
 if (str_starts_with($chemin, '/index.php')) $chemin = substr($chemin, 10);
 $chemin = '/' . trim(rawurldecode($chemin), '/');
 
+if (config('en_ligne')) header('X-Robots-Tag: noindex, nofollow');
 App\Core\Session::demarrer();
 App\Core\Lang::charger();
 

@@ -86,7 +86,7 @@ Puis :
 - *Sécurité ?* Requêtes préparées, `e()` sur toute sortie, jeton CSRF vérifié par le routeur,
   `password_hash`, contrôle d'accès par rôle et par périmètre (`Projet::perimetre`).
 - *DZDS réel ?* `app/Identite/Dzds.php` implémente la même interface que la simulation :
-  il suffit de passer `'identite' => 'dzds'` dans `app/config.php` avec les identifiants fournis
+  il suffit de passer `'identite' => 'reel'` dans `app/config.php` avec les identifiants fournis
   par le portail.
 - *Graphiques sans bibliothèque ?* Barres en CSS, camembert en `conic-gradient`, courbe en SVG
   généré par PHP.

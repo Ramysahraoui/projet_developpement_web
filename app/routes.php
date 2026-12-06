@@ -14,10 +14,14 @@ $routeur->post('/inscription', 'AuthController@inscrire');
 $routeur->get('/inscription/confirmer/{jeton}', 'AuthController@confirmer');
 
 // Dzair Digital Services (simulé)
-$routeur->get('/connexion/dzds', 'AuthController@dzds');
-$routeur->get('/connexion/dzds/retour', 'AuthController@dzdsRetour');
-$routeur->get('/dzds-simule/autoriser', 'DzdsSimuleController@autoriser');
-$routeur->post('/dzds-simule/autoriser', 'DzdsSimuleController@repondre');
+if (dzds_disponible()) {
+    $routeur->get('/connexion/dzds', 'AuthController@dzds');
+    $routeur->get('/connexion/dzds/retour', 'AuthController@dzdsRetour');
+    if (config('identite') === 'simule') {
+        $routeur->get('/dzds-simule/autoriser', 'DzdsSimuleController@autoriser');
+        $routeur->post('/dzds-simule/autoriser', 'DzdsSimuleController@repondre');
+    }
+}
 
 // Espace connecté
 $routeur->get('/espace', 'EspaceController@index');
