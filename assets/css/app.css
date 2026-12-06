@@ -98,7 +98,7 @@ input, select { font: inherit; padding: var(--espace-8) var(--espace-12); border
 .carte-etroite { max-inline-size: 420px; margin: 0 auto; inline-size: 100%; }
 .grille-indicateurs { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(150px, 100%), 1fr)); gap: var(--espace-16); }
 .grille-2 { display: grid; grid-template-columns: minmax(280px, 1fr) 2fr; gap: var(--espace-24); align-items: start; }
-.bienvenue { margin: 0; font-size: 18px; font-weight: 500; }
+.contexte { margin: 0; color: var(--texte-secondaire); font-size: 14px; }
 .indicateur { display: grid; align-content: start; gap: var(--espace-4); background: var(--fond-surface); border: 1px solid var(--bordure-defaut); border-radius: var(--rayon-lg); padding: var(--espace-20); }
 .indicateur-libelle { color: var(--texte-secondaire); font-size: 14px; }
 .indicateur-valeur { font: 600 32px/1.1 Poppins, sans-serif; }

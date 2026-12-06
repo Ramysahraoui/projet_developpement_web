@@ -28,7 +28,7 @@ return [
     'auth.erreur_email_non_verifie' => 'يرجى تأكيد بريدك الإلكتروني أولاً عبر الرابط المرسل.',
     'auth.erreur_compte_archive' => 'هذا الحساب معطّل.',
 
-    'espace.bonjour' => 'مرحباً :prenom', 'espace.projets_suivis' => 'المشاريع المتابَعة', 'espace.en_cours' => 'مقدَّمة أو قيد التقييم',
+    'espace.contexte' => 'السنة الجامعية <bdi>:annee</bdi> · البيانات إلى غاية <bdi>:date</bdi>', 'espace.projets_suivis' => 'المشاريع المتابَعة', 'espace.en_cours' => 'مقدَّمة أو قيد التقييم',
     'espace.en_cours_detail' => 'في انتظار القرار', 'espace.intentions' => 'النوايا', 'espace.intentions_detail' => 'أفكار تحتاج إلى مساعدة',
     'espace.taux_acceptation' => 'نسبة القبول', 'espace.sur_decisions' => 'من أصل :n قرارات',
     'espace.repartition' => 'التوزيع حسب الحالة', 'espace.projets' => 'المشاريع', 'espace.aucun_projet' => 'لا يوجد مشروع مطابق.',

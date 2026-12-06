@@ -29,6 +29,19 @@ pas de dégradés ni d'ombres colorées, libellés courts sans point final.
 | Chiffre/KPI | Inter Medium (chiffres tabulaires) | 28 / 32 |
 | Arabe/Corps | Noto Sans Arabic Regular | 15 / 24 |
 
+Interlettrage à 0 partout. Seul le titre d'affichage (32 px) peut descendre à -1 %. L'arabe
+reste toujours à 0.
+
+### Règles de finition (passe unslop du 06/12/2026)
+
+- Espacements, marges et hauteurs sur la grille de 4 px. Les écarts de 6 px restent tolérés
+  seulement à l'intérieur des petits contrôles (badge, échéance).
+- Coins : 4 px au minimum.
+- Pas de titre de salutation (« Bonjour … »). La page porte son nom et son contexte, par
+  exemple « Année universitaire 2026-2027 · données au 06/12/2026 ».
+- Couleurs de statut : badges, entonnoir et répartition. Partout ailleurs, l'accent vert
+  sert une ou deux fois par écran.
+
 ## Jetons CSS
 
 ```css

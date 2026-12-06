@@ -26,7 +26,8 @@ final class EspaceVue extends View
         $decides = $s['accepte'] + $s['refuse'];
         $series = array_map(fn($st) => [t('statut.' . $st), $s[$st], 'fond-' . $st], Projet::STATUTS);
         ?>
-<p class="bienvenue"><?= t('espace.bonjour', ['prenom' => e($this->u['prenom'])]) ?></p>
+<?php $an = (int) date('Y') - (date('n') < 9 ? 1 : 0); ?>
+<p class="contexte"><?= t('espace.contexte', ['annee' => $an . '-' . ($an + 1), 'date' => date_fr(date('Y-m-d'))]) ?></p>
 <div class="grille-indicateurs">
   <?= Composants::indicateur(t('espace.projets_suivis'), $actifs) ?>
   <?= Composants::indicateur(t('espace.en_cours'), $s['soumis'] + $s['evaluation'], t('espace.en_cours_detail')) ?>

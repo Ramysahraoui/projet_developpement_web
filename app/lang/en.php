@@ -28,7 +28,7 @@ return [
     'auth.erreur_email_non_verifie' => 'Please confirm your email address with the link you received first.',
     'auth.erreur_compte_archive' => 'This account is disabled.',
 
-    'espace.bonjour' => 'Hello :prenom', 'espace.projets_suivis' => 'Tracked projects', 'espace.en_cours' => 'Submitted or under review',
+    'espace.contexte' => 'Academic year :annee · data as of :date', 'espace.projets_suivis' => 'Tracked projects', 'espace.en_cours' => 'Submitted or under review',
     'espace.en_cours_detail' => 'awaiting decision', 'espace.intentions' => 'Intentions', 'espace.intentions_detail' => 'ideas that need help',
     'espace.taux_acceptation' => 'Acceptance rate', 'espace.sur_decisions' => 'out of :n decisions',
     'espace.repartition' => 'By status', 'espace.projets' => 'Projects', 'espace.aucun_projet' => 'No matching project.',

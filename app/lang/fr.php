@@ -28,7 +28,7 @@ return [
     'auth.erreur_email_non_verifie' => "Confirmez d'abord votre adresse email avec le lien reçu.",
     'auth.erreur_compte_archive' => 'Ce compte est désactivé.',
 
-    'espace.bonjour' => 'Bonjour :prenom', 'espace.projets_suivis' => 'Projets suivis', 'espace.en_cours' => 'Soumis ou en évaluation',
+    'espace.contexte' => 'Année universitaire :annee · données au :date', 'espace.projets_suivis' => 'Projets suivis', 'espace.en_cours' => 'Soumis ou en évaluation',
     'espace.en_cours_detail' => 'en attente de décision', 'espace.intentions' => 'Intentions', 'espace.intentions_detail' => "idées qui demandent de l'aide",
     'espace.taux_acceptation' => "Taux d'acceptation", 'espace.sur_decisions' => 'sur :n décisions',
     'espace.repartition' => 'Répartition par statut', 'espace.projets' => 'Projets', 'espace.aucun_projet' => 'Aucun projet ne correspond.',
