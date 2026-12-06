@@ -1,0 +1,116 @@
+<?php
+namespace App\Views;
+
+use App\Core\{Lang, Session};
+
+/** Gabarit commun : <head>, menu latéral selon le rôle, barre du haut, message flash. */
+final class Layout
+{
+    /** Entrées du menu par rôle : [chemin, clé de traduction] */
+    private const MENU = [
+        'porteur' => [
+            ['/espace', 'menu.accueil'], ['/projets', 'menu.mes_projets'], ['/projets/declarer', 'menu.declarer'],
+        ],
+        'gestionnaire' => [
+            ['/espace', 'menu.accueil'], ['/etablissement/projets', 'menu.projets_etablissement'], ['/validations', 'menu.validations'],
+            ['/accompagnement', 'menu.accompagnement'], ['/projets/declarer', 'menu.declarer'], ['/tableau-de-bord', 'menu.tableau_de_bord'],
+            ['/echecs', 'menu.echecs'], ['/partenaires', 'menu.partenaires'], ['/carte', 'menu.carte'],
+        ],
+        'ministere' => [
+            ['/espace', 'menu.accueil'], ['/national', 'menu.tableau_national'], ['/tableau-de-bord', 'menu.tableau_de_bord'],
+            ['/echecs', 'menu.echecs'], ['/accompagnement', 'menu.accompagnement'], ['/partenaires', 'menu.partenaires'],
+            ['/carte', 'menu.carte'], ['/questions', 'menu.questions'],
+        ],
+        'admin' => [
+            ['/espace', 'menu.accueil'], ['/admin/utilisateurs', 'menu.utilisateurs'], ['/admin/referentiels', 'menu.referentiels'],
+            ['/national', 'menu.tableau_national'], ['/tableau-de-bord', 'menu.tableau_de_bord'], ['/echecs', 'menu.echecs'],
+            ['/partenaires', 'menu.partenaires'], ['/carte', 'menu.carte'], ['/questions', 'menu.questions'],
+        ],
+    ];
+
+    public function afficher(string $titre, string $contenu, string $gabarit, array $css = [], array $js = []): void
+    {
+        $u = Session::utilisateur();
+        $flash = Session::flash();
+        $courant = '/' . trim(substr(parse_url($_SERVER['REQUEST_URI'], PHP_URL_PATH), strlen(URL_FRONTALE)), '/');
+        // Entrée active : le chemin du menu le plus long qui contient la page courante
+        $actif = null;
+        foreach ($u ? self::MENU[$u['role']] : [] as [$chemin]) {
+            if (($courant === $chemin || str_starts_with($courant, $chemin . '/')) && strlen($chemin) > strlen((string) $actif)) $actif = $chemin;
+        }
+        ?>
+<!DOCTYPE html>
+<html lang="<?= Lang::code() ?>" dir="<?= Lang::direction() ?>">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="csrf" content="<?= e(Session::csrf()) ?>">
+  <title><?= e($titre ? $titre . ' · ' . t('app.nom') : t('app.nom')) ?></title>
+  <?php foreach ($css as $f): ?><link rel="stylesheet" href="<?= asset($f) ?>"><?php endforeach; ?>
+  <link rel="stylesheet" href="<?= asset('css/app.css') ?>">
+</head>
+<body class="gabarit-<?= $gabarit ?>">
+<?php if ($gabarit === 'app' && $u): ?>
+  <aside class="sidebar" id="menu">
+    <a class="sidebar-marque" href="<?= url('/espace') ?>"><?= t('app.nom_court') ?></a>
+    <nav>
+      <?php foreach (self::MENU[$u['role']] as [$chemin, $cle]): ?>
+        <a href="<?= url($chemin) ?>"<?= $chemin === $actif ? ' class="actif" aria-current="page"' : '' ?>><?= t($cle) ?></a>
+      <?php endforeach; ?>
+    </nav>
+  </aside>
+  <div class="principal">
+    <header class="barre-haut">
+      <button type="button" class="bouton-menu" data-bascule="#menu" aria-label="<?= t('app.menu') ?>">☰</button>
+      <h1><?= e($titre) ?></h1>
+      <?php $this->langues(); ?>
+      <span class="utilisateur">
+        <?= e($u['prenom'] . ' ' . $u['nom']) ?>
+        <small><?= t('role.' . $u['role']) ?><?= $u['etablissement'] ? ' · ' . e($u['etablissement']) : '' ?></small>
+      </span>
+      <form method="post" action="<?= url('/deconnexion') ?>">
+        <input type="hidden" name="csrf" value="<?= e(Session::csrf()) ?>">
+        <button class="bouton bouton-secondaire"><?= t('auth.deconnexion') ?></button>
+      </form>
+    </header>
+    <main class="contenu">
+      <?= $flash ? Composants::alerte($flash['type'], $flash['message']) : '' ?>
+      <?= $contenu ?>
+    </main>
+  </div>
+<?php elseif ($gabarit === 'dzds'): ?>
+  <div class="bandeau-simulation"><?= t('Environnement de démonstration : simulation du portail Dzair Digital Services. Identités fictives.') ?></div>
+  <main class="contenu-public"><?= $contenu ?></main>
+<?php else: ?>
+  <header class="entete-public">
+    <a class="marque" href="<?= url('/') ?>"><?= t('app.nom_court') ?></a>
+    <?php $this->langues(); ?>
+    <?php if ($u): ?>
+      <a class="bouton" href="<?= url('/espace') ?>"><?= t('menu.mon_espace') ?></a>
+    <?php else: ?>
+      <a class="bouton" href="<?= url('/connexion') ?>"><?= t('auth.connexion') ?></a>
+    <?php endif; ?>
+  </header>
+  <main class="contenu-public">
+    <?= $flash ? Composants::alerte($flash['type'], $flash['message']) : '' ?>
+    <?= $contenu ?>
+  </main>
+<?php endif; ?>
+  <script src="<?= asset('js/jquery.min.js') ?>"></script>
+  <script src="<?= asset('js/app.js') ?>"></script>
+  <?php foreach ($js as $f): ?><script src="<?= asset($f) ?>"></script><?php endforeach; ?>
+</body>
+</html>
+<?php
+    }
+
+    private function langues(): void
+    {
+        echo '<nav class="langues" aria-label="Langue">';
+        foreach (['fr' => 'FR', 'ar' => 'عربي', 'en' => 'EN'] as $code => $libelle) {
+            $actif = Lang::code() === $code ? ' aria-current="true"' : '';
+            echo '<a href="' . url('/langue/' . $code) . '"' . $actif . ' lang="' . $code . '">' . $libelle . '</a>';
+        }
+        echo '</nav>';
+    }
+}

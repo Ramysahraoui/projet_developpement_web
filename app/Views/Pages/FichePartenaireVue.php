@@ -1,0 +1,38 @@
+<?php
+namespace App\Views\Pages;
+
+use App\Core\View;
+use App\Views\Composants;
+
+final class FichePartenaireVue extends View
+{
+    public function __construct(private array $pa, private array $projets)
+    {
+        $this->titre = t('Fiche partenaire');
+    }
+
+    protected function contenu(): void
+    {
+        $pa = $this->pa;
+        $etabs = array_unique(array_column($this->projets, 'etablissement'));
+        ?>
+<section class="carte">
+  <h2><?= e($pa['nom']) ?></h2>
+  <dl class="informations">
+    <div><dt><?= t('Ville') ?></dt><dd><?= e($pa['ville']) ?></dd></div>
+    <div><dt><?= t('Pays') ?></dt><dd><?= e($pa['pays']) ?> · <?= e($pa['continent']) ?></dd></div>
+    <div><dt><?= t('Enregistré par') ?></dt><dd><?= e($pa['etablissement'] ?? '—') ?>, <?= date_fr($pa['cree_le']) ?></dd></div>
+    <div><dt><?= t('Établissements algériens impliqués') ?></dt><dd><?= e(implode(', ', $etabs) ?: '—') ?></dd></div>
+  </dl>
+</section>
+<section class="carte">
+  <h2><?= t('Projets communs') ?> <span class="compte-titre"><?= count($this->projets) ?></span></h2>
+  <?= Composants::tableau(['titre' => t('projet.titre'), 'statut' => t('projet.statut'), 'etablissement' => t('projet.etablissement'), 'programme' => t('projet.programme')], $this->projets, [
+        'titre' => fn($p) => Composants::lienProjet($p),
+        'statut' => fn($p) => Composants::badge($p['statut'], (bool) $p['archive']),
+        'programme' => fn($p) => e($p['programme'] ?? '—'),
+      ], t('Aucun projet.')) ?>
+</section>
+<?php
+    }
+}
