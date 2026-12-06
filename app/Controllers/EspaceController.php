@@ -12,11 +12,13 @@ final class EspaceController extends Controller
     {
         $u = $this->exigerRole();
         $projets = new Projet();
-        $filtres = ['statut' => (string) ($_GET['statut'] ?? ''), 'q' => trim((string) ($_GET['q'] ?? ''))];
+        $filtres = ['statut' => (string) ($_GET['statut'] ?? ''), 'q' => trim((string) ($_GET['q'] ?? '')), 'clos' => '1'];
         $page = max(1, (int) ($_GET['page'] ?? 1));
         [$lignes, $total] = $projets->lister($u, $filtres, $page, config('par_page'));
 
-        $vue = new EspaceVue($u, $projets->compterParStatut($u), $lignes, $total, $page, $filtres);
+        $vue = new EspaceVue($u, $projets->compterParStatut($u), $lignes, $total, $page, $filtres, $projets->echeancesProches($u),
+            $u['role'] === 'gestionnaire' ? count($projets->lister($u, ['validation' => 'en_attente', 'clos' => '1'])[0]) : 0,
+            $u['role'] === 'gestionnaire' ? count($projets->aAccompagner($u)) : 0);
         if ($this->estAjax()) {
             echo $vue->listeProjets(); // filtres et pagination rechargent seulement la liste
             return;

@@ -12,24 +12,32 @@ final class Layout
             ['/espace', 'menu.accueil'], ['/projets', 'menu.mes_projets'], ['/projets/declarer', 'menu.declarer'],
         ],
         'gestionnaire' => [
-            ['/espace', 'menu.accueil'], ['/validations', 'menu.validations'],
-            ['/etablissement/projets', 'menu.projets_etablissement'], ['/accompagnement', 'menu.accompagnement'],
+            ['/espace', 'menu.accueil'], ['/etablissement/projets', 'menu.projets_etablissement'], ['/validations', 'menu.validations'],
+            ['/accompagnement', 'menu.accompagnement'], ['/projets/declarer', 'menu.declarer'], ['/tableau-de-bord', 'menu.tableau_de_bord'],
+            ['/echecs', 'menu.echecs'], ['/partenaires', 'menu.partenaires'], ['/carte', 'menu.carte'],
         ],
         'ministere' => [
             ['/espace', 'menu.accueil'], ['/national', 'menu.tableau_national'], ['/tableau-de-bord', 'menu.tableau_de_bord'],
-            ['/echecs', 'menu.echecs'], ['/partenaires', 'menu.partenaires'], ['/carte', 'menu.carte'],
-            ['/questions', 'menu.questions'],
+            ['/echecs', 'menu.echecs'], ['/accompagnement', 'menu.accompagnement'], ['/partenaires', 'menu.partenaires'],
+            ['/carte', 'menu.carte'], ['/questions', 'menu.questions'],
         ],
         'admin' => [
             ['/espace', 'menu.accueil'], ['/admin/utilisateurs', 'menu.utilisateurs'], ['/admin/referentiels', 'menu.referentiels'],
+            ['/national', 'menu.tableau_national'], ['/tableau-de-bord', 'menu.tableau_de_bord'], ['/echecs', 'menu.echecs'],
+            ['/partenaires', 'menu.partenaires'], ['/carte', 'menu.carte'], ['/questions', 'menu.questions'],
         ],
     ];
 
-    public function afficher(string $titre, string $contenu, string $gabarit): void
+    public function afficher(string $titre, string $contenu, string $gabarit, array $css = [], array $js = []): void
     {
         $u = Session::utilisateur();
         $flash = Session::flash();
         $courant = '/' . trim(substr(parse_url($_SERVER['REQUEST_URI'], PHP_URL_PATH), strlen(URL_FRONTALE)), '/');
+        // Entrée active : le chemin du menu le plus long qui contient la page courante
+        $actif = null;
+        foreach ($u ? self::MENU[$u['role']] : [] as [$chemin]) {
+            if (($courant === $chemin || str_starts_with($courant, $chemin . '/')) && strlen($chemin) > strlen((string) $actif)) $actif = $chemin;
+        }
         ?>
 <!DOCTYPE html>
 <html lang="<?= Lang::code() ?>" dir="<?= Lang::direction() ?>">
@@ -38,6 +46,7 @@ final class Layout
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="csrf" content="<?= e(Session::csrf()) ?>">
   <title><?= e($titre ? $titre . ' · ' . t('app.nom') : t('app.nom')) ?></title>
+  <?php foreach ($css as $f): ?><link rel="stylesheet" href="<?= asset($f) ?>"><?php endforeach; ?>
   <link rel="stylesheet" href="<?= asset('css/app.css') ?>">
 </head>
 <body class="gabarit-<?= $gabarit ?>">
@@ -46,7 +55,7 @@ final class Layout
     <a class="sidebar-marque" href="<?= url('/espace') ?>"><?= t('app.nom_court') ?></a>
     <nav>
       <?php foreach (self::MENU[$u['role']] as [$chemin, $cle]): ?>
-        <a href="<?= url($chemin) ?>" class="<?= $courant === $chemin ? 'actif' : '' ?>"><?= t($cle) ?></a>
+        <a href="<?= url($chemin) ?>"<?= $chemin === $actif ? ' class="actif" aria-current="page"' : '' ?>><?= t($cle) ?></a>
       <?php endforeach; ?>
     </nav>
   </aside>
@@ -69,6 +78,9 @@ final class Layout
       <?= $contenu ?>
     </main>
   </div>
+<?php elseif ($gabarit === 'dzds'): ?>
+  <div class="bandeau-simulation"><?= t('Environnement de démonstration : simulation du portail Dzair Digital Services. Identités fictives.') ?></div>
+  <main class="contenu-public"><?= $contenu ?></main>
 <?php else: ?>
   <header class="entete-public">
     <a class="marque" href="<?= url('/') ?>"><?= t('app.nom_court') ?></a>
@@ -86,6 +98,7 @@ final class Layout
 <?php endif; ?>
   <script src="<?= asset('js/jquery.min.js') ?>"></script>
   <script src="<?= asset('js/app.js') ?>"></script>
+  <?php foreach ($js as $f): ?><script src="<?= asset($f) ?>"></script><?php endforeach; ?>
 </body>
 </html>
 <?php

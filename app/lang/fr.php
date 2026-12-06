@@ -14,6 +14,8 @@ return [
     'statut.intention' => 'Intention', 'statut.draft' => 'Draft', 'statut.preparation' => 'En préparation', 'statut.soumis' => 'Soumis',
     'statut.evaluation' => 'En évaluation', 'statut.accepte' => 'Accepté', 'statut.refuse' => 'Refusé', 'statut.archive' => 'Archivé',
     'echeance.close' => 'Clos',
+    'nature.recherche' => 'Recherche', 'nature.cooperation' => 'Coopération', 'nature.mobilite' => 'Mobilité', 'nature.formation' => 'Formation',
+    'portee.national' => 'National', 'portee.international' => 'International',
 
     'accueil.titre' => 'Suivre chaque projet, comprendre chaque échec',
     'accueil.intro' => "Les établissements déclarent leurs intentions et leurs projets de recherche et de coopération. Le ministère suit l'ensemble en temps réel et repère où intervenir.",

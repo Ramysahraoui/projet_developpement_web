@@ -10,7 +10,9 @@ use App\Views\Layout;
 abstract class View
 {
     protected string $titre = '';
-    protected string $gabarit = 'app'; // 'app' (menu latéral) ou 'public'
+    protected string $gabarit = 'app'; // 'app' (menu latéral), 'public' ou 'dzds' (portail simulé)
+    protected array $css = [];         // feuilles propres à la page (ex. Leaflet), relatives à assets/
+    protected array $js = [];
 
     abstract protected function contenu(): void;
 
@@ -18,6 +20,6 @@ abstract class View
     {
         ob_start();
         $this->contenu();
-        (new Layout())->afficher($this->titre, ob_get_clean(), $this->gabarit);
+        (new Layout())->afficher($this->titre, ob_get_clean(), $this->gabarit, $this->css, $this->js);
     }
 }

@@ -154,6 +154,7 @@ CREATE TABLE projet (
   porteur_id                  INT UNSIGNED NOT NULL,
   appel_id                    SMALLINT UNSIGNED NULL,         -- une intention peut ne viser aucun appel
   budget_estime               DECIMAL(14,2) NULL,             -- estimation seulement
+  duree_mois                  TINYINT UNSIGNED NULL,          -- comparée à appel.duree_max_mois
   besoin_precision            TEXT NULL,                      -- détail du besoin d'accompagnement
   accompagnement_contacte_le  DATE NULL,
   date_soumission             DATE NULL,
@@ -203,7 +204,7 @@ CREATE TABLE document (
   id          INT UNSIGNED PRIMARY KEY AUTO_INCREMENT,
   projet_id   INT UNSIGNED NOT NULL,
   nom         VARCHAR(150) NOT NULL,
-  chemin      VARCHAR(255) NOT NULL,   -- relatif à public/uploads/
+  chemin      VARCHAR(255) NOT NULL,   -- relatif à stockage/ (hors du web, servi par le contrôleur)
   type_mime   VARCHAR(100) NOT NULL,
   taille      INT UNSIGNED NOT NULL,   -- en octets
   archive     TINYINT(1) NOT NULL DEFAULT 0,
@@ -333,7 +334,8 @@ INSERT INTO utilisateur (id, login, email, mot_de_passe, nom, prenom, role, etab
 INSERT INTO dzds_identite_test (id, nin, nom, prenom, email, wilaya_code) VALUES
 (1, '109900123456789012', 'Benali',  'Samira', 's.benali@usthb.dz',     16),
 (2, '109850456781234567', 'Haddad',  'Karim',  'k.haddad@usthb.dz',     19),
-(3, '209910789123456789', 'Ouali',   'Nadia',  'n.ouali@univ-oran1.dz', 31);
+(3, '209910789123456789', 'Ouali',   'Nadia',  'n.ouali@univ-oran1.dz', 31),
+(4, '109920345678901234', 'Kaci',    'Amine',  'a.kaci@umbb.dz',        35);
 
 INSERT INTO dzds_code_autorisation (code, identite_id, expire_le, utilise) VALUES
 ('8c1f0e2a9b3d4c5e6f708192a3b4c5d6e7f8091a2b3c4d5e6f708192a3b4c5d6', 3, '2026-11-20 10:05:00', 1),
@@ -405,6 +407,12 @@ INSERT INTO projet (id, titre, resume, nature, portee, statut, archive, validati
 (22, 'Biocapteurs pour la détection de la brucellose', 'Tests rapides pour l''élevage ovin.', 'recherche', 'international', 'preparation', 1, 'non_requise', 9, 13, 6, 52000000.00, NULL, NULL, NULL, NULL, NULL, '2025-05-25 10:00:00', '2025-09-20 10:00:00'),
 (23, 'Ateliers doctoraux en intelligence artificielle', 'Écoles d''hiver communes avec l''université de Munich.', 'formation', 'international', 'intention', 0, 'non_requise', 1, 7, NULL, NULL, 'Trouver un partenaire allemand', '2026-11-20', NULL, NULL, NULL, '2026-11-14 10:00:00', '2026-11-20 10:00:00');
 
+-- Durées prévues (mois)
+UPDATE projet SET duree_mois = 36 WHERE id IN (1, 4, 9, 12, 14, 16);
+UPDATE projet SET duree_mois = 24 WHERE id IN (3, 5, 11, 13, 15, 17, 19, 21, 22);
+UPDATE projet SET duree_mois = 6  WHERE id IN (2, 18);
+UPDATE projet SET duree_mois = 30 WHERE id = 10;
+
 INSERT INTO projet_partenaire (projet_id, partenaire_id, role, ajoute_le) VALUES
 (1, 1, 'partenaire', '2026-11-24'), (1, 3, 'partenaire', '2026-11-28'),
 (2, 4, 'accueil', '2026-10-30'),
@@ -459,7 +467,7 @@ INSERT INTO commentaire (projet_id, type, auteur, utilisateur_id, contenu, cree_
 (14, 'recommandation', 'Panel d''évaluation PRIMA', NULL, 'Prévoir un plan de diffusion des données hydrologiques vers les agences de bassin.', '2026-04-20 10:00:00');
 
 INSERT INTO document (projet_id, nom, chemin, type_mime, taille, cree_le) VALUES
-(1,  'Note de cadrage.pdf',        'projets/1/note-de-cadrage.pdf',        'application/pdf', 430080, '2026-11-20 11:10:00'),
-(1,  'Budget prévisionnel.xlsx',   'projets/1/budget-previsionnel.xlsx',   'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet', 38912, '2026-12-03 17:40:00'),
-(3,  'Accusé de soumission.pdf',   'projets/3/accuse-de-soumission.pdf',   'application/pdf', 102400, '2026-06-20 16:05:00'),
-(16, 'Notification d''acceptation.pdf', 'projets/16/notification-acceptation.pdf', 'application/pdf', 215040, '2026-10-02 10:05:00');
+(1,  'Note de cadrage.pdf',        'projets/1/note-de-cadrage.pdf',        'application/pdf', 845, '2026-11-20 11:10:00'),
+(1,  'Budget prévisionnel.csv',    'projets/1/budget-previsionnel.csv',    'text/csv', 151, '2026-12-03 17:40:00'),
+(3,  'Accusé de soumission.pdf',   'projets/3/accuse-de-soumission.pdf',   'application/pdf', 748, '2026-06-20 16:05:00'),
+(16, 'Notification d''acceptation.pdf', 'projets/16/notification-acceptation.pdf', 'application/pdf', 776, '2026-10-02 10:05:00');

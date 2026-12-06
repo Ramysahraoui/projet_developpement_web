@@ -139,21 +139,21 @@ Le code est prêt à être branché sur le vrai service. Argument de démonstrat
 - [x] 3.5 Bibliothèque de fonctions utilitaires
 
 ### Phase 4 – Modules
-- [ ] 4.1 Comptes : inscription, confirmation email, purge 24 h, connexion
-- [ ] 4.2 Connexion par DZDS simulé (§4)
-- [ ] 4.3 §1 Gestion des projets : type, budget conditionnel, partenaires, documents, archivage, historique
-- [ ] 4.4 §2 Cycle de vie : transitions, causes d'échec, commentaires des évaluateurs, frise
-- [ ] 4.5 Validation paramétrable par établissement, saisie par le gestionnaire
-- [ ] 4.6 §6 Partenaires : sans doublon, statistiques, filtres
-- [ ] 4.7 §3 Tableau national : recherche, filtres combinés Ajax, appels en cours d'abord
-- [ ] 4.8 §4 Tableau de bord : indicateurs, taux, répartitions, pipeline
-- [ ] 4.9 §5 Analyse des échecs et des besoins d'accompagnement
-- [ ] 4.10 §7 Carte mondiale
-- [ ] 4.11 Innovation : suggestion de partenaires, alertes d'échéance, projets à accompagner, vérifications avant soumission, risque d'échec
-- [ ] 4.12 Page « Questions du ministère », entonnoir national, export CSV, fiche imprimable
+- [x] 4.1 Comptes : inscription, confirmation email, purge 24 h, connexion
+- [x] 4.2 Connexion par DZDS simulé (§4)
+- [x] 4.3 §1 Gestion des projets : type, budget conditionnel, partenaires, documents, archivage, historique
+- [x] 4.4 §2 Cycle de vie : transitions, causes d'échec, commentaires des évaluateurs, frise
+- [x] 4.5 Validation paramétrable par établissement, saisie par le gestionnaire
+- [x] 4.6 §6 Partenaires : sans doublon, statistiques, filtres
+- [x] 4.7 §3 Tableau national : recherche, filtres combinés Ajax, appels en cours d'abord
+- [x] 4.8 §4 Tableau de bord : indicateurs, taux, répartitions, pipeline
+- [x] 4.9 §5 Analyse des échecs et des besoins d'accompagnement
+- [x] 4.10 §7 Carte mondiale (Leaflet 1.9.4 en copie locale, tuiles OpenStreetMap, contours Natural Earth : à confirmer avec l'enseignant, point 0.1)
+- [x] 4.11 Innovation : suggestion de partenaires, alertes d'échéance, projets à accompagner, vérifications avant soumission, risque d'échec
+- [x] 4.12 Page « Questions du ministère », entonnoir national, export CSV, fiche imprimable
 
 ### Phase 5 – Finalisation
-- [ ] 5.1 Tests de chaque parcours, par rôle
+- [x] 5.1 Tests de chaque parcours, par rôle (curl et Playwright sur php -S + MariaDB)
 - [ ] 5.2 Vérification mobile, arabe, installation sur XAMPP neuf
 - [ ] 5.3 Contrôle des points sanctionnés : nom de la base, collation, comptes, données cohérentes
 - [ ] 5.4 Scénario de démonstration répondant aux 7 questions du ministère

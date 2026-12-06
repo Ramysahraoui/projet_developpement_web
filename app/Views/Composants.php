@@ -32,7 +32,7 @@ final class Composants
     public static function indicateur(string $libelle, string|int $valeur, string $detail = ''): string
     {
         return '<div class="indicateur"><span class="indicateur-libelle">' . e($libelle) . '</span>'
-            . '<strong class="indicateur-valeur">' . e($valeur) . '</strong>'
+            . '<strong class="indicateur-valeur" dir="ltr">' . e($valeur) . '</strong>'
             . ($detail !== '' ? '<span class="indicateur-detail">' . e($detail) . '</span>' : '') . '</div>';
     }
 
@@ -62,7 +62,7 @@ final class Composants
      * Formulaire de filtres : chaque changement recharge la zone $cible en Ajax (assets/js/app.js).
      * @param array $champs nom => [libellé, [valeur => texte]] ; options null = champ de recherche
      */
-    public static function filtres(string $action, array $champs, array $valeurs, string $cible): string
+    public static function filtres(string $action, array $champs, array $valeurs, string $cible, array $cases = []): string
     {
         $h = '<form class="filtres js-filtres" method="get" action="' . e($action) . '" data-cible="' . e($cible) . '">';
         foreach ($champs as $nom => [$libelle, $options]) {
@@ -78,6 +78,10 @@ final class Composants
                 $h .= '</select>';
             }
             $h .= '</label>';
+        }
+        // Cases à cocher (ex. inclure les archives)
+        foreach (array_filter($cases) as $nom => $libelle) {
+            $h .= '<label class="case filtre-case"><input type="checkbox" name="' . e($nom) . '" value="1"' . (!empty($valeurs[$nom]) ? ' checked' : '') . '> ' . e($libelle) . '</label>';
         }
         return $h . '<noscript><button class="bouton">' . t('filtre.appliquer') . '</button></noscript></form>';
     }
@@ -111,5 +115,107 @@ final class Composants
                 . round($valeur * 100 / $max) . '%"></span></span><span class="barre-valeur">' . (int) $valeur . '</span></div>';
         }
         return $h . '</div>';
+    }
+
+    public static function csrf(): string
+    {
+        return '<input type="hidden" name="csrf" value="' . e(\App\Core\Session::csrf()) . '">';
+    }
+
+    /**
+     * Champ de formulaire avec son libellé et son erreur.
+     * $type : text, email, password, number, date, textarea, select, cases (cases à cocher), file
+     */
+    public static function champ(string $type, string $nom, string $libelle, mixed $valeur = '', array $options = [], array $attrs = [], string $erreur = ''): string
+    {
+        $a = '';
+        foreach ($attrs as $k => $v) $a .= $v === true ? ' ' . e($k) : ($v === false || $v === null ? '' : ' ' . e($k) . '="' . e($v) . '"');
+        $id = 'champ-' . preg_replace('/\W/', '', $nom);
+        $etoile = isset($attrs['required']) ? ' <span class="requis" aria-hidden="true">*</span>' : '';
+        $h = $type === 'cases'
+            ? '<div class="champ" role="group" aria-labelledby="' . $id . '"><span class="libelle" id="' . $id . '">' . e($libelle) . '</span>'
+            : '<div class="champ' . ($erreur ? ' champ-erreur' : '') . '"><label for="' . $id . '">' . e($libelle) . $etoile . '</label>';
+        $h .= match ($type) {
+            'textarea' => '<textarea id="' . $id . '" name="' . e($nom) . '"' . $a . '>' . e($valeur) . '</textarea>',
+            'select'   => '<select id="' . $id . '" name="' . e($nom) . '"' . $a . '>' . self::options($options, $valeur, $attrs['placeholder'] ?? t('Choisir')) . '</select>',
+            'cases'    => '<div class="cases">' . implode('', array_map(
+                fn($val, $texte) => '<label class="case"><input type="checkbox" name="' . e($nom) . '[]" value="' . e($val) . '"'
+                    . (in_array((string) $val, array_map('strval', (array) $valeur), true) ? ' checked' : '') . '> ' . e($texte) . '</label>',
+                array_keys($options), $options)) . '</div>',
+            default    => '<input id="' . $id . '" type="' . e($type) . '" name="' . e($nom) . '"' . ($type === 'file' ? '' : ' value="' . e($valeur) . '"') . $a . '>',
+        };
+        return $h . ($erreur ? '<span class="erreur">' . e($erreur) . '</span>' : '') . '</div>';
+    }
+
+    private static function options(array $options, mixed $valeur, string $vide): string
+    {
+        $h = '<option value="">' . e($vide) . '</option>';
+        foreach ($options as $val => $texte) {
+            $h .= '<option value="' . e($val) . '"' . ((string) $val === (string) $valeur ? ' selected' : '') . '>' . e($texte) . '</option>';
+        }
+        return $h;
+    }
+
+    /** Bouton dans un petit formulaire POST (actions : valider, archiver…) */
+    public static function action(string $chemin, string $libelle, string $classe = 'bouton', array $champs = []): string
+    {
+        $h = '<form method="post" action="' . e(url($chemin)) . '" class="form-action">' . self::csrf();
+        foreach ($champs as $k => $v) $h .= '<input type="hidden" name="' . e($k) . '" value="' . e($v) . '">';
+        return $h . '<button class="' . e($classe) . '">' . e($libelle) . '</button></form>';
+    }
+
+    /**
+     * Diagramme circulaire en CSS (conic-gradient), avec sa légende.
+     * @param array $parts [libellé, valeur, couleur CSS]
+     */
+    public static function camembert(array $parts): string
+    {
+        $total = array_sum(array_column($parts, 1)) ?: 1;
+        $angle = 0;
+        $segments = [];
+        $legende = '';
+        foreach ($parts as [$libelle, $valeur, $couleur]) {
+            $fin = $angle + $valeur * 360 / $total;
+            $segments[] = "$couleur {$angle}deg {$fin}deg";
+            $angle = $fin;
+            $legende .= '<li><span class="pastille" style="background:' . e($couleur) . '"></span>' . e($libelle)
+                . '<strong>' . (int) $valeur . '</strong><small>' . pourcentage($valeur, $total) . '</small></li>';
+        }
+        return '<div class="camembert"><div class="camembert-disque" role="img" aria-label="' . e(implode(', ', array_map(fn($p) => $p[0] . ' ' . $p[1], $parts)))
+            . '" style="background:conic-gradient(' . implode(',', $segments) . ')"></div><ul class="legende">' . $legende . '</ul></div>';
+    }
+
+    /**
+     * Courbe d'évolution en SVG.
+     * @param array $etiquettes abscisses (ex. années)
+     * @param array $series     libellé => [valeurs alignées sur les étiquettes, couleur CSS]
+     */
+    public static function courbe(array $etiquettes, array $series): string
+    {
+        $l = 560; $h = 200; $m = 28;
+        $max = max(1, ...array_merge(...array_map(fn($s) => $s[0], array_values($series))));
+        $n = max(1, count($etiquettes) - 1);
+        $x = fn($i) => $m + $i * ($l - 2 * $m) / $n;
+        $y = fn($v) => $h - $m - $v * ($h - 2 * $m) / $max;
+        $svg = '<svg class="courbe" viewBox="0 0 ' . $l . ' ' . $h . '" role="img" aria-label="' . e(t('Évolution par année')) . '">';
+        foreach ([0, 0.5, 1] as $f) {
+            $yy = $y($max * $f);
+            $svg .= '<line x1="' . $m . '" x2="' . ($l - $m) . '" y1="' . $yy . '" y2="' . $yy . '" class="grille"/><text x="4" y="' . ($yy + 4) . '" class="axe">' . round($max * $f) . '</text>';
+        }
+        foreach ($etiquettes as $i => $et) $svg .= '<text x="' . $x($i) . '" y="' . ($h - 6) . '" class="axe" text-anchor="middle">' . e($et) . '</text>';
+        $legende = '';
+        foreach ($series as $nom => [$valeurs, $couleur]) {
+            $points = implode(' ', array_map(fn($i, $v) => $x($i) . ',' . $y($v), array_keys($valeurs), $valeurs));
+            $svg .= '<polyline points="' . $points . '" fill="none" stroke="' . e($couleur) . '" stroke-width="2.5" stroke-linejoin="round"/>';
+            foreach ($valeurs as $i => $v) $svg .= '<circle cx="' . $x($i) . '" cy="' . $y($v) . '" r="3.5" fill="' . e($couleur) . '"><title>' . e($nom . ' ' . $etiquettes[$i] . ' : ' . $v) . '</title></circle>';
+            $legende .= '<li><span class="pastille" style="background:' . e($couleur) . '"></span>' . e($nom) . '</li>';
+        }
+        return '<figure class="figure-courbe">' . $svg . '</svg><ul class="legende legende-ligne">' . $legende . '</ul></figure>';
+    }
+
+    /** Lien vers la fiche d'un projet */
+    public static function lienProjet(array $p): string
+    {
+        return '<a href="' . e(url('/projets/' . $p['id'])) . '">' . e($p['titre']) . '</a>';
     }
 }

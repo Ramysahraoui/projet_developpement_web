@@ -2,13 +2,16 @@
 namespace App\Controllers;
 
 use App\Core\Controller;
+use App\Models\{Referentiel, Statistiques};
 use App\Views\Pages\AccueilVue;
 
 final class AccueilController extends Controller
 {
+    /** Page publique : appels en cours et entonnoir national (déclarations validées uniquement). */
     public function index(): void
     {
-        (new AccueilVue())->afficher();
+        $stats = new Statistiques(['role' => 'public', 'id' => 0]);
+        (new AccueilVue((new Referentiel())->appelsEnCours(), $stats->entonnoir(), $stats->compteurs()))->afficher();
     }
 
     /** Change la langue de l'interface puis revient à la page précédente. */

@@ -6,65 +6,366 @@ use App\Core\Model;
 final class Projet extends Model
 {
     public const STATUTS = ['intention', 'draft', 'preparation', 'soumis', 'evaluation', 'accepte', 'refuse'];
+    public const NATURES = ['recherche', 'cooperation', 'mobilite', 'formation'];
+    public const SOUMIS = "('soumis','evaluation','accepte','refuse')"; // projets effectivement soumis
+
+    /** Statuts modifiables : une fois soumis, le projet n'est plus modifiable (seule la suite du cycle de vie). */
+    public const MODIFIABLES = ['intention', 'draft', 'preparation'];
+
+    /** Transitions autorisées du cycle de vie */
+    public const TRANSITIONS = [
+        'intention'   => ['draft', 'preparation', 'soumis'],
+        'draft'       => ['preparation', 'soumis'],
+        'preparation' => ['soumis'],
+        'soumis'      => ['evaluation', 'accepte', 'refuse'],
+        'evaluation'  => ['accepte', 'refuse'],
+        'accepte'     => [],
+        'refuse'      => [],
+    ];
+
+    /** Jointures communes : établissement, région, porteur, appel, programme */
+    private const DEPUIS = 'FROM projet p
+        JOIN etablissement e ON e.id = p.etablissement_id
+        JOIN wilaya w ON w.code = e.wilaya_code
+        JOIN region r ON r.id = w.region_id
+        JOIN utilisateur u ON u.id = p.porteur_id
+        LEFT JOIN appel a ON a.id = p.appel_id
+        LEFT JOIN programme pr ON pr.id = a.programme_id';
 
     /**
-     * Conditions SQL limitant les projets visibles selon le rôle :
-     * le porteur voit les siens, le gestionnaire ceux de son établissement, le ministère et l'admin tout.
+     * Projets visibles selon le rôle : le porteur voit les siens, le gestionnaire ceux de son
+     * établissement ; le ministère et l'admin voient les déclarations validées (ou sans validation).
      */
-    private function perimetre(array $u): array
+    public static function perimetre(array $u): array
     {
         return match ($u['role']) {
             'porteur'      => ['p.porteur_id = ?', [$u['id']]],
             'gestionnaire' => ['p.etablissement_id = ?', [$u['etablissement_id']]],
-            default        => ['1 = 1', []],
+            default        => ["p.validation IN ('non_requise','validee')", []],
         };
+    }
+
+    public function peutVoir(array $u, array $p): bool
+    {
+        return match ($u['role']) {
+            'porteur'      => (int) $p['porteur_id'] === $u['id'],
+            'gestionnaire' => (int) $p['etablissement_id'] === (int) $u['etablissement_id'],
+            default        => true,
+        };
+    }
+
+    /** Le porteur, ou le gestionnaire de l'établissement qui saisit à sa place. */
+    public function peutGerer(array $u, array $p): bool
+    {
+        return in_array($u['role'], ['porteur', 'gestionnaire'], true) && $this->peutVoir($u, $p);
+    }
+
+    /**
+     * Conditions des filtres combinables du tableau national (et des listes dérivées).
+     * Par défaut, les projets des appels clos des années précédentes et les archives sont masqués.
+     */
+    private function conditions(array $u, array $f): array
+    {
+        [$where, $params] = self::perimetre($u);
+        if (empty($f['archives'])) $where .= ' AND p.archive = 0';
+        if (empty($f['clos'])) $where .= ' AND NOT (a.date_cloture < CURDATE() AND YEAR(a.date_cloture) < YEAR(CURDATE()))';
+        if (($f['q'] ?? '') !== '') {
+            // utf8mb4_bin distingue la casse : comparaison en minuscules
+            $where .= " AND LOWER(CONCAT_WS(' ', p.titre, e.nom, e.sigle, u.prenom, u.nom, pr.nom)) LIKE ?";
+            $params[] = '%' . mb_strtolower($f['q']) . '%';
+        }
+        $egal = [
+            'statut' => 'p.statut', 'nature' => 'p.nature', 'portee' => 'p.portee', 'region' => 'r.id',
+            'etablissement' => 'p.etablissement_id', 'programme' => 'pr.id', 'appel' => 'p.appel_id',
+            'annee' => 'COALESCE(a.annee, YEAR(p.cree_le))', 'validation' => 'p.validation',
+        ];
+        foreach ($egal as $cle => $colonne) {
+            if (($f[$cle] ?? '') !== '') {
+                $where .= " AND $colonne = ?";
+                $params[] = $f[$cle];
+            }
+        }
+        if (($f['resultat'] ?? '') === 'en_attente') $where .= " AND p.statut IN ('soumis','evaluation')";
+        if (($f['pays'] ?? '') !== '') {
+            $where .= ' AND p.id IN (SELECT pp.projet_id FROM projet_partenaire pp JOIN partenaire pa ON pa.id = pp.partenaire_id WHERE pa.pays_code = ?)';
+            $params[] = $f['pays'];
+        }
+        if (($f['partenaire'] ?? '') !== '') {
+            $where .= ' AND p.id IN (SELECT projet_id FROM projet_partenaire WHERE partenaire_id = ?)';
+            $params[] = $f['partenaire'];
+        }
+        return [$where, $params];
+    }
+
+    /**
+     * Liste filtrée et paginée ($parPage = 0 : tout, pour l'export CSV). Appels en cours d'abord
+     * (clôture la plus proche en tête), puis le reste du plus récemment modifié au plus ancien.
+     * @return array{0: array, 1: int} lignes, total
+     */
+    public function lister(array $u, array $filtres, int $page = 1, int $parPage = 0): array
+    {
+        [$where, $params] = $this->conditions($u, $filtres);
+        $total = (int) $this->valeur('SELECT COUNT(*) ' . self::DEPUIS . " WHERE $where", $params);
+        $limite = $parPage ? "LIMIT $parPage OFFSET " . (($page - 1) * $parPage) : '';
+        $lignes = $this->lignes(
+            "SELECT p.id, p.titre, p.statut, p.archive, p.nature, p.portee, p.validation, p.budget_estime,
+                    p.date_soumission, p.date_decision, p.maj_le, p.cree_le,
+                    e.sigle AS etablissement, r.nom AS region, CONCAT(u.prenom, ' ', u.nom) AS porteur,
+                    pr.nom AS programme, a.intitule AS appel, a.date_cloture
+               " . self::DEPUIS . " WHERE $where
+           ORDER BY (a.date_cloture >= CURDATE()) DESC, CASE WHEN a.date_cloture >= CURDATE() THEN a.date_cloture END, p.maj_le DESC
+             $limite",
+            $params
+        );
+        return [$lignes, $total];
     }
 
     /** Nombre de projets non archivés par statut, dans l'ordre du cycle de vie. */
     public function compterParStatut(array $u): array
     {
-        [$where, $params] = $this->perimetre($u);
+        [$where, $params] = self::perimetre($u);
         $compte = array_fill_keys(self::STATUTS, 0);
-        $lignes = $this->lignes("SELECT p.statut, COUNT(*) AS n FROM projet p WHERE p.archive = 0 AND $where GROUP BY p.statut", $params);
-        foreach ($lignes as $l) $compte[$l['statut']] = (int) $l['n'];
+        foreach ($this->lignes("SELECT p.statut, COUNT(*) AS n FROM projet p WHERE p.archive = 0 AND $where GROUP BY p.statut", $params) as $l) {
+            $compte[$l['statut']] = (int) $l['n'];
+        }
         return $compte;
     }
 
-    /**
-     * Liste filtrée et paginée. Les projets dont l'appel est en cours passent en premier (clôture la plus
-     * proche d'abord), puis les autres du plus récemment modifié au plus ancien.
-     * @return array{0: array, 1: int} lignes, total
-     */
-    public function lister(array $u, array $filtres, int $page, int $parPage): array
+    public function trouver(int $id): ?array
     {
-        [$where, $params] = $this->perimetre($u);
-        $where .= ' AND p.archive = 0';
-        if (in_array($filtres['statut'] ?? '', self::STATUTS, true)) {
-            $where .= ' AND p.statut = ?';
-            $params[] = $filtres['statut'];
-        }
-        if (($filtres['q'] ?? '') !== '') {
-            // utf8mb4_bin distingue la casse : on compare en minuscules
-            $where .= ' AND LOWER(p.titre) LIKE ?';
-            $params[] = '%' . mb_strtolower($filtres['q']) . '%';
-        }
-
-        $depuis = "FROM projet p
-                     JOIN etablissement e ON e.id = p.etablissement_id
-                     JOIN utilisateur u ON u.id = p.porteur_id
-                LEFT JOIN appel a ON a.id = p.appel_id
-                LEFT JOIN programme pr ON pr.id = a.programme_id
-                    WHERE $where";
-        $total = (int) $this->valeur("SELECT COUNT(*) $depuis", $params);
-        $lignes = $this->lignes(
-            "SELECT p.id, p.titre, p.statut, p.archive, p.nature, p.budget_estime, p.maj_le,
-                    e.sigle AS etablissement, CONCAT(u.prenom, ' ', u.nom) AS porteur,
-                    pr.nom AS programme, a.date_cloture
-               $depuis
-           ORDER BY (a.date_cloture >= CURDATE()) DESC, CASE WHEN a.date_cloture >= CURDATE() THEN a.date_cloture END, p.maj_le DESC
-              LIMIT $parPage OFFSET " . (($page - 1) * $parPage),
-            $params
+        return $this->ligne(
+            "SELECT p.*, e.nom AS etablissement_nom, e.sigle AS etablissement, e.validation_requise, r.nom AS region,
+                    CONCAT(u.prenom, ' ', u.nom) AS porteur, u.email AS porteur_email,
+                    a.intitule AS appel, a.date_cloture, a.budget_requis, a.budget_max, a.partenaires_min, a.pays_min, a.duree_max_mois,
+                    pr.id AS programme_id, pr.nom AS programme,
+                    CONCAT(d.prenom, ' ', d.nom) AS decision_par
+               " . self::DEPUIS . " LEFT JOIN utilisateur d ON d.id = p.decision_saisie_par
+              WHERE p.id = ?",
+            [$id]
         );
-        return [$lignes, $total];
+    }
+
+    // --- Écritures --------------------------------------------------------------------------
+
+    /** Ligne d'historique (fiche projet : frise d'avancement). */
+    public function journal(int $projetId, int $userId, string $action, string $description, ?string $ancien = null, ?string $nouveau = null): void
+    {
+        $this->executer('INSERT INTO historique_projet (projet_id, utilisateur_id, action, ancien_statut, nouveau_statut, description) VALUES (?, ?, ?, ?, ?, ?)',
+            [$projetId, $userId, $action, $ancien, $nouveau, mb_substr($description, 0, 255)]);
+    }
+
+    /** $d : champs validés par le contrôleur. Le porteur est l'utilisateur, sauf saisie par le gestionnaire. */
+    public function creer(array $d, array $u, int $porteurId, int $etablissementId, bool $validationRequise): int
+    {
+        $this->db->beginTransaction();
+        $statut = $d['statut'];
+        $id = $this->executer(
+            'INSERT INTO projet (titre, resume, nature, portee, statut, validation, etablissement_id, porteur_id, appel_id, budget_estime, duree_mois, besoin_precision, date_soumission)
+             VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
+            [$d['titre'], $d['resume'], $d['nature'], $d['portee'], $statut,
+             $validationRequise && $u['role'] === 'porteur' ? 'en_attente' : ($validationRequise ? 'validee' : 'non_requise'),
+             $etablissementId, $porteurId, $d['appel_id'], $d['budget_estime'], $d['duree_mois'], $d['besoin_precision'],
+             in_array($statut, ['soumis', 'evaluation'], true) ? ($d['date_soumission'] ?: date('Y-m-d')) : null]
+        );
+        $this->enregistrerBesoins($id, $d['besoins']);
+        $this->journal($id, $u['id'], 'creation', t('Déclaré au statut « :statut »', ['statut' => t('statut.' . $statut)]), null, $statut);
+        $this->db->commit();
+        return $id;
+    }
+
+    public function modifier(int $id, array $d, array $u): void
+    {
+        $this->executer('UPDATE projet SET titre = ?, resume = ?, nature = ?, portee = ?, appel_id = ?, budget_estime = ?, duree_mois = ?, besoin_precision = ? WHERE id = ?',
+            [$d['titre'], $d['resume'], $d['nature'], $d['portee'], $d['appel_id'], $d['budget_estime'], $d['duree_mois'], $d['besoin_precision'], $id]);
+        $this->executer('DELETE FROM projet_besoin WHERE projet_id = ?', [$id]); // table de liaison : pas un projet
+        $this->enregistrerBesoins($id, $d['besoins']);
+        $this->journal($id, $u['id'], 'budget', t('Informations du projet modifiées') . ($u['role'] === 'gestionnaire' ? ' ' . t('par le gestionnaire') : ''));
+    }
+
+    private function enregistrerBesoins(int $id, array $besoins): void
+    {
+        foreach ($besoins as $b) $this->executer('INSERT INTO projet_besoin (projet_id, besoin_id) VALUES (?, ?)', [$id, (int) $b]);
+    }
+
+    /** Avance dans le cycle de vie. Un refus enregistre ses causes. */
+    public function changerStatut(array $p, string $nouveau, array $u, array $causes = [], string $precision = '', ?string $date = null): void
+    {
+        $this->db->beginTransaction();
+        $date ??= date('Y-m-d');
+        $decision = in_array($nouveau, ['accepte', 'refuse'], true);
+        $this->executer(
+            'UPDATE projet SET statut = ?,
+                    date_soumission = IF(? = "soumis", ?, date_soumission),
+                    date_decision = IF(?, ?, date_decision),
+                    decision_saisie_par = IF(?, ?, decision_saisie_par)
+              WHERE id = ?',
+            [$nouveau, $nouveau, $date, (int) $decision, $date, (int) $decision, $u['id'], $p['id']]
+        );
+        if ($nouveau === 'refuse') $this->enregistrerCauses($p['id'], 'refus', $causes, $precision);
+        $texte = $decision ? t('Décision déclarée : :statut', ['statut' => t('statut.' . $nouveau)]) : t('Passage au statut « :statut »', ['statut' => t('statut.' . $nouveau)]);
+        if ($u['role'] === 'gestionnaire') $texte .= ' ' . t('(saisi par le gestionnaire)');
+        $this->journal($p['id'], $u['id'], $decision ? 'decision' : 'statut', $texte, $p['statut'], $nouveau);
+        $this->db->commit();
+    }
+
+    /** Pas de suppression : un projet abandonné ou jamais soumis est archivé avec ses causes. */
+    public function archiver(array $p, array $u, string $type, array $causes, string $precision): void
+    {
+        $this->db->beginTransaction();
+        $this->executer('UPDATE projet SET archive = 1 WHERE id = ?', [$p['id']]);
+        if ($causes) $this->enregistrerCauses($p['id'], $type, $causes, $precision);
+        $this->journal($p['id'], $u['id'], 'archivage', t('Projet archivé') . ($causes ? ' : ' . t($type === 'abandon' ? 'abandon' : 'non soumis') : ''));
+        $this->db->commit();
+    }
+
+    public function desarchiver(array $p, array $u): void
+    {
+        $this->executer('UPDATE projet SET archive = 0 WHERE id = ?', [$p['id']]);
+        $this->journal($p['id'], $u['id'], 'archivage', t('Projet sorti des archives'));
+    }
+
+    private function enregistrerCauses(int $id, string $type, array $causes, string $precision): void
+    {
+        foreach ($causes as $c) {
+            $this->executer('INSERT INTO projet_cause (projet_id, cause_id, type, precision_cause) VALUES (?, ?, ?, ?)
+                             ON DUPLICATE KEY UPDATE type = VALUES(type), precision_cause = VALUES(precision_cause)',
+                [$id, (int) $c, $type, $precision !== '' ? mb_substr($precision, 0, 255) : null]);
+        }
+    }
+
+    public function valider(array $p, array $u, bool $accepte): void
+    {
+        $this->executer('UPDATE projet SET validation = ? WHERE id = ?', [$accepte ? 'validee' : 'rejetee', $p['id']]);
+        $this->journal($p['id'], $u['id'], 'validation', $accepte ? t('Déclaration validée par le gestionnaire') : t('Déclaration rejetée par le gestionnaire'));
+    }
+
+    public function marquerContacte(array $p, array $u): void
+    {
+        $this->executer('UPDATE projet SET accompagnement_contacte_le = CURDATE() WHERE id = ?', [$p['id']]);
+        $this->journal($p['id'], $u['id'], 'accompagnement', t('Porteur contacté par le service de coopération'));
+    }
+
+    public function ajouterCommentaire(int $projetId, string $type, string $auteur, ?int $userId, string $contenu): void
+    {
+        $this->executer('INSERT INTO commentaire (projet_id, type, auteur, utilisateur_id, contenu) VALUES (?, ?, ?, ?, ?)',
+            [$projetId, $type, $auteur, $userId, $contenu]);
+    }
+
+    public function ajouterDocument(int $projetId, string $nom, string $chemin, string $mime, int $taille, int $userId): void
+    {
+        $this->executer('INSERT INTO document (projet_id, nom, chemin, type_mime, taille) VALUES (?, ?, ?, ?, ?)', [$projetId, $nom, $chemin, $mime, $taille]);
+        $this->journal($projetId, $userId, 'document', t('Document ajouté : :nom', ['nom' => $nom]));
+    }
+
+    // --- Lectures de la fiche ------------------------------------------------------------------
+
+    public function historique(int $id): array
+    {
+        return $this->lignes("SELECT h.*, CONCAT(u.prenom, ' ', u.nom) AS auteur FROM historique_projet h JOIN utilisateur u ON u.id = h.utilisateur_id
+                               WHERE h.projet_id = ? ORDER BY h.cree_le DESC, h.id DESC", [$id]);
+    }
+
+    public function partenaires(int $id): array
+    {
+        return $this->lignes('SELECT pa.*, pp.role, pp.ajoute_le, py.nom AS pays, py.continent FROM projet_partenaire pp
+                                JOIN partenaire pa ON pa.id = pp.partenaire_id JOIN pays py ON py.code = pa.pays_code
+                               WHERE pp.projet_id = ? ORDER BY pp.ajoute_le', [$id]);
+    }
+
+    public function documents(int $id): array
+    {
+        return $this->lignes('SELECT * FROM document WHERE projet_id = ? AND archive = 0 ORDER BY cree_le DESC', [$id]);
+    }
+
+    public function document(int $id): ?array
+    {
+        return $this->ligne('SELECT * FROM document WHERE id = ?', [$id]);
+    }
+
+    public function commentaires(int $id): array
+    {
+        return $this->lignes('SELECT * FROM commentaire WHERE projet_id = ? ORDER BY cree_le DESC', [$id]);
+    }
+
+    public function causes(int $id): array
+    {
+        return $this->lignes('SELECT pc.*, c.libelle FROM projet_cause pc JOIN cause_echec c ON c.id = pc.cause_id WHERE pc.projet_id = ?', [$id]);
+    }
+
+    public function besoins(int $id): array
+    {
+        return array_column($this->lignes('SELECT b.id, b.libelle FROM projet_besoin pb JOIN besoin b ON b.id = pb.besoin_id WHERE pb.projet_id = ?', [$id]), 'libelle', 'id');
+    }
+
+    // --- Aide à la décision (innovation) --------------------------------------------------
+
+    /**
+     * Vérifications avant soumission : critères de l'appel visé comparés au projet.
+     * @return list<array{0: string, 1: bool, 2: string}> libellé, respecté, détail
+     */
+    public function verifications(array $p, array $partenaires): array
+    {
+        if (!$p['appel_id']) return [];
+        $v = [];
+        $nbPays = count(array_unique(array_column($partenaires, 'pays_code')));
+        if (!$p['budget_requis']) {
+            $v[] = [t('Pas de budget pour la mobilité (ICM)'), $p['budget_estime'] === null, ''];
+        } elseif ($p['budget_max'] !== null) {
+            $v[] = [t('Budget ≤ :max', ['max' => montant($p['budget_max'])]), $p['budget_estime'] !== null && $p['budget_estime'] <= $p['budget_max'],
+                    $p['budget_estime'] === null ? t('budget non renseigné') : montant($p['budget_estime'])];
+        }
+        if ($p['partenaires_min'] > 0) {
+            $v[] = [t('Au moins :n partenaire(s)', ['n' => $p['partenaires_min']]), count($partenaires) >= $p['partenaires_min'], (string) count($partenaires)];
+        }
+        if ($p['pays_min'] > 0) {
+            $v[] = [t('Partenaires dans au moins :n pays', ['n' => $p['pays_min']]), $nbPays >= $p['pays_min'], (string) $nbPays];
+        }
+        if ($p['duree_max_mois']) {
+            $v[] = [t('Durée ≤ :n mois', ['n' => $p['duree_max_mois']]), $p['duree_mois'] !== null && $p['duree_mois'] <= $p['duree_max_mois'],
+                    $p['duree_mois'] === null ? t('durée non renseignée') : $p['duree_mois'] . ' ' . t('mois')];
+        }
+        $jours = jours_restants($p['date_cloture']);
+        $v[] = [t('Appel encore ouvert'), $jours >= 0, $jours >= 0 ? 'J-' . $jours : t('clos le :date', ['date' => date_fr($p['date_cloture'])])];
+        return $v;
+    }
+
+    /** Risque d'échec : taux de refus historique du programme et cause de refus la plus fréquente. */
+    public function risque(array $p): ?array
+    {
+        if (!$p['programme_id']) return null;
+        $r = $this->ligne("SELECT SUM(p.statut = 'refuse') AS refus, SUM(p.statut IN ('accepte','refuse')) AS decisions
+                             FROM projet p JOIN appel a ON a.id = p.appel_id WHERE a.programme_id = ? AND p.id <> ?", [$p['programme_id'], $p['id']]);
+        $cause = $this->ligne("SELECT c.libelle, COUNT(*) AS n FROM projet_cause pc JOIN cause_echec c ON c.id = pc.cause_id
+                                 JOIN projet p ON p.id = pc.projet_id JOIN appel a ON a.id = p.appel_id
+                                WHERE a.programme_id = ? AND pc.type = 'refus' GROUP BY c.id ORDER BY n DESC LIMIT 1", [$p['programme_id']]);
+        return ['refus' => (int) $r['refus'], 'decisions' => (int) $r['decisions'], 'cause' => $cause['libelle'] ?? null];
+    }
+
+    /** Projets qui clôturent dans les $jours prochains jours et ne sont pas encore soumis. */
+    public function echeancesProches(array $u, int $jours = 30): array
+    {
+        [$where, $params] = self::perimetre($u);
+        return $this->lignes("SELECT p.id, p.titre, p.statut, a.intitule AS appel, a.date_cloture " . self::DEPUIS . "
+                               WHERE $where AND p.archive = 0 AND p.statut IN ('intention','draft','preparation')
+                                 AND a.date_cloture BETWEEN CURDATE() AND CURDATE() + INTERVAL ? DAY
+                            ORDER BY a.date_cloture", [...$params, $jours]);
+    }
+
+    /**
+     * Projets à accompagner : intentions sans contact du service de coopération,
+     * intentions et drafts qui n'ont pas bougé depuis 30 jours.
+     */
+    public function aAccompagner(array $u): array
+    {
+        [$where, $params] = self::perimetre($u);
+        return $this->lignes("SELECT p.id, p.titre, p.statut, p.besoin_precision, p.accompagnement_contacte_le, p.maj_le, e.sigle AS etablissement,
+                                     CONCAT(u.prenom, ' ', u.nom) AS porteur, u.email AS porteur_email, a.date_cloture,
+                                     DATEDIFF(CURDATE(), p.maj_le) AS jours_sans_suite,
+                                     (SELECT GROUP_CONCAT(b.libelle SEPARATOR ', ') FROM projet_besoin pb JOIN besoin b ON b.id = pb.besoin_id WHERE pb.projet_id = p.id) AS besoins
+                               " . self::DEPUIS . "
+                               WHERE $where AND p.archive = 0 AND (
+                                     (p.statut = 'intention' AND p.accompagnement_contacte_le IS NULL)
+                                  OR (p.statut IN ('intention','draft') AND p.maj_le < NOW() - INTERVAL 30 DAY))
+                            ORDER BY p.accompagnement_contacte_le IS NOT NULL, p.maj_le", $params);
     }
 }

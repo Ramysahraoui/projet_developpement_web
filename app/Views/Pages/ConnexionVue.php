@@ -1,7 +1,7 @@
 <?php
 namespace App\Views\Pages;
 
-use App\Core\{Session, View};
+use App\Core\View;
 use App\Views\Composants;
 
 final class ConnexionVue extends View
@@ -18,20 +18,16 @@ final class ConnexionVue extends View
         ?>
 <section class="carte carte-etroite">
   <h1><?= t('auth.titre') ?></h1>
-  <p class="discret"><?= t('auth.sous_titre') ?></p>
+  <a class="bouton bouton-dzds" href="<?= url('/connexion/dzds') ?>"><?= t('Se connecter avec Dzair Digital Services') ?></a>
+  <p class="separateur"><span><?= t('ou avec votre compte de la plateforme') ?></span></p>
   <?= $this->erreur ? Composants::alerte('erreur', $this->erreur) : '' ?>
   <form method="post" action="<?= url('/connexion') ?>" class="formulaire">
-    <input type="hidden" name="csrf" value="<?= e(Session::csrf()) ?>">
-    <label class="champ">
-      <span><?= t('auth.identifiant') ?></span>
-      <input name="identifiant" value="<?= e($this->identifiant) ?>" autocomplete="username" required autofocus>
-    </label>
-    <label class="champ">
-      <span><?= t('auth.mot_de_passe') ?></span>
-      <input type="password" name="mot_de_passe" autocomplete="current-password" required>
-    </label>
+    <?= Composants::csrf() ?>
+    <?= Composants::champ('text', 'identifiant', t('auth.identifiant'), $this->identifiant, [], ['required' => true, 'autocomplete' => 'username', 'autofocus' => true]) ?>
+    <?= Composants::champ('password', 'mot_de_passe', t('auth.mot_de_passe'), '', [], ['required' => true, 'autocomplete' => 'current-password']) ?>
     <button class="bouton bouton-plein"><?= t('auth.se_connecter') ?></button>
   </form>
+  <p class="discret"><?= t('Pas encore de compte ?') ?> <a href="<?= url('/inscription') ?>"><?= t('Créer un compte porteur') ?></a></p>
 </section>
 <?php
     }

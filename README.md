@@ -11,7 +11,7 @@ PHP orienté objet (MVC en classes), MySQL, HTML/CSS, jQuery et Ajax.
 Comptes : `admin`/`admin`, `user`/`user`, `gestionnaire`/`gestionnaire`, `ministere`/`ministere`
 (détail dans [docs/base-de-donnees.md](docs/base-de-donnees.md)).
 
-Sans `mod_rewrite` (WAMP par défaut), les adresses prennent la forme `/index.php/connexion` automatiquement.
+Aucune réécriture d'URL n'est nécessaire : les pages ont la forme `index.php/connexion`.
 
 ## Organisation
 
@@ -26,9 +26,30 @@ app/Models/              requêtes SQL préparées
 app/Views/Layout.php     gabarit : menu latéral selon le rôle, barre du haut, langues
 app/Views/Composants.php badge, échéance, alerte, indicateur, tableau, filtres Ajax, pagination, barres
 app/Views/Pages/         une classe par page
+app/Identite/            IdentityProvider : DzdsSimule (démo) ou Dzds (vrai portail, config 'identite')
 app/lang/                fr.php, ar.php (RTL), en.php
-assets/                  CSS (design system), jQuery et polices en local
+assets/                  CSS (design system), jQuery, Leaflet, polices et contours des pays en local
+stockage/                documents joints aux projets et journal des emails de démo (non servis directement)
 ```
+
+## Modules
+
+| Module | Pages |
+|---|---|
+| Comptes | inscription avec confirmation par email (lien affiché en démo, purge à 24 h), connexion locale ou DZDS simulé |
+| Projets (§1, §2) | déclaration à n'importe quel stade, fiche, statuts et décisions, causes, partenaires, documents, commentaires, archivage, historique |
+| Établissement | validation des déclarations (activable), saisie pour un porteur, projets à accompagner |
+| Tableau national (§3) | recherche, filtres Ajax combinés, appels en cours d'abord, export CSV |
+| Tableau de bord (§4) | indicateurs, taux, pipeline, camembert, courbe, répartitions |
+| Échecs (§5) | causes, comparaisons, besoins, commentaires des évaluateurs |
+| Partenaires et carte (§6, §7) | statistiques par pays et continent, carte Leaflet avec navigation continent → pays |
+| Questions du ministère | les 7 questions du sujet avec leur réponse chiffrée |
+
+Aides à la décision : vérifications avant soumission selon les critères de l'appel, risque d'échec
+par programme, partenaires suggérés, alertes d'échéance, projets à accompagner.
+
+Les graphiques sont faits en CSS et SVG, sans bibliothèque. La carte utilise Leaflet (copie locale)
+et les tuiles OpenStreetMap, ce qui demande une connexion internet pendant la démonstration.
 
 ## Sécurité
 
@@ -38,6 +59,7 @@ assets/                  CSS (design system), jQuery et polices en local
 - Mots de passe hachés avec `password_hash()`.
 - Session régénérée à la connexion, cookie `HttpOnly` et `SameSite=Lax`.
 - Contrôle d'accès par rôle avec `exigerRole()`.
-- `app/` et `database/` sont inaccessibles depuis le navigateur.
+- `app/`, `database/` et `stockage/` sont inaccessibles depuis le navigateur ; les documents passent par un contrôle d'accès.
+- Envoi de fichiers limité par taille et par type (extension et type MIME).
 
 Plan du projet : [docs/PLAN.md](docs/PLAN.md). Design system : [docs/design-system.md](docs/design-system.md).

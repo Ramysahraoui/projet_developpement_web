@@ -8,4 +8,22 @@ return [
     ],
     'langues'       => ['fr', 'ar', 'en'],
     'par_page'      => 10,
+
+    // Connexion par Dzair Digital Services : 'simule' (démonstration) ou 'reel'
+    'identite'      => 'simule',
+    'dzds'          => [
+        'client_id' => '', 'secret' => '', 'retour' => '',
+        'autorisation' => '', 'jeton' => '', 'utilisateur' => '',
+    ],
+
+    // Sans serveur de messagerie (XAMPP), le lien de confirmation est aussi affiché à l'écran
+    'emails_demo'   => true,
+
+    // Pièces jointes : stockage/ (inaccessible depuis le navigateur)
+    'documents'     => [
+        'taille_max' => 10 * 1024 * 1024,
+        'types'      => ['pdf' => 'application/pdf', 'csv' => 'text/csv', 'png' => 'image/png', 'jpg' => 'image/jpeg', 'jpeg' => 'image/jpeg',
+                         'docx' => 'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+                         'xlsx' => 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'],
+    ],
 ];

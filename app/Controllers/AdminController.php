@@ -1,0 +1,94 @@
+<?php
+namespace App\Controllers;
+
+use App\Core\{Controller, Session};
+use App\Models\{Referentiel, Utilisateur};
+use App\Views\Pages\{ReferentielsVue, UtilisateursVue};
+
+/** Administration : comptes et référentiels (programmes, appels). */
+final class AdminController extends Controller
+{
+    public function utilisateurs(): void
+    {
+        $this->exigerRole('admin');
+        (new UtilisateursVue((new Utilisateur())->lister(), (new Referentiel())->etablissements()))->afficher();
+    }
+
+    public function role(string $id): void
+    {
+        $this->exigerRole('admin');
+        $role = (string) ($_POST['role'] ?? '');
+        $etab = (int) ($_POST['etablissement_id'] ?? 0) ?: null;
+        if (!in_array($role, ['porteur', 'gestionnaire', 'ministere', 'admin'], true) || (in_array($role, ['porteur', 'gestionnaire'], true) && !$etab)) {
+            Session::flash('erreur', t('Un porteur ou un gestionnaire doit avoir un établissement.'));
+        } else {
+            (new Utilisateur())->modifierRole((int) $id, $role, in_array($role, ['porteur', 'gestionnaire'], true) ? $etab : null);
+            Session::flash('succes', t('Rôle mis à jour.'));
+        }
+        $this->rediriger('/admin/utilisateurs');
+    }
+
+    public function archiver(string $id): void
+    {
+        $this->exigerRole('admin');
+        (new Utilisateur())->basculerArchive((int) $id);
+        Session::flash('succes', t('Compte mis à jour.'));
+        $this->rediriger('/admin/utilisateurs');
+    }
+
+    public function referentiels(): void
+    {
+        $this->exigerRole('admin');
+        $ref = new Referentiel();
+        (new ReferentielsVue($ref->appels(), $ref->programmes()))->afficher();
+    }
+
+    public function programme(): void
+    {
+        $this->exigerRole('admin');
+        $nom = trim((string) ($_POST['nom'] ?? ''));
+        $organisme = trim((string) ($_POST['organisme'] ?? ''));
+        if ($nom === '' || $organisme === '') {
+            Session::flash('erreur', t('Nom et organisme sont obligatoires.'));
+        } else {
+            try {
+                (new Referentiel())->creerProgramme($nom, $organisme, trim((string) ($_POST['description'] ?? '')));
+                Session::flash('succes', t('Programme ajouté.'));
+            } catch (\PDOException) {
+                Session::flash('erreur', t('Ce programme existe déjà.'));
+            }
+        }
+        $this->rediriger('/admin/referentiels');
+    }
+
+    public function appel(): void
+    {
+        $this->exigerRole('admin');
+        $ref = new Referentiel();
+        $n = fn($c) => ($v = trim((string) ($_POST[$c] ?? ''))) === '' ? null : $v;
+        $d = [
+            'programme_id' => (int) ($_POST['programme_id'] ?? 0), 'intitule' => $n('intitule'),
+            'date_ouverture' => $n('date_ouverture'), 'date_cloture' => $n('date_cloture'),
+            'budget_requis' => ($_POST['budget_requis'] ?? '1') === '1' ? 1 : 0, 'budget_max' => $n('budget_max'),
+            'partenaires_min' => (int) ($_POST['partenaires_min'] ?? 0), 'pays_min' => (int) ($_POST['pays_min'] ?? 0), 'duree_max_mois' => $n('duree_max_mois'),
+        ];
+        if (!isset($ref->programmes()[$d['programme_id']]) || !$d['intitule'] || !strtotime((string) $d['date_ouverture'])
+            || !strtotime((string) $d['date_cloture']) || $d['date_cloture'] < $d['date_ouverture']
+            || ($d['budget_max'] !== null && !is_numeric($d['budget_max'])) || ($d['duree_max_mois'] !== null && !ctype_digit($d['duree_max_mois']))) {
+            Session::flash('erreur', t('Appel incomplet : programme, intitulé et dates (clôture après ouverture) sont obligatoires.'));
+        } else {
+            if (!$d['budget_requis']) $d['budget_max'] = null;
+            $ref->creerAppel($d);
+            Session::flash('succes', t('Appel ajouté.'));
+        }
+        $this->rediriger('/admin/referentiels');
+    }
+
+    public function archiverAppel(string $id): void
+    {
+        $this->exigerRole('admin');
+        (new Referentiel())->basculerArchiveAppel((int) $id);
+        Session::flash('succes', t('Appel mis à jour.'));
+        $this->rediriger('/admin/referentiels');
+    }
+}

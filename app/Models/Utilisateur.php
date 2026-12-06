@@ -5,14 +5,76 @@ use App\Core\Model;
 
 final class Utilisateur extends Model
 {
+    private const CHAMPS = 'u.*, e.sigle AS etablissement';
+    private const DEPUIS = 'FROM utilisateur u LEFT JOIN etablissement e ON e.id = u.etablissement_id';
+
     /** Recherche par identifiant ou par email (comparaison exacte : utf8mb4_bin). */
     public function parIdentifiant(string $identifiant): ?array
     {
-        return $this->ligne(
-            'SELECT u.*, e.sigle AS etablissement
-               FROM utilisateur u LEFT JOIN etablissement e ON e.id = u.etablissement_id
-              WHERE u.login = ? OR u.email = ?',
-            [$identifiant, strtolower($identifiant)]
+        return $this->ligne('SELECT ' . self::CHAMPS . ' ' . self::DEPUIS . ' WHERE u.login = ? OR u.email = ?', [$identifiant, strtolower($identifiant)]);
+    }
+
+    public function parNin(string $nin): ?array
+    {
+        return $this->ligne('SELECT ' . self::CHAMPS . ' ' . self::DEPUIS . ' WHERE u.nin = ?', [$nin]);
+    }
+
+    public function existe(string $login, string $email): bool
+    {
+        return (bool) $this->valeur('SELECT COUNT(*) FROM utilisateur WHERE login = ? OR email = ?', [$login, strtolower($email)]);
+    }
+
+    /** Compte porteur. Via DZDS ($nin fourni) : email considéré comme vérifié. Renvoie [id, jeton]. */
+    public function inscrire(array $d, ?string $nin = null): array
+    {
+        $jeton = $nin ? null : bin2hex(random_bytes(32));
+        $id = $this->executer(
+            'INSERT INTO utilisateur (login, email, mot_de_passe, nom, prenom, role, etablissement_id, email_verifie, jeton_confirmation, fournisseur_identite, nin)
+             VALUES (?, ?, ?, ?, ?, "porteur", ?, ?, ?, ?, ?)',
+            [$d['login'], strtolower($d['email']), password_hash($d['mot_de_passe'], PASSWORD_DEFAULT), $d['nom'], $d['prenom'],
+             $d['etablissement_id'], $nin ? 1 : 0, $jeton, $nin ? 'dzds' : 'local', $nin]
         );
+        return [$id, $jeton];
+    }
+
+    public function confirmer(string $jeton): bool
+    {
+        return $this->executer('UPDATE utilisateur SET email_verifie = 1, jeton_confirmation = NULL
+                                 WHERE jeton_confirmation = ? AND cree_le >= NOW() - INTERVAL 24 HOUR', [$jeton]) > 0;
+    }
+
+    /** Comptes jamais confirmés après 24 h : supprimés (appelé à l'inscription et à la connexion, sans tâche planifiée). */
+    public function purgerNonConfirmes(): int
+    {
+        return $this->executer('DELETE FROM utilisateur WHERE email_verifie = 0 AND cree_le < NOW() - INTERVAL 24 HOUR
+                                  AND id NOT IN (SELECT porteur_id FROM projet)');
+    }
+
+    public function lier(int $id, string $nin): void
+    {
+        $this->executer('UPDATE utilisateur SET nin = ?, fournisseur_identite = "dzds" WHERE id = ?', [$nin, $id]);
+    }
+
+    public function lister(): array
+    {
+        return $this->lignes('SELECT ' . self::CHAMPS . ', (SELECT COUNT(*) FROM projet p WHERE p.porteur_id = u.id) AS nb_projets '
+            . self::DEPUIS . ' ORDER BY u.archive, FIELD(u.role, "admin", "ministere", "gestionnaire", "porteur"), u.nom');
+    }
+
+    public function modifierRole(int $id, string $role, ?int $etablissementId): void
+    {
+        $this->executer('UPDATE utilisateur SET role = ?, etablissement_id = ? WHERE id = ?', [$role, $etablissementId, $id]);
+    }
+
+    public function basculerArchive(int $id): void
+    {
+        $this->executer('UPDATE utilisateur SET archive = 1 - archive WHERE id = ? AND login <> "admin"', [$id]);
+    }
+
+    /** Porteurs d'un établissement (le gestionnaire peut déclarer à leur place). */
+    public function porteursDe(int $etablissementId): array
+    {
+        return array_column($this->lignes("SELECT id, CONCAT(prenom, ' ', nom) AS libelle FROM utilisateur
+                                             WHERE role = 'porteur' AND etablissement_id = ? AND archive = 0 AND email_verifie = 1 ORDER BY nom", [$etablissementId]), 'libelle', 'id');
     }
 }
