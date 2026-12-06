@@ -126,10 +126,10 @@ Le code est prêt à être branché sur le vrai service. Argument de démonstrat
 - [ ] 1.10 Versions mobiles des écrans principaux (fait : « Mes projets »)
 
 ### Phase 2 – Base de données
-- [ ] 2.1 MCD puis MLD
-- [ ] 2.2 Script `TDW.sql` : base `TDW`, `utf8mb4_bin`, clés étrangères, index
-- [ ] 2.3 Référentiels réels : wilayas, conférences régionales, établissements, programmes, pays / continents, causes d'échec
-- [ ] 2.4 Données de démonstration crédibles (≥ 3 par table), comptes `admin`/`admin` et `user`/`user`, identités DZDS fictives
+- [x] 2.1 MCD puis MLD
+- [x] 2.2 Script `TDW.sql` : base `TDW`, `utf8mb4_bin`, clés étrangères, index
+- [x] 2.3 Référentiels réels : wilayas, conférences régionales, établissements, programmes, pays / continents, causes d'échec
+- [x] 2.4 Données de démonstration crédibles (≥ 3 par table), comptes `admin`/`admin` et `user`/`user`, identités DZDS fictives
 
 ### Phase 3 – Socle MVC
 - [ ] 3.1 Routeur, contrôleur de base, PDO, autoload
