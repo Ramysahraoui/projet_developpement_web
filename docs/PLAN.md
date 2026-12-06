@@ -132,11 +132,11 @@ Le code est prêt à être branché sur le vrai service. Argument de démonstrat
 - [x] 2.4 Données de démonstration crédibles (≥ 3 par table), comptes `admin`/`admin` et `user`/`user`, identités DZDS fictives
 
 ### Phase 3 – Socle MVC
-- [ ] 3.1 Routeur, contrôleur de base, PDO, autoload
-- [ ] 3.2 Classes de vue de base : layout, en-tête, menu latéral, traduction AR / FR / EN
-- [ ] 3.3 Composants génériques : tableau, filtres, graphique, carte, alertes, pagination
-- [ ] 3.4 Sécurité : sessions, CSRF, échappement, hachage des mots de passe, contrôle d'accès par rôle
-- [ ] 3.5 Bibliothèque de fonctions utilitaires
+- [x] 3.1 Routeur, contrôleur de base, PDO, autoload
+- [x] 3.2 Classes de vue de base : layout, en-tête, menu latéral, traduction AR / FR / EN
+- [x] 3.3 Composants génériques : tableau, filtres, graphique, alertes, pagination (carte : avec 4.10, après l'accord sur Leaflet)
+- [x] 3.4 Sécurité : sessions, CSRF, échappement, hachage des mots de passe, contrôle d'accès par rôle
+- [x] 3.5 Bibliothèque de fonctions utilitaires
 
 ### Phase 4 – Modules
 - [ ] 4.1 Comptes : inscription, confirmation email, purge 24 h, connexion
