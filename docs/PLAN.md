@@ -41,32 +41,57 @@ et de recherche internationaux.
 |---|---|
 | Promotion de l'arabe et de l'anglais | Interface **AR / FR / EN**, affichage RTL pour l'arabe |
 | Numérisation de l'administration | Identité sobre et officielle, traçabilité de chaque action, archivage au lieu de suppression |
-| **Portail numérique national** | Connexion « Se connecter avec le portail national » (**simulée**, voir §4) |
+| **Portail national Dzair Digital Services (DZDS)** | Connexion « Se connecter avec DZDS » par NIN (**simulée**, voir §4) |
 | Souveraineté des données | Bibliothèques, polices et données cartographiques hébergées en local |
 | Découpage universitaire réel | Régions = Conférences régionales des universités (Est, Centre, Ouest), puis wilayas (découpage en vigueur à vérifier) |
 | Programmes réels | Erasmus+ ICM, Horizon Europe, PRIMA, PHC Tassili, PRFU, PNR… |
 | Pilotage par la donnée | Page **« Questions du ministère »** répondant en direct aux 7 questions du sujet |
 
-### Innovations prévues
+### Innovation : chaque cause d'échec a sa réponse dans la plateforme
 
-- Phrases de synthèse générées automatiquement sur le tableau de bord.
-- Alertes sur les intentions sans suite depuis plus de 30 jours (besoin d'accompagnement).
-- Score de risque d'échec par projet, calculé à partir des causes passées du même programme.
-- QR code sur la fiche projet (si une bibliothèque est autorisée).
-- Export CSV et fiche imprimable.
-- Mode sombre ; page « Open data » publique avec statistiques anonymisées.
+La plateforme ne se contente pas de constater les échecs : pour chaque cause du sujet (§2),
+elle propose une action qui évite l'échec suivant. Tout réutilise les tables et composants
+existants, sans bibliothèque supplémentaire, avec le minimum de code.
 
-## 4. Connexion par le portail numérique national (simulation)
+| Cause d'échec | Réponse | Mise en œuvre |
+|---|---|---|
+| Manque de partenaires | **Suggestion de partenaires** : partenaires déjà acceptés avec d'autres établissements dans le même programme | 1 requête SQL + liste |
+| Délais | **Alertes d'échéance** : jours restants avant la clôture de l'appel, en rouge quand il en reste peu | 1 calcul de date dans la requête existante |
+| Besoin d'aide (intention) | **Projets à accompagner** : intentions sans suite depuis plus de 30 jours, drafts qui n'avancent plus | 1 requête + tableau générique |
+| Éligibilité, budget | **Vérifications avant soumission** : critères par programme (budget maximal, nombre minimal de partenaires…) cochés automatiquement sur la fiche | 1 table de règles + 1 boucle |
+| Refus répétés | **Risque d'échec** : taux de refus historique du programme et de l'établissement, et cause la plus fréquente | 1 requête avec regroupement |
 
-Un vrai branchement exige un accès officiel : on **simule** le fournisseur d'identité,
-avec un code prêt à être branché sur le vrai service.
+Pour le ministère :
+- **Page « Questions du ministère »** : les 7 questions du sujet, chacune avec sa réponse en direct.
+- **Entonnoir national** : nombre de projets à chaque étape et points d'arrêt, en barres CSS.
+- **Export CSV et fiche imprimable** (CSS `@media print`).
+
+Écarté (coût en code sans renforcer l'idée centrale) : QR code, mode sombre, page « Open data ».
+
+## 4. Connexion par Dzair Digital Services – DZDS (simulation)
+
+DZDS (`dzds.dz`) est le portail national unique des services numériques : une identité
+numérique, une seule authentification. Ses API existent mais servent à relier les
+administrations ; aucun accès public pour les développeurs n'est documenté.
+
+On **simule** donc le fournisseur d'identité, pour trois raisons :
+- pas d'accès officiel possible pour un projet étudiant (identifiant client, clés, URL de retour) ;
+- démonstration locale sous XAMPP, sans dépendre d'Internet ;
+- pas de vrais NIN dans les données de test.
+
+Le code est prêt à être branché sur le vrai service. Argument de démonstration :
+« la plateforme est prête pour DZDS dès que l'État ouvre ses API ».
+
+- **Identification** : par **NIN fictif** (Numéro d'Identification National), comme le vrai système.
+- **Interface** : nom « Dzair Digital Services » dans le bouton, mais ni logo ni charte du
+  vrai portail ; les écrans simulés sont clairement marqués « simulation ».
 
 - **Flux** : inspiré d'OAuth 2.0 / OpenID Connect, avec code d'autorisation.
-  1. Bouton « Se connecter avec le portail national » sur la page de connexion.
-  2. Redirection vers un module séparé `portail-simule` (identité visuelle neutre, clairement
+  1. Bouton « Se connecter avec DZDS » sur la page de connexion.
+  2. Redirection vers un module séparé `dzds-simule` (identité visuelle neutre, clairement
      marqué « environnement de démonstration »).
-  3. L'utilisateur choisit une identité de test (identifiants **fictifs**) et consent au
-     partage des informations (nom, prénom, email, wilaya).
+  3. L'utilisateur choisit une identité de test (NIN **fictif**) et consent au
+     partage des informations (NIN, nom, prénom, email, wilaya).
   4. Le portail simulé renvoie un code à usage unique vers l'URL de retour de TDW.
   5. TDW échange le code contre les informations d'identité (appel serveur à serveur), vérifie
      le paramètre `state` (protection CSRF), puis :
@@ -74,9 +99,9 @@ avec un code prêt à être branché sur le vrai service.
      - ou propose de créer un compte / lier un compte existant.
 - **Comptes créés via le portail** : email considéré comme vérifié (pas de délai de 24 h).
 - **Conception** : une interface `IdentityProvider` avec deux implémentations,
-  `SimulatedNationalPortal` (démonstration) et `NationalPortal` (à brancher plus tard),
+  `DzdsSimule` (démonstration) et `Dzds` (à brancher plus tard),
   choisie par un paramètre de configuration.
-- **Base de données** : table `portail_identite_test` (identités fictives) ; colonnes
+- **Base de données** : table `dzds_identite_test` (identités fictives avec NIN) ; colonnes
   `fournisseur_identite` et `identifiant_externe` sur les utilisateurs ; table des codes
   d'autorisation à usage unique avec expiration.
 
@@ -91,8 +116,8 @@ avec un code prêt à être branché sur le vrai service.
 ### Phase 1 – Design dans Figma (avant tout code)
 - [ ] 1.1 Design system : couleurs, typographie, espacements, composants (boutons, badges de statut, champs, tableau, KPI, filtres)
 - [ ] 1.2 Variantes arabe (RTL) et clair / sombre
-- [ ] 1.3 Écrans publics : accueil, connexion (dont bouton portail national), inscription, confirmation email
-- [ ] 1.4 Écrans du portail national simulé : choix d'identité, consentement, retour
+- [ ] 1.3 Écrans publics : accueil, connexion (dont bouton DZDS), inscription, confirmation email
+- [ ] 1.4 Écrans de DZDS simulé : choix d'identité, consentement, retour
 - [ ] 1.5 Espace porteur : mes projets, déclarer intention / projet, fiche, historique
 - [ ] 1.6 Espace gestionnaire : validations, projets de l'établissement, saisie à la place du porteur
 - [ ] 1.7 Espace ministère : tableau national + filtres, fiche projet, tableau de bord
@@ -104,7 +129,7 @@ avec un code prêt à être branché sur le vrai service.
 - [ ] 2.1 MCD puis MLD
 - [ ] 2.2 Script `TDW.sql` : base `TDW`, `utf8mb4_bin`, clés étrangères, index
 - [ ] 2.3 Référentiels réels : wilayas, conférences régionales, établissements, programmes, pays / continents, causes d'échec
-- [ ] 2.4 Données de démonstration crédibles (≥ 3 par table), comptes `admin`/`admin` et `user`/`user`, identités fictives du portail
+- [ ] 2.4 Données de démonstration crédibles (≥ 3 par table), comptes `admin`/`admin` et `user`/`user`, identités DZDS fictives
 
 ### Phase 3 – Socle MVC
 - [ ] 3.1 Routeur, contrôleur de base, PDO, autoload
@@ -115,7 +140,7 @@ avec un code prêt à être branché sur le vrai service.
 
 ### Phase 4 – Modules
 - [ ] 4.1 Comptes : inscription, confirmation email, purge 24 h, connexion
-- [ ] 4.2 Connexion par le portail numérique national simulé (§4)
+- [ ] 4.2 Connexion par DZDS simulé (§4)
 - [ ] 4.3 §1 Gestion des projets : type, budget conditionnel, partenaires, documents, archivage, historique
 - [ ] 4.4 §2 Cycle de vie : transitions, causes d'échec, commentaires des évaluateurs, frise
 - [ ] 4.5 Validation paramétrable par établissement, saisie par le gestionnaire
@@ -124,7 +149,8 @@ avec un code prêt à être branché sur le vrai service.
 - [ ] 4.8 §4 Tableau de bord : indicateurs, taux, répartitions, pipeline
 - [ ] 4.9 §5 Analyse des échecs et des besoins d'accompagnement
 - [ ] 4.10 §7 Carte mondiale
-- [ ] 4.11 Innovations et page « Questions du ministère »
+- [ ] 4.11 Innovation : suggestion de partenaires, alertes d'échéance, projets à accompagner, vérifications avant soumission, risque d'échec
+- [ ] 4.12 Page « Questions du ministère », entonnoir national, export CSV, fiche imprimable
 
 ### Phase 5 – Finalisation
 - [ ] 5.1 Tests de chaque parcours, par rôle
