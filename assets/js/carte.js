@@ -36,7 +36,7 @@ $(function () {
       onEachFeature: function (f, couche) {
         var p = pays[f.properties.code];
         if (!p) return;
-        couche.bindTooltip(p.nom + ' · ' + p.partenaires + ' ' + T.partenaires + ' · ' + p.projets + ' ' + T.projets, { sticky: true });
+        couche.bindTooltip(echap(p.nom) + ' · ' + p.partenaires + ' ' + T.partenaires + ' · ' + p.projets + ' ' + T.projets, { sticky: true });
         couche.on('click', function () { ouvrirPays(p); });
       }
     }).addTo(carte);
@@ -45,7 +45,7 @@ $(function () {
     donnees.partenaires.forEach(function (pa) {
       L.circleMarker([pa.latitude, pa.longitude], {
         radius: 5 + Math.min(pa.projets.length, 6), color: '#fff', weight: 1.5, fillColor: '#C8372D', fillOpacity: 0.9
-      }).addTo(carte).bindTooltip(pa.nom).on('click', function () {
+      }).addTo(carte).bindTooltip(echap(pa.nom)).on('click', function () {
         $('#panneau-titre').text(pa.nom);
         $('#panneau-contenu').html(htmlPartenaire(pa, true));
       });

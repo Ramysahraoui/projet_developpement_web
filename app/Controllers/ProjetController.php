@@ -317,8 +317,12 @@ final class ProjetController extends Controller
         // Nom de fichier aléatoire : le nom d'origine n'est gardé qu'en base
         $chemin = 'projets/' . $p['id'] . '/' . bin2hex(random_bytes(8)) . '.' . $ext;
         @mkdir(RACINE . '/stockage/projets/' . $p['id'], 0775, true);
-        move_uploaded_file($f['tmp_name'], RACINE . '/stockage/' . $chemin);
+        if (!move_uploaded_file($f['tmp_name'], RACINE . '/stockage/' . $chemin)) {
+            Session::flash('erreur', t('Le dossier stockage/ n\'est pas accessible en écriture.'));
+            $this->rediriger('/projets/' . $p['id'] . '#documents');
+        }
         $nom = mb_substr(preg_replace('/[^\p{L}\p{N} ._()\'-]/u', '', basename($f['name'])), 0, 150);
+        if (pathinfo($nom, PATHINFO_FILENAME) === '') $nom = 'document.' . $ext;
         $this->projets->ajouterDocument($p['id'], $nom, $chemin, $types[$ext], (int) $f['size'], $u['id']);
         Session::flash('succes', t('Document ajouté.'));
         $this->rediriger('/projets/' . $p['id'] . '#documents');

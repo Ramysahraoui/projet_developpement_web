@@ -12,6 +12,10 @@ Comptes : `admin`/`admin`, `user`/`user`, `gestionnaire`/`gestionnaire`, `minist
 (détail dans [docs/base-de-donnees.md](docs/base-de-donnees.md)).
 
 Aucune réécriture d'URL n'est nécessaire : les pages ont la forme `index.php/connexion`.
+Sous Linux, le dossier `stockage/` doit être accessible en écriture par Apache (documents joints).
+Si MySQL est arrêté ou la base absente, la page l'indique au lieu d'une erreur 500.
+
+Scénario de démonstration : [docs/DEMO.md](docs/DEMO.md).
 
 ## Organisation
 
@@ -60,6 +64,6 @@ et les tuiles OpenStreetMap, ce qui demande une connexion internet pendant la d�
 - Session régénérée à la connexion, cookie `HttpOnly` et `SameSite=Lax`.
 - Contrôle d'accès par rôle avec `exigerRole()`.
 - `app/`, `database/` et `stockage/` sont inaccessibles depuis le navigateur ; les documents passent par un contrôle d'accès.
-- Envoi de fichiers limité par taille et par type (extension et type MIME).
+- Envoi de fichiers limité à 10 Mo et à une liste d'extensions ; fichier renommé au hasard, servi avec son type déclaré et `nosniff`.
 
 Plan du projet : [docs/PLAN.md](docs/PLAN.md). Design system : [docs/design-system.md](docs/design-system.md).

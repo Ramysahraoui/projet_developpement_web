@@ -461,4 +461,5 @@ return [
     'Mot de passe (8 caractères au moins)' => 'كلمة المرور (8 أحرف على الأقل)',
     'Créer le compte' => 'إنشاء الحساب',
     'Mes projets' => 'مشاريعي',
+    'Le dossier stockage/ n\'est pas accessible en écriture.' => 'المجلد stockage/ غير قابل للكتابة.',
 ];
