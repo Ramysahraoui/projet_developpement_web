@@ -18,6 +18,7 @@ return [
 
     // Sans serveur de messagerie (XAMPP), le lien de confirmation est aussi affiché à l'écran
     'emails_demo'   => true,
+    'email_expediteur' => '', // ex. 'Suivi des projets <noreply@exemple.dz>' ; vide : réglage du serveur
 
     // Démo sur un hébergement public : bandeau « projet universitaire », pas d'indexation,
     // portail DZDS simulé coupé. Activé dans app/config.local.php (voir config.local.exemple.php).

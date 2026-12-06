@@ -13,4 +13,6 @@ return [
     'en_ligne'    => true,
     // Le lien de confirmation part par email au lieu d'être affiché à l'écran
     'emails_demo' => false,
+    // Adresse d'envoi : une boîte du domaine, créée dans cPanel (Comptes de messagerie)
+    'email_expediteur' => 'Suivi des projets <noreply@mon-domaine.dz>',
 ];
