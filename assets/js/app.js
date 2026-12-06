@@ -36,6 +36,10 @@ $(function () {
 
   $(document).on('click', '.js-imprimer', function () { window.print(); });
 
+  // Bord de défilement : l'en-tête translucide ne se détache que lorsque du contenu passe dessous
+  var defile = function () { document.body.classList.toggle('defile', window.scrollY > 0); };
+  window.addEventListener('scroll', defile, { passive: true }); defile();
+
   // Champs conditionnels : data-si-champ="nature" + data-si-valeurs="a b" (afficher si) ou data-si-pas="a b" (masquer si)
   function conditions() {
     $('[data-si-champ]').each(function () {
