@@ -115,15 +115,15 @@ Le code est prêt à être branché sur le vrai service. Argument de démonstrat
 
 ### Phase 1 – Design dans Figma (avant tout code)
 - [x] 1.1 Design system : couleurs, typographie, espacements, composants (boutons, badges de statut, champs, tableau, KPI, filtres)
-- [ ] 1.2 Variantes arabe (RTL) et clair / sombre
-- [ ] 1.3 Écrans publics : accueil, connexion (dont bouton DZDS), inscription, confirmation email
-- [ ] 1.4 Écrans de DZDS simulé : choix d'identité, consentement, retour
-- [ ] 1.5 Espace porteur : mes projets, déclarer intention / projet, fiche, historique
-- [ ] 1.6 Espace gestionnaire : validations, projets de l'établissement, saisie à la place du porteur
-- [ ] 1.7 Espace ministère : tableau national + filtres, fiche projet, tableau de bord
-- [ ] 1.8 Analyse des échecs, partenaires, carte mondiale (continent → pays)
-- [ ] 1.9 Page « Questions du ministère », administration
-- [ ] 1.10 Versions mobiles des écrans principaux
+- [x] 1.2 Variante arabe (RTL) ; mode sombre écarté
+- [x] 1.3 Écrans publics : accueil, connexion (dont bouton DZDS), inscription, confirmation email
+- [x] 1.4 Écrans de DZDS simulé : choix d'identité, consentement, retour
+- [x] 1.5 Espace porteur : mes projets, déclarer intention / projet, fiche, historique
+- [x] 1.6 Espace gestionnaire : validations, projets de l'établissement, saisie à la place du porteur
+- [x] 1.7 Espace ministère : tableau national + filtres, fiche projet, tableau de bord
+- [x] 1.8 Analyse des échecs, partenaires, carte mondiale (continent → pays)
+- [x] 1.9 Page « Questions du ministère », administration
+- [ ] 1.10 Versions mobiles des écrans principaux (fait : « Mes projets »)
 
 ### Phase 2 – Base de données
 - [ ] 2.1 MCD puis MLD

@@ -76,3 +76,26 @@ pas de dégradés ni d'ombres colorées, libellés courts sans point final.
 | Filtre | État : Inactif, Actif (avec compteur) |
 
 Le bouton Danger ne sert qu'à l'archivage : aucune suppression dans la plateforme.
+
+## Écrans (page « Écrans »)
+
+| Écran | Rôle | Fonctions du sujet |
+|---|---|---|
+| Public — Accueil | Visiteur | Appels en cours avec échéances, entonnoir national |
+| Public — Connexion | Tous | Connexion DZDS simulée ou par email, confirmation 24 h |
+| DZDS simulé — Consentement | Tous | Identités fictives par NIN, données partagées |
+| Porteur — Mes projets | Porteur | Historique, alertes d'échéance, accompagnement, partenaires suggérés |
+| Porteur — Déclarer un projet | Porteur | Type, portée, étape, partenaire sans doublon, budget conditionnel, critères du programme |
+| Gestionnaire — Suivi de l'établissement | Gestionnaire | Validation paramétrable, projets à accompagner, décisions à renseigner |
+| Ministère — Tableau national | Ministère | Recherche, filtres combinés, appels en cours d'abord, appels clos sur demande |
+| Ministère — Fiche projet | Ministère, porteur | Cycle de vie, historique, commentaires, vérifications avant soumission, risque d'échec |
+| Ministère — Tableau de bord | Ministère | Indicateurs, taux, entonnoir, causes, programmes, régions, phrases automatiques |
+| Ministère — Analyse des échecs | Ministère | Causes de non-soumission et de refus, comparaison, besoins, recommandations |
+| Ministère — Partenaires | Ministère | Partenaires les plus actifs, soumis ou acceptés, par continent |
+| Ministère — Carte mondiale | Ministère | Navigation continent → pays, partenaires, établissements et projets communs |
+| Ministère — Questions du ministère | Ministère | Les 7 questions du sujet avec leur réponse |
+| Admin — Référentiels | Admin | Programmes et critères, causes d'échec, comptes de démonstration |
+| Public — Accueil (العربية, RTL) | Visiteur | Mise en page miroir, Noto Sans Arabic |
+| Porteur — Mes projets (mobile 390) | Porteur | Version mobile |
+
+Toutes les données affichées sont des données de démonstration.
