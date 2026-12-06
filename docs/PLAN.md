@@ -154,10 +154,10 @@ Le code est prêt à être branché sur le vrai service. Argument de démonstrat
 
 ### Phase 5 – Finalisation
 - [x] 5.1 Tests de chaque parcours, par rôle (curl et Playwright sur php -S + MariaDB)
-- [ ] 5.2 Vérification mobile, arabe, installation sur XAMPP neuf
-- [ ] 5.3 Contrôle des points sanctionnés : nom de la base, collation, comptes, données cohérentes
-- [ ] 5.4 Scénario de démonstration répondant aux 7 questions du ministère
-- [ ] 5.5 Revue du code pour pouvoir expliquer chaque partie
+- [x] 5.2 Vérification mobile, arabe, installation neuve (Apache + mod_php + MariaDB, sous-dossier, root sans mot de passe)
+- [x] 5.3 Contrôle des points sanctionnés : base `TDW`, `utf8mb4_bin` sur toutes les tables et colonnes, admin/admin et user/user, au moins 3 lignes par table
+- [x] 5.4 Scénario de démonstration répondant aux 7 questions du ministère : [DEMO.md](DEMO.md)
+- [x] 5.5 Revue du code : SQL dynamique limité à des listes blanches, sorties échappées (infobulles de la carte corrigées), envoi de fichiers durci, pagination robuste
 
 ## 6. Calendrier
 

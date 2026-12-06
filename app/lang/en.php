@@ -461,4 +461,5 @@ return [
     'Mot de passe (8 caractères au moins)' => 'Password (at least 8 characters)',
     'Créer le compte' => 'Create account',
     'Mes projets' => 'My projects',
+    'Le dossier stockage/ n\'est pas accessible en écriture.' => 'The stockage/ folder is not writable.',
 ];
