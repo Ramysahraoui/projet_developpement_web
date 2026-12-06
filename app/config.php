@@ -19,6 +19,10 @@ return [
     // Sans serveur de messagerie (XAMPP), le lien de confirmation est aussi affiché à l'écran
     'emails_demo'   => true,
 
+    // Démo sur un hébergement public : bandeau « projet universitaire », pas d'indexation,
+    // portail DZDS simulé coupé. Activé dans app/config.local.php (voir config.local.exemple.php).
+    'en_ligne'      => false,
+
     // Pièces jointes : stockage/ (inaccessible depuis le navigateur)
     'documents'     => [
         'taille_max' => 10 * 1024 * 1024,

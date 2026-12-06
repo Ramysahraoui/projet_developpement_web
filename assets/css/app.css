@@ -266,9 +266,9 @@ details[open] > summary { margin-block-end: var(--espace-16); }
 .verifications { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--espace-12); }
 .verifications li { display: flex; gap: var(--espace-12); align-items: start; }
 .verifications li > span:nth-child(2) { display: grid; flex: 1; justify-items: start; text-align: start; }
-.marque { flex: 0 0 24px; block-size: 24px; border-radius: 50%; display: grid; place-items: center; font-weight: 600; font-size: 13px; }
-.ok .marque { background: var(--accent-subtil); color: var(--accent-defaut); }
-.manque .marque { background: var(--danger-subtil); color: var(--danger-defaut); }
+.verifications .marque { flex: 0 0 24px; block-size: 24px; border-radius: 50%; display: grid; place-items: center; font-weight: 600; font-size: 13px; }
+.verifications .ok .marque { background: var(--accent-subtil); color: var(--accent-defaut); }
+.verifications .manque .marque { background: var(--danger-subtil); color: var(--danger-defaut); }
 .puces { margin: 0 0 var(--espace-8); padding-inline-start: var(--espace-20); }
 
 /* Gestionnaire, questions, classements */
@@ -336,3 +336,5 @@ details[open] > summary { margin-block-end: var(--espace-16); }
 .deux-listes .barre { grid-template-columns: minmax(0, 1fr) minmax(48px, 1fr) 32px; }
 .pile { display: grid; gap: var(--espace-24); }
 input[type="file"] { max-inline-size: 100%; min-inline-size: 0; inline-size: 100%; }
+.bandeau-universitaire { grid-column: 1 / -1; margin: 0; }
+.gabarit-app:has(> .bandeau-universitaire) { grid-template-rows: auto 1fr; }

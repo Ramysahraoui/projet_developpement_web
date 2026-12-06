@@ -8,7 +8,8 @@ final class Session
 {
     public static function demarrer(): void
     {
-        session_set_cookie_params(['httponly' => true, 'samesite' => 'Lax']);
+        $https = ($_SERVER['HTTPS'] ?? '') !== '' && $_SERVER['HTTPS'] !== 'off';
+        session_set_cookie_params(['httponly' => true, 'samesite' => 'Lax', 'secure' => $https]);
         session_name('TDW');
         session_start();
     }

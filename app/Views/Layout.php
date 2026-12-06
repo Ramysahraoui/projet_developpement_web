@@ -45,11 +45,15 @@ final class Layout
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="csrf" content="<?= e(Session::csrf()) ?>">
+  <?php if (config('en_ligne')): ?><meta name="robots" content="noindex, nofollow"><?php endif; ?>
   <title><?= e($titre ? $titre . ' · ' . t('app.nom') : t('app.nom')) ?></title>
   <?php foreach ($css as $f): ?><link rel="stylesheet" href="<?= asset($f) ?>"><?php endforeach; ?>
   <link rel="stylesheet" href="<?= asset('css/app.css') ?>">
 </head>
 <body class="gabarit-<?= $gabarit ?>">
+<?php if (config('en_ligne')): ?>
+  <p class="bandeau-simulation bandeau-universitaire"><?= t('Projet universitaire (TDW 2026-2027) avec des données fictives. Ce site n\'est pas un service du ministère.') ?></p>
+<?php endif; ?>
 <?php if ($gabarit === 'app' && $u): ?>
   <aside class="sidebar" id="menu">
     <a class="sidebar-marque" href="<?= url('/espace') ?>"><?= t('app.nom_court') ?></a>

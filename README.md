@@ -17,6 +17,29 @@ Si MySQL est arrêté ou la base absente, la page l'indique au lieu d'une erreur
 
 Scénario de démonstration : [docs/DEMO.md](docs/DEMO.md).
 
+## Mise en ligne pour tester
+
+Hébergement PHP 8 et MySQL, avec **Apache** : les `.htaccess` (`Require all denied`) protègent
+`app/`, `database/` et `stockage/`. Sous Nginx, il faut bloquer ces dossiers dans sa configuration.
+
+1. Envoyer les fichiers du projet (sans `.git`), par FTP ou par le gestionnaire de fichiers.
+2. Créer la base chez l'hébergeur, puis importer `database/TDW.sql`. Si l'hébergeur interdit
+   `CREATE DATABASE`, retirer les lignes `CREATE DATABASE` et `USE` en tête du script et importer
+   dans la base créée.
+3. Copier `app/config.local.exemple.php` en `app/config.local.php` et y mettre les identifiants
+   de la base. Ce fichier n'est pas versionné et active le mode en ligne :
+   - bandeau « projet universitaire, données fictives » ;
+   - aucune indexation par les moteurs de recherche ;
+   - portail DZDS simulé coupé, car il permet d'entrer dans n'importe quel compte de test ;
+   - lien de confirmation envoyé par email au lieu d'être affiché.
+4. Changer les mots de passe de démonstration, connus de tous, par un script SQL de `UPDATE`
+   à importer après `TDW.sql`.
+5. Rendre `stockage/` accessible en écriture et activer HTTPS : le cookie de session passe alors
+   en `Secure` automatiquement.
+
+Sans `app/config.local.php`, le comportement reste celui demandé par le sujet (XAMPP, `root` sans
+mot de passe).
+
 ## Organisation
 
 ```

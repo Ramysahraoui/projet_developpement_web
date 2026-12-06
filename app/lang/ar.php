@@ -462,4 +462,5 @@ return [
     'Créer le compte' => 'إنشاء الحساب',
     'Mes projets' => 'مشاريعي',
     'Le dossier stockage/ n\'est pas accessible en écriture.' => 'المجلد stockage/ غير قابل للكتابة.',
+    'Projet universitaire (TDW 2026-2027) avec des données fictives. Ce site n\'est pas un service du ministère.' => 'مشروع جامعي (TDW 2026-2027) ببيانات وهمية. هذا الموقع ليس خدمة تابعة للوزارة.',
 ];

@@ -18,8 +18,10 @@ final class ConnexionVue extends View
         ?>
 <section class="carte carte-etroite">
   <h1><?= t('auth.titre') ?></h1>
+  <?php if (dzds_disponible()): ?>
   <a class="bouton bouton-dzds" href="<?= url('/connexion/dzds') ?>"><?= t('Se connecter avec Dzair Digital Services') ?></a>
   <p class="separateur"><span><?= t('ou avec votre compte de la plateforme') ?></span></p>
+  <?php endif; ?>
   <?= $this->erreur ? Composants::alerte('erreur', $this->erreur) : '' ?>
   <form method="post" action="<?= url('/connexion') ?>" class="formulaire">
     <?= Composants::csrf() ?>

@@ -6,8 +6,19 @@ use App\Core\Lang;
 function config(string $cle): mixed
 {
     static $config = null;
-    $config ??= require __DIR__ . '/../config.php';
+    if ($config === null) {
+        $config = require __DIR__ . '/../config.php';
+        // Réglages propres à un serveur (hébergement en ligne), hors dépôt
+        $local = __DIR__ . '/../config.local.php';
+        if (is_file($local)) $config = array_replace_recursive($config, require $local);
+    }
     return $config[$cle];
+}
+
+/** Le portail DZDS simulé laisse se connecter à n'importe quel compte de test : jamais en ligne. */
+function dzds_disponible(): bool
+{
+    return !(config('en_ligne') && config('identite') === 'simule');
 }
 
 /** Échappement HTML : toute donnée affichée passe par e(). */
