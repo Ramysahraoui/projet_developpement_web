@@ -114,7 +114,7 @@ Le code est prêt à être branché sur le vrai service. Argument de démonstrat
 - [ ] 0.4 Règles métier écrites : transitions de statut, droits par rôle, règles du budget
 
 ### Phase 1 – Design dans Figma (avant tout code)
-- [ ] 1.1 Design system : couleurs, typographie, espacements, composants (boutons, badges de statut, champs, tableau, KPI, filtres)
+- [x] 1.1 Design system : couleurs, typographie, espacements, composants (boutons, badges de statut, champs, tableau, KPI, filtres)
 - [ ] 1.2 Variantes arabe (RTL) et clair / sombre
 - [ ] 1.3 Écrans publics : accueil, connexion (dont bouton DZDS), inscription, confirmation email
 - [ ] 1.4 Écrans de DZDS simulé : choix d'identité, consentement, retour
