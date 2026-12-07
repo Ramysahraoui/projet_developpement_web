@@ -58,8 +58,11 @@ L'arabe, écriture liée, reste toujours à 0. Cette règle remplace celle de la
 - **Ce qui ne bouge pas** : le contour de focus (instantané), les cartes non cliquables au
   survol, aucune parallaxe ni bibliothèque. Seuls `transform` et `opacity` s'animent ; tout
   est lisible en moins d'un quart de seconde et rien n'est masqué sans JavaScript.
-- **Chargement Ajax** : atténuation et trait de progression seulement après 150 ms, pour
-  que les réponses rapides ne clignotent pas.
+- **Chargement Ajax** : rien pendant 150 ms (les réponses rapides ne clignotent pas), puis un
+  squelette qui reprend la forme du tableau affiché (vrais en-têtes, même nombre de lignes,
+  libellés en mobile), avec un reflet discret. Annoncé aux lecteurs d'écran (`aria-busy`,
+  « Chargement… »). En cas d'échec réseau, le contenu précédent revient.
+  Pas de squelette au chargement des pages : elles arrivent complètes du serveur.
 - Les valeurs de ressort pour les futurs panneaux et la carte sont sur la planche « Mouvement,
   matières et typographie » de la page « Composants » dans Figma.
 

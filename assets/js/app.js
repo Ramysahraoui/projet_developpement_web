@@ -81,15 +81,51 @@ $(function () {
     });
   });
 
-  // Filtres : recharge la zone cible sans recharger la page, et garde l'adresse à jour
+  // Squelette : reprend la forme exacte du tableau affiché (mêmes en-têtes, même nombre de lignes,
+  // mêmes libellés en mobile) pour que rien ne saute quand les vraies données arrivent
+  var CHARGEMENT = { fr: 'Chargement…', ar: 'جارٍ التحميل…', en: 'Loading…' }[document.documentElement.lang] || 'Chargement…';
+  function squelette($cible) {
+    var $table = $cible.find('.tableau').first(), lignes = '', i, j;
+    var largeur = function (k) { return [72, 48, 88, 60, 40, 80][k % 6] + '%'; };
+    if (!$table.length) {
+      for (i = 0; i < 4; i++) lignes += '<span class="os" style="inline-size:' + largeur(i) + '"></span>';
+      return '<div class="squelette squelette-texte" aria-hidden="true">' + lignes + '</div>';
+    }
+    var libelles = $table.find('tbody tr:first td').map(function () { return $(this).attr('data-libelle') || ''; }).get();
+    var n = Math.min(Math.max($table.find('tbody tr').length, 3), 8), cols = Math.max(libelles.length, $table.find('thead th').length, 1);
+    for (i = 0; i < n; i++) {
+      lignes += '<tr>';
+      for (j = 0; j < cols; j++) lignes += '<td data-libelle="' + $('<span>').text(libelles[j] || '').html() + '"><span class="os" style="inline-size:' + largeur(i + j) + '"></span></td>';
+      lignes += '</tr>';
+    }
+    return '<div class="tableau-defilant squelette" aria-hidden="true"><table class="tableau"><thead>' + $table.find('thead').html() + '</thead><tbody>' + lignes + '</tbody></table></div>';
+  }
+
+  // Filtres : recharge la zone cible sans recharger la page, et garde l'adresse à jour.
+  // Réponse rapide (< 150 ms) : rien ne bouge. Sinon : squelette à la place du contenu.
   function charger($cible, adresse) {
-    $cible.addClass('chargement');
-    $.get(adresse).done(function (html) {
+    var precedente = $cible.data('requete');
+    if (precedente) precedente.abort();
+    clearTimeout($cible.data('minuteurSquelette'));
+    $cible.addClass('chargement').attr('aria-busy', 'true');
+    $cible.data('minuteurSquelette', setTimeout(function () {
+      if ($cible.data('avant') === undefined) $cible.data('avant', $cible.html());
+      $cible.html(squelette($cible) + '<span class="sr-only" role="status">' + CHARGEMENT + '</span>');
+    }, 150));
+    var requete = $.get(adresse).done(function (html) {
       $cible.html(html);
       history.replaceState(null, '', adresse);
       Mouvement.rejouer($cible[0], 'apparition');
       Mouvement.observer($cible[0]);
-    }).always(function () { $cible.removeClass('chargement'); });
+    }).fail(function (x, statut) {
+      // Échec réseau : on remet ce qui était affiché plutôt que de laisser un squelette vide
+      if (statut !== 'abort' && $cible.data('avant') !== undefined) $cible.html($cible.data('avant'));
+    }).always(function (x, statut) {
+      if (statut === 'abort') return;
+      clearTimeout($cible.data('minuteurSquelette'));
+      $cible.removeClass('chargement').removeAttr('aria-busy').removeData('avant requete');
+    });
+    $cible.data('requete', requete);
   }
 
   var minuteur;

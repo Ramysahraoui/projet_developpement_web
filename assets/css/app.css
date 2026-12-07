@@ -448,17 +448,21 @@ details::details-content { block-size: 0; overflow: clip;
 details[open]::details-content { block-size: auto; }
 .apparition { animation: apparaitre var(--duree-moyen) var(--courbe-sortie); }
 
-/* Chargement Ajax : l'atténuation n'arrive qu'après 150 ms (pas de clignotement), un trait indique l'attente */
-@keyframes parcourir { from { transform: scaleX(0); opacity: 1; } 70% { transform: scaleX(.85); opacity: 1; } to { transform: scaleX(1); opacity: 0; } }
-.chargement { position: relative; opacity: .55; transition: opacity var(--duree-court) var(--courbe-std) 150ms; }
-.chargement::before { content: ""; position: absolute; inset-block-start: 0; inset-inline: 0; z-index: 1; block-size: 2px;
-  background: var(--accent-vif); transform-origin: left center; animation: parcourir 1.2s var(--courbe-std) 150ms infinite backwards; }
-[dir="rtl"] .chargement::before { transform-origin: right center; }
+/* Chargement Ajax : rien pendant 150 ms (pas de clignotement), puis un squelette qui reprend
+   la forme du tableau ; un reflet discret le parcourt (transform seulement) */
+@keyframes reflet { from { transform: translateX(-100%); } to { transform: translateX(100%); } }
+.squelette .os { display: block; block-size: 12px; margin-block: 4px; border-radius: var(--rayon-sm); background: var(--fond-subtil); position: relative; overflow: hidden; }
+.squelette .os::after { content: ""; position: absolute; inset: 0; transform: translateX(-100%);
+  background: linear-gradient(90deg, transparent, rgb(255 255 255 / .7), transparent); animation: reflet 1.4s var(--courbe-std) infinite; }
+.squelette .tableau tbody tr:hover { background: none; }
+.squelette-texte { display: grid; gap: var(--espace-12); padding-block: var(--espace-12); }
+.squelette-texte .os { block-size: 14px; }
+.squelette { animation: apparaitre var(--duree-court) ease-out; }
 
 @media (prefers-reduced-motion: reduce) {
   .a-reveler { opacity: 1; transform: none; }
   .js .barres .barre-remplie, .js .courbe :is(.trace, circle), .js .camembert-disque { animation: none !important; stroke-dashoffset: 0; }
-  .chargement::before { display: none; }
+  .squelette .os::after { display: none; }
   .appel:hover { transform: none; }
 }
 @media print {
