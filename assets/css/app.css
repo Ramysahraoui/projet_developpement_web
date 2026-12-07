@@ -469,3 +469,12 @@ details[open]::details-content { block-size: auto; }
   .a-reveler { opacity: 1 !important; transform: none !important; }
   .contenu > *, .contenu-public > *, .js .barres .barre-remplie, .js .courbe :is(.trace, circle), .js .camembert-disque { animation: none !important; stroke-dashoffset: 0; }
 }
+/* Tablette : le titre reste sur une ligne ; le rôle sous le nom s'efface pour lui laisser la place */
+@media (min-width: 761px) and (max-width: 1100px) {
+  .barre-haut { padding-inline: var(--espace-24); gap: var(--espace-12); }
+  .barre-haut h1 { flex: 1 1 0; min-inline-size: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .barre-haut .utilisateur { white-space: nowrap; }
+  .barre-haut .utilisateur small { display: none; }
+  .gabarit-app { grid-template-columns: 208px 1fr; }
+}
+@media (min-width: 761px) and (max-width: 900px) { .barre-haut .utilisateur { display: none; } }
