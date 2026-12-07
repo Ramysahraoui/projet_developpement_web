@@ -39,6 +39,16 @@ L'arabe, écriture liée, reste toujours à 0. Cette règle remplace celle de la
 
 ## Matières et mouvement
 
+- **Verre liquide** (sans bibliothèque) : réservé à la couche de navigation et aux commandes.
+  Barre du haut et en-tête public en capsules flottantes (blanc à 70 %, flou 18 px, saturation
+  180 %, liseré spéculaire, ombre douce), avec une légère réfraction des bords dans Chromium
+  (filtre SVG `#lentille` dans `Layout.php`). Boutons en capsules ; bouton principal en verre
+  teinté vert. Entrée active du menu en goutte de verre clair sur la matière sombre. Menu
+  mobile en feuille de verre sombre posée sur le contenu (Échap ou toucher à côté pour fermer).
+  Commandes et bulles de la carte en verre. Le contenu (cartes, tableaux, formulaires) reste
+  opaque : pas de verre sur du verre. Sans transparence ou en contraste élevé, tout redevient
+  une surface pleine.
+
 - **En-têtes** : matière claire et translucide (blanc à 72 %, flou d'arrière-plan 20 px), collée
   en haut ; le contenu défile dessous. Pas de filet : une ombre légère n'apparaît que lorsque du
   contenu passe sous l'en-tête.

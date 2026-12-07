@@ -478,3 +478,99 @@ details[open]::details-content { block-size: auto; }
   .gabarit-app { grid-template-columns: 208px 1fr; }
 }
 @media (min-width: 761px) and (max-width: 900px) { .barre-haut .utilisateur { display: none; } }
+
+/* Verre liquide ------------------------------------------------------------------
+   Matière réservée à la couche de navigation et aux commandes (barre du haut, menu, boutons,
+   commandes de la carte). Le contenu (cartes, tableaux, formulaires) reste opaque pour la lecture.
+   Trois couches : flou + saturation, reflet spéculaire (liseré clair en haut, ombre douce dessous),
+   et dans Chromium une légère réfraction des bords (filtre SVG #lentille, défini dans Layout). */
+:root {
+  --verre-fond: rgb(255 255 255 / .7);
+  --verre-fond-fort: rgb(255 255 255 / .78);
+  --verre-flou: blur(18px) saturate(180%);
+  --verre-lisere: inset 0 1px 0 rgb(255 255 255 / .9), inset 0 -1px 0 rgb(255 255 255 / .35), inset 0 0 0 1px rgb(255 255 255 / .45);
+  --verre-ombre: 0 1px 2px rgb(22 32 27 / .06), 0 8px 24px rgb(22 32 27 / .08);
+  --verre-sombre: rgb(9 74 47 / .55);
+  --rayon-verre: 20px;
+}
+.verre, .barre-haut, .entete-public {
+  background: var(--verre-fond);
+  -webkit-backdrop-filter: var(--verre-flou); backdrop-filter: var(--verre-flou);
+  backdrop-filter: url(#lentille) blur(18px) saturate(180%); /* Chromium : réfraction ; ignoré ailleurs */
+  box-shadow: var(--verre-lisere), var(--verre-ombre);
+}
+
+/* Barres d'en-tête : capsules flottantes, détachées des bords */
+.barre-haut, .entete-public { margin: var(--espace-12) var(--espace-16) 0; inset-block-start: var(--espace-12); border-radius: var(--rayon-verre); }
+.barre-haut { padding: var(--espace-8) var(--espace-8) var(--espace-8) var(--espace-24); }
+[dir="rtl"] .barre-haut { padding: var(--espace-8) var(--espace-24) var(--espace-8) var(--espace-8); }
+.entete-public { max-inline-size: 1200px; margin-inline: auto; padding: var(--espace-8) var(--espace-8) var(--espace-8) var(--espace-24); }
+[dir="rtl"] .entete-public { padding: var(--espace-8) var(--espace-24) var(--espace-8) var(--espace-8); }
+.contenu-public { padding-block-start: var(--espace-32); }
+.defile .barre-haut, .defile .entete-public { box-shadow: var(--verre-lisere), 0 1px 2px rgb(22 32 27 / .06), 0 12px 32px rgb(22 32 27 / .12); }
+
+/* Bord de défilement : la bande au-dessus de la capsule masque le contenu qui remonte */
+.barre-haut::before, .entete-public::before { content: ""; position: absolute; z-index: -1; pointer-events: none;
+  inset-inline: calc(var(--espace-16) * -1); inset-block-end: 100%; block-size: var(--espace-12);
+  background: linear-gradient(var(--fond-page) 40%, rgb(245 247 246 / 0)); }
+@media (max-width: 760px) { .barre-haut::before, .entete-public::before { inset-inline: calc(var(--espace-8) * -1); block-size: var(--espace-8); } }
+@media print { .barre-haut::before, .entete-public::before { display: none; } }
+
+/* Commandes : capsules de verre, l'accent reste un verre teinté vert */
+.bouton { border-radius: var(--rayon-pilule); }
+.bouton-secondaire, .barre-haut .bouton {
+  background: var(--verre-fond-fort); border-color: rgb(22 32 27 / .1); box-shadow: inset 0 1px 0 rgb(255 255 255 / .9), 0 1px 2px rgb(22 32 27 / .06); }
+.bouton-secondaire:hover, .barre-haut .bouton:hover { background: var(--fond-surface); }
+.bouton-plein, .entete-public .bouton, .bouton-grand {
+  background: rgb(11 93 59 / .92); border-color: transparent;
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / .28), inset 0 -1px 0 rgb(0 0 0 / .12), 0 2px 8px rgb(11 93 59 / .22); }
+.bouton-plein:hover, .entete-public .bouton:hover, .bouton-grand:hover { background: rgb(9 74 47 / .96); }
+.barre-haut .bouton { color: var(--texte-primaire); }
+.langues { padding: 2px; border-radius: var(--rayon-pilule); background: rgb(22 32 27 / .05); box-shadow: inset 0 0 0 1px rgb(22 32 27 / .04); }
+.langues a { border-radius: var(--rayon-pilule); }
+.langues a[aria-current] { background: var(--fond-surface); box-shadow: 0 1px 2px rgb(22 32 27 / .1), 0 2px 6px rgb(22 32 27 / .06); }
+.filtre-pilule { box-shadow: inset 0 1px 0 rgb(255 255 255 / .9); }
+.filtre-pilule.actif { box-shadow: inset 0 1px 0 rgb(255 255 255 / .28), 0 2px 8px rgb(11 93 59 / .22); }
+input, select, textarea { border-radius: 10px; }
+
+/* Menu latéral : matière sombre ; l'entrée active devient une goutte de verre clair */
+.sidebar nav a { border-radius: 12px; }
+.sidebar nav a.actif, [dir="rtl"] .sidebar nav a.actif { background: rgb(255 255 255 / .12);
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / .22), inset 0 0 0 1px rgb(255 255 255 / .08), 0 4px 12px rgb(0 0 0 / .18); }
+.sidebar nav a:hover:not(.actif) { background: rgb(255 255 255 / .06); }
+
+/* Mobile : le menu devient une feuille de verre sombre posée sur le contenu */
+@media (max-width: 760px) {
+  .barre-haut, .entete-public { margin: var(--espace-8) var(--espace-8) 0; inset-block-start: var(--espace-8); }
+  .sidebar.ouvert { position: fixed; z-index: 20; inset: 76px var(--espace-8) auto; max-block-size: calc(100vh - 92px); overflow-y: auto;
+    border-radius: var(--rayon-verre); background: rgb(10 46 34 / .72);
+    -webkit-backdrop-filter: blur(24px) saturate(160%); backdrop-filter: blur(24px) saturate(160%);
+    box-shadow: inset 0 1px 0 rgb(255 255 255 / .18), inset 0 0 0 1px rgb(255 255 255 / .08), 0 16px 48px rgb(0 0 0 / .28);
+    animation: matiere var(--duree-moyen) var(--courbe-sortie); transform-origin: top center; }
+}
+/* Le verre se matérialise : il grandit légèrement en devenant net, plutôt qu'un simple fondu */
+@keyframes matiere { from { opacity: 0; transform: scale(.96); -webkit-backdrop-filter: blur(0); backdrop-filter: blur(0); } }
+
+/* Carte : les commandes de Leaflet flottent en verre au-dessus du fond de carte */
+.leaflet-bar, .leaflet-control-attribution { border: 0 !important; border-radius: 12px !important; overflow: hidden;
+  background: var(--verre-fond) !important; -webkit-backdrop-filter: var(--verre-flou); backdrop-filter: var(--verre-flou);
+  box-shadow: var(--verre-lisere), var(--verre-ombre) !important; }
+.leaflet-bar a { background: transparent !important; border-color: rgb(22 32 27 / .08) !important; }
+.leaflet-control-attribution { margin: var(--espace-8) !important; padding: 0 var(--espace-8) !important; }
+.leaflet-popup-content-wrapper, .leaflet-tooltip { background: var(--verre-fond-fort) !important; -webkit-backdrop-filter: var(--verre-flou); backdrop-filter: var(--verre-flou);
+  box-shadow: var(--verre-lisere), var(--verre-ombre) !important; border: 0 !important; }
+.carte-leaflet { border-radius: var(--rayon-verre); }
+
+/* Préférences : sans transparence ou avec contraste élevé, le verre devient une surface pleine */
+@media (prefers-reduced-transparency: reduce) {
+  .verre, .barre-haut, .entete-public, .sidebar.ouvert, .leaflet-bar, .leaflet-control-attribution, .leaflet-popup-content-wrapper, .leaflet-tooltip {
+    background: var(--fond-surface) !important; -webkit-backdrop-filter: none !important; backdrop-filter: none !important; }
+  .sidebar.ouvert { background: var(--fond-sidebar) !important; }
+}
+@media (prefers-contrast: more) {
+  .verre, .barre-haut, .entete-public, .leaflet-bar { background: var(--fond-surface) !important; -webkit-backdrop-filter: none !important; backdrop-filter: none !important;
+    box-shadow: inset 0 0 0 1px var(--bordure-forte) !important; }
+  .sidebar.ouvert { background: var(--fond-sidebar) !important; backdrop-filter: none !important; }
+}
+@media (prefers-reduced-motion: reduce) { .sidebar.ouvert { animation: none; } }
+@media print { .barre-haut, .entete-public { margin: 0; box-shadow: none; backdrop-filter: none; } }

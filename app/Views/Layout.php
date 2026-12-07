@@ -52,6 +52,14 @@ final class Layout
   <script>document.documentElement.classList.add('js')</script>
 </head>
 <body class="gabarit-<?= $gabarit ?>">
+  <!-- Verre liquide : légère réfraction des bords (Chromium), sans effet ailleurs -->
+  <svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false">
+    <filter id="lentille" x="0" y="0" width="100%" height="100%" color-interpolation-filters="sRGB">
+      <feTurbulence type="fractalNoise" baseFrequency="0.006 0.012" numOctaves="1" seed="7" result="bruit"/>
+      <feGaussianBlur in="bruit" stdDeviation="3" result="doux"/>
+      <feDisplacementMap in="SourceGraphic" in2="doux" scale="14" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+  </svg>
 <?php if (config('en_ligne')): ?>
   <p class="bandeau-simulation bandeau-universitaire"><?= t('Projet universitaire (TDW 2026-2027) avec des données fictives. Ce site n\'est pas un service du ministère.') ?></p>
 <?php endif; ?>

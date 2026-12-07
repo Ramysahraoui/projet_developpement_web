@@ -73,6 +73,15 @@ $(function () {
     var ouvert = $($(this).data('bascule')).toggleClass('ouvert').hasClass('ouvert');
     $(this).attr('aria-expanded', ouvert);
   });
+  // Le menu mobile flotte sur le contenu : un toucher à côté le referme
+  $(document).on('click', function (e) {
+    $('[data-bascule]').each(function () {
+      var $panneau = $($(this).data('bascule'));
+      if ($panneau.hasClass('ouvert') && !$(e.target).closest($panneau).length && !$(e.target).closest(this).length) {
+        $panneau.removeClass('ouvert'); $(this).attr('aria-expanded', false);
+      }
+    });
+  });
   $(document).on('keydown', function (e) {
     if (e.key !== 'Escape') return;
     $('[data-bascule]').each(function () {
