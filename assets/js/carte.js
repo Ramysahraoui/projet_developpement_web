@@ -3,6 +3,8 @@ $(function () {
   var $racine = $('.carte-mondiale');
   if (!$racine.length) return;
   var T = $racine.data('textes');
+  // Le contenu du panneau change : léger fondu pour signaler la mise à jour
+  var panneau = function (h) { $('#panneau-contenu').html(h); Mouvement.rejouer(document.getElementById('panneau-contenu'), 'apparition'); };
   var echap = function (s) { return $('<span>').text(s == null ? '' : s).html(); };
 
   // Emprise de chaque continent : [[sud, ouest], [nord, est]]
@@ -47,7 +49,7 @@ $(function () {
         radius: 5 + Math.min(pa.projets.length, 6), color: '#fff', weight: 1.5, fillColor: '#C8372D', fillOpacity: 0.9
       }).addTo(carte).bindTooltip(echap(pa.nom)).on('click', function () {
         $('#panneau-titre').text(pa.nom);
-        $('#panneau-contenu').html(htmlPartenaire(pa, true));
+        panneau(htmlPartenaire(pa, true));
       });
     });
 
@@ -66,7 +68,7 @@ $(function () {
     function ouvrirPays(p) {
       carte.setView([p.latitude, p.longitude], 4);
       $('#panneau-titre').text(p.nom);
-      $('#panneau-contenu').html('<p class="discret">' + p.partenaires + ' ' + echap(T.partenaires) + ' · ' + p.projets + ' ' + echap(T.projets) + '</p>'
+      panneau('<p class="discret">' + p.partenaires + ' ' + echap(T.partenaires) + ' · ' + p.projets + ' ' + echap(T.projets) + '</p>'
         + p.partenairesListe.map(function (pa) { return htmlPartenaire(pa, false); }).join(''));
     }
 
@@ -77,7 +79,7 @@ $(function () {
         .filter(function (p) { return nom === 'Monde' || p.continent === nom; })
         .sort(function (a, b) { return b.projets - a.projets; });
       $('#panneau-titre').text(nom === 'Monde' ? T.paysPartenaires : T.paysPartenaires + ' · ' + $('[data-continent="' + nom + '"]').text());
-      $('#panneau-contenu').html(liste.length ? '<ul class="liste-pays">' + liste.map(function (p) {
+      panneau(liste.length ? '<ul class="liste-pays">' + liste.map(function (p) {
         return '<li><button type="button" data-pays="' + p.code + '"><span>' + echap(p.nom) + '</span><small>' + p.partenaires + ' · ' + p.projets + '</small></button></li>';
       }).join('') + '</ul>' : '<p class="vide">' + echap(T.aucun) + '</p>');
     }

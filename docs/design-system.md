@@ -46,6 +46,20 @@ L'arabe, écriture liée, reste toujours à 0. Cette règle remplace celle de la
 - **Appui** : retour immédiat sur le bouton (échelle 0,97 en 100 ms), sans attendre le relâchement.
 - **Préférences du système** : mouvement réduit (transitions quasi nulles, sans mise à
   l'échelle), transparence réduite et contraste élevé (en-têtes opaques, bordures marquées).
+- **Jetons de mouvement** : `--duree-instant` 100 ms (appui), `--duree-court` 150 ms (survol,
+  état), `--duree-moyen` 240 ms (entrées, panneaux), `--duree-long` 600 ms (données) ;
+  `--courbe-sortie` pour ce qui arrive, `--courbe-std` pour les changements d'état ;
+  déplacement de 8 px, cascade de 40 ms plafonnée à 6 éléments.
+- **Ce qui bouge** : entrée du contenu en cascade (le menu et l'en-tête restent immobiles),
+  fondu court entre les pages (View Transitions, navigateurs compatibles), apparition au
+  défilement des blocs situés sous la ligne de flottaison, compteurs des indicateurs, barres
+  qui poussent, courbe qui se trace, anneau qui se pose, sections dépliables, menu mobile,
+  panneau de la carte, contenu rechargé par les filtres.
+- **Ce qui ne bouge pas** : le contour de focus (instantané), les cartes non cliquables au
+  survol, aucune parallaxe ni bibliothèque. Seuls `transform` et `opacity` s'animent ; tout
+  est lisible en moins d'un quart de seconde et rien n'est masqué sans JavaScript.
+- **Chargement Ajax** : atténuation et trait de progression seulement après 150 ms, pour
+  que les réponses rapides ne clignotent pas.
 - Les valeurs de ressort pour les futurs panneaux et la carte sont sur la planche « Mouvement,
   matières et typographie » de la page « Composants » dans Figma.
 

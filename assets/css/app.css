@@ -32,6 +32,11 @@
   --espace-4: 4px; --espace-8: 8px; --espace-12: 12px; --espace-16: 16px; --espace-20: 20px;
   --espace-24: 24px; --espace-32: 32px; --espace-40: 40px; --espace-48: 48px; --espace-64: 64px;
   --rayon-sm: 6px; --rayon-md: 8px; --rayon-lg: 12px; --rayon-xl: 16px; --rayon-pilule: 999px;
+
+  /* Mouvement : durées et courbes partagées */
+  --duree-instant: 100ms; --duree-court: 150ms; --duree-moyen: 240ms; --duree-long: 600ms;
+  --courbe-sortie: cubic-bezier(.2, .8, .2, 1); --courbe-std: cubic-bezier(.4, 0, .2, 1);
+  --decalage: 8px; --cascade: 40ms;
 }
 
 /* Base -------------------------------------------------------------------- */
@@ -136,7 +141,6 @@ input, select { font: inherit; padding: var(--espace-8) var(--espace-12); border
 .pagination a, .pagination span { min-inline-size: 32px; padding: var(--espace-4) var(--espace-8); text-align: center; border-radius: var(--rayon-sm); text-decoration: none; }
 .pagination span { background: var(--accent-defaut); color: #fff; }
 .pagination a:hover { background: var(--accent-subtil); }
-.chargement { opacity: .5; transition: opacity .15s; }
 
 /* Barres (graphique CSS) ---------------------------------------------------- */
 .barres { display: grid; gap: var(--espace-12); }
@@ -352,7 +356,6 @@ html[lang="ar"] body * { letter-spacing: 0 !important; }
 }
 
 /* Retour dès l'appui, pas au relâchement */
-.bouton, .filtre-pilule, .liste-pays button, .langues a { transition: transform 100ms ease-out, background-color 100ms ease-out; }
 .bouton:active, .filtre-pilule:active, .liste-pays button:active { transform: scale(.97); }
 
 @media (prefers-reduced-motion: reduce) {
@@ -374,4 +377,91 @@ html[lang="ar"] body * { letter-spacing: 0 !important; }
 }
 @media (max-width: 760px) {
   .barre-haut h1 { font-size: 18px; line-height: 24px; flex: 1 1 0; min-inline-size: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+}
+
+/* Mouvement ---------------------------------------------------------------- */
+/* Règles : seuls transform et opacity s'animent ; rien n'est retardé de plus d'un quart de seconde ;
+   le cadre (menu, en-tête) reste immobile, seul le contenu arrive. */
+
+/* Transitions d'état : survol, sélection, appui */
+.bouton, .filtre-pilule, .pagination a, .langues a, .sidebar nav a, .liste-pays button, .identite, .tableau tbody tr {
+  transition: background-color var(--duree-court) var(--courbe-std), border-color var(--duree-court) var(--courbe-std),
+    color var(--duree-court) var(--courbe-std), box-shadow var(--duree-court) var(--courbe-std), transform var(--duree-instant) ease-out; }
+input, select, textarea { transition: border-color var(--duree-court) var(--courbe-std), background-color var(--duree-court) var(--courbe-std); }
+details > summary { transition: color var(--duree-court) var(--courbe-std); }
+details > summary:hover { color: var(--accent-survol); }
+/* Seules les cartes qui mènent quelque part se soulèvent au survol */
+@media (hover: hover) {
+  .appel { transition: transform var(--duree-moyen) var(--courbe-sortie), box-shadow var(--duree-moyen) var(--courbe-sortie); }
+  .appel:hover { transform: translateY(-1px); box-shadow: 0 2px 4px rgb(22 32 27 / .04), 0 8px 20px rgb(22 32 27 / .06); }
+}
+
+/* Entrée de page : le contenu monte de 8 px en cascade (6 éléments au plus) */
+@keyframes entrer { from { opacity: 0; transform: translateY(var(--decalage)); } }
+@keyframes apparaitre { from { opacity: 0; } }
+.contenu > *, .contenu-public > * { animation: entrer var(--duree-moyen) var(--courbe-sortie) backwards; }
+:is(.contenu, .contenu-public) > :nth-child(2) { animation-delay: calc(var(--cascade) * 1); }
+:is(.contenu, .contenu-public) > :nth-child(3) { animation-delay: calc(var(--cascade) * 2); }
+:is(.contenu, .contenu-public) > :nth-child(4) { animation-delay: calc(var(--cascade) * 3); }
+:is(.contenu, .contenu-public) > :nth-child(5) { animation-delay: calc(var(--cascade) * 4); }
+:is(.contenu, .contenu-public) > :nth-child(n+6) { animation-delay: calc(var(--cascade) * 5); }
+
+/* Navigation entre pages (navigateurs qui le gèrent) : fondu court, menu et en-tête immobiles */
+@media (prefers-reduced-motion: no-preference) {
+  @view-transition { navigation: auto; }
+}
+.sidebar { view-transition-name: menu; }
+.barre-haut, .entete-public { view-transition-name: entete; }
+::view-transition-group(*) { animation-duration: var(--duree-court); }
+::view-transition-old(root) { animation: var(--duree-court) var(--courbe-std) both apparaitre reverse; }
+::view-transition-new(root) { animation: var(--duree-court) var(--courbe-std) both apparaitre; }
+
+/* Apparition au défilement : uniquement les blocs qui étaient sous la ligne de flottaison */
+.a-reveler { opacity: 0; transform: translateY(var(--decalage)); animation: none !important; }
+.a-reveler.revele { opacity: 1; transform: none; transition: opacity var(--duree-moyen) var(--courbe-sortie), transform var(--duree-moyen) var(--courbe-sortie); }
+
+/* Données : les barres poussent, la courbe se trace, l'anneau se pose (déclenché par .en-vue) */
+@keyframes pousser { from { transform: scaleX(0); } }
+@keyframes tracer { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
+@keyframes poser { from { opacity: 0; transform: scale(.96); } }
+.js .barres .barre-remplie { transform-origin: left center; animation: pousser var(--duree-long) var(--courbe-sortie) backwards paused; }
+[dir="rtl"].js .barres .barre-remplie { transform-origin: right center; }
+.js .barres.en-vue .barre-remplie { animation-play-state: running; }
+.js .barres .barre:nth-child(2) .barre-remplie { animation-delay: calc(var(--cascade) * 1); }
+.js .barres .barre:nth-child(3) .barre-remplie { animation-delay: calc(var(--cascade) * 2); }
+.js .barres .barre:nth-child(4) .barre-remplie { animation-delay: calc(var(--cascade) * 3); }
+.js .barres .barre:nth-child(5) .barre-remplie { animation-delay: calc(var(--cascade) * 4); }
+.js .barres .barre:nth-child(n+6) .barre-remplie { animation-delay: calc(var(--cascade) * 5); }
+.js .courbe .trace { stroke-dasharray: 1; animation: tracer 900ms var(--courbe-sortie) both paused; }
+.js .courbe circle { animation: apparaitre var(--duree-moyen) ease-out 600ms both paused; }
+.js .courbe.en-vue :is(.trace, circle) { animation-play-state: running; }
+.js .camembert-disque { animation: poser var(--duree-long) var(--courbe-sortie) both paused; }
+.js .camembert-disque.en-vue { animation-play-state: running; }
+
+/* Panneaux qui s'ouvrent : menu mobile, sections dépliables, contenu remplacé */
+@keyframes deplier { from { opacity: 0; transform: translateY(calc(var(--decalage) * -1)); } }
+@media (max-width: 760px) { .sidebar.ouvert { animation: deplier var(--duree-moyen) var(--courbe-sortie); } }
+details[open] > :not(summary) { animation: entrer var(--duree-moyen) var(--courbe-sortie) backwards; }
+details { interpolate-size: allow-keywords; }
+details::details-content { block-size: 0; overflow: clip;
+  transition: block-size var(--duree-moyen) var(--courbe-sortie), content-visibility var(--duree-moyen) allow-discrete; }
+details[open]::details-content { block-size: auto; }
+.apparition { animation: apparaitre var(--duree-moyen) var(--courbe-sortie); }
+
+/* Chargement Ajax : l'atténuation n'arrive qu'après 150 ms (pas de clignotement), un trait indique l'attente */
+@keyframes parcourir { from { transform: scaleX(0); opacity: 1; } 70% { transform: scaleX(.85); opacity: 1; } to { transform: scaleX(1); opacity: 0; } }
+.chargement { position: relative; opacity: .55; transition: opacity var(--duree-court) var(--courbe-std) 150ms; }
+.chargement::before { content: ""; position: absolute; inset-block-start: 0; inset-inline: 0; z-index: 1; block-size: 2px;
+  background: var(--accent-vif); transform-origin: left center; animation: parcourir 1.2s var(--courbe-std) 150ms infinite backwards; }
+[dir="rtl"] .chargement::before { transform-origin: right center; }
+
+@media (prefers-reduced-motion: reduce) {
+  .a-reveler { opacity: 1; transform: none; }
+  .js .barres .barre-remplie, .js .courbe :is(.trace, circle), .js .camembert-disque { animation: none !important; stroke-dashoffset: 0; }
+  .chargement::before { display: none; }
+  .appel:hover { transform: none; }
+}
+@media print {
+  .a-reveler { opacity: 1 !important; transform: none !important; }
+  .contenu > *, .contenu-public > *, .js .barres .barre-remplie, .js .courbe :is(.trace, circle), .js .camembert-disque { animation: none !important; stroke-dashoffset: 0; }
 }

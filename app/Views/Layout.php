@@ -49,6 +49,7 @@ final class Layout
   <title><?= e($titre ? $titre . ' · ' . t('app.nom') : t('app.nom')) ?></title>
   <?php foreach ($css as $f): ?><link rel="stylesheet" href="<?= asset($f) ?>"><?php endforeach; ?>
   <link rel="stylesheet" href="<?= asset('css/app.css') ?>">
+  <script>document.documentElement.classList.add('js')</script>
 </head>
 <body class="gabarit-<?= $gabarit ?>">
 <?php if (config('en_ligne')): ?>
@@ -65,7 +66,7 @@ final class Layout
   </aside>
   <div class="principal">
     <header class="barre-haut">
-      <button type="button" class="bouton-menu" data-bascule="#menu" aria-label="<?= t('app.menu') ?>">☰</button>
+      <button type="button" class="bouton-menu" data-bascule="#menu" aria-controls="menu" aria-expanded="false" aria-label="<?= t('app.menu') ?>">☰</button>
       <h1><?= e($titre) ?></h1>
       <?php $this->langues(); ?>
       <span class="utilisateur">

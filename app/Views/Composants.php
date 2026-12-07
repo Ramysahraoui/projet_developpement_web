@@ -206,7 +206,7 @@ final class Composants
         $legende = '';
         foreach ($series as $nom => [$valeurs, $couleur]) {
             $points = implode(' ', array_map(fn($i, $v) => $x($i) . ',' . $y($v), array_keys($valeurs), $valeurs));
-            $svg .= '<polyline points="' . $points . '" fill="none" stroke="' . e($couleur) . '" stroke-width="2.5" stroke-linejoin="round"/>';
+            $svg .= '<polyline class="trace" pathLength="1" points="' . $points . '" fill="none" stroke="' . e($couleur) . '" stroke-width="2.5" stroke-linejoin="round"/>';
             foreach ($valeurs as $i => $v) $svg .= '<circle cx="' . $x($i) . '" cy="' . $y($v) . '" r="3.5" fill="' . e($couleur) . '"><title>' . e($nom . ' ' . $etiquettes[$i] . ' : ' . $v) . '</title></circle>';
             $legende .= '<li><span class="pastille" style="background:' . e($couleur) . '"></span>' . e($nom) . '</li>';
         }
