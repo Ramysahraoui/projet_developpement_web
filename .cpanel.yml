@@ -1,0 +1,8 @@
+---
+# Déploiement par cPanel (Git Version Control) : copie le site du dépôt cloné vers public_html.
+# Jamais copiés : docs/, database/, en-ligne/, stockage/ (les documents déposés restent en place).
+# app/config.local.php n'est pas dans le dépôt : il n'est jamais écrasé.
+deployment:
+  tasks:
+    - export DEPLOYPATH=$HOME/public_html/
+    - /bin/cp -R app assets index.php $DEPLOYPATH
