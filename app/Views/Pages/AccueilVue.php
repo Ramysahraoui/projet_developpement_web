@@ -7,7 +7,7 @@ use App\Views\Composants;
 /**
  * Interface publique, en quatre scènes qui s'enchaînent au défilement :
  * 1. plein écran (carte animée des coopérations, ou photo / vidéo déposée dans assets/media/),
- * 2. chiffres nationaux et entonnoir, 3. appels en cours, 4. parcours d'un projet et réponses aux échecs.
+ * 2. chiffres nationaux et entonnoir, 3. appels en cours, 4. parcours d'un projet.
  */
 final class AccueilVue extends View
 {
@@ -32,16 +32,6 @@ final class AccueilVue extends View
             . json_encode($this->carte, JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT) . '</script>';
     }
 
-    private function boutons(): void
-    {
-        ?>
-    <div class="accueil-boutons">
-      <a class="bouton bouton-fort" href="<?= url('/inscription') ?>"><?= t('J\'ai une idée de projet') ?></a>
-      <a class="bouton bouton-fort bouton-noir" href="<?= url('/connexion') ?>"><?= t('auth.connexion') ?></a>
-    </div>
-<?php
-    }
-
     protected function contenu(): void
     {
         $e = $this->entonnoir;
@@ -53,7 +43,10 @@ final class AccueilVue extends View
     <p class="hero-surtitre"><?= t('Ministère de l\'Enseignement supérieur et de la Recherche scientifique') ?></p>
     <h1><?= t('De l\'idée à la décision.') ?></h1>
     <p class="hero-intro"><?= t('Déclarez vos projets de recherche et de coopération, et faites-vous accompagner') ?></p>
-    <?php $this->boutons(); ?>
+    <div class="accueil-boutons">
+      <a class="bouton bouton-fort" href="<?= url('/inscription') ?>"><?= t('Créer un compte') ?></a>
+    </div>
+    <p class="hero-connexion"><?= t('Déjà inscrit ?') ?> <a href="<?= url('/connexion') ?>"><?= t('Se connecter') ?></a></p>
   </div>
   <span class="hero-defiler" aria-hidden="true"></span>
 </section>
@@ -110,26 +103,6 @@ final class AccueilVue extends View
   </ol>
 </section>
 
-<section class="scene scene-reponses" aria-labelledby="titre-reponses">
-  <h2 id="titre-reponses" class="scene-titre"><?= t('Chaque cause d\'échec a sa réponse') ?></h2>
-  <div class="reponses">
-    <?php foreach ([
-        [t('Manque de partenaires'), t('Des partenaires déjà acceptés dans le même programme vous sont suggérés.')],
-        [t('Délais trop courts'), t('Les jours restants avant la clôture s\'affichent, en rouge quand il en reste peu.')],
-        [t('Besoin d\'aide'), t('Les intentions sans suite sont signalées à votre établissement.')],
-        [t('Éligibilité, budget'), t('Les critères du programme sont vérifiés avant la soumission.')],
-        [t('Refus répétés'), t('Le taux de refus du programme et sa cause la plus fréquente sont affichés.')],
-    ] as $i => [$cause, $reponse]): ?>
-      <article class="carte reponse" style="--rang: <?= $i ?>"><h3><?= $cause ?></h3><p><?= $reponse ?></p></article>
-    <?php endforeach; ?>
-  </div>
-</section>
-
-<section class="scene scene-fin">
-  <h2><?= t('Une idée de projet ?') ?></h2>
-  <?php $this->boutons(); ?>
-  <p class="fin-pied"><?= t('app.nom') ?> · <?= t('Ministère de l\'Enseignement supérieur et de la Recherche scientifique') ?></p>
-</section>
 <?php
     }
 }

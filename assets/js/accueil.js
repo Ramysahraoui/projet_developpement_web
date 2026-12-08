@@ -38,7 +38,7 @@
       var r = chiffres.getBoundingClientRect();
       var entree = adoucir(borne((vh - r.top) / (vh * 0.85)));
       var fixe = borne(-r.top / Math.max(1, r.height - vh));
-      var sortie = adoucir(borne((fixe - 0.4) / 0.4));
+      var sortie = adoucir(borne((fixe - 0.32) / 0.6));
       chiffres.style.setProperty('--entree', entree.toFixed(3));
       chiffres.style.setProperty('--sortie', sortie.toFixed(3));
       if (entree > 0.7) lancerChiffres();

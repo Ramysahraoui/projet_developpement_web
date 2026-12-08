@@ -108,6 +108,7 @@ final class Layout
     <?= $flash ? Composants::alerte($flash['type'], $flash['message']) : '' ?>
     <?= $contenu ?>
   </main>
+  <?php $this->pied($u); ?>
 <?php endif; ?>
   <script src="<?= asset('js/jquery.min.js') ?>"></script>
   <script src="<?= asset('js/app.js') ?>"></script>
@@ -117,12 +118,50 @@ final class Layout
 <?php
     }
 
+    /** Pied de page des pages publiques : verre sombre, liens de la plateforme, du compte et du ministère. */
+    private function pied(?array $u): void
+    {
+        ?>
+  <footer class="pied-page">
+    <div class="pied-haut">
+      <div class="pied-marque">
+        <a class="pied-nom" href="<?= url('/') ?>"><?= t('app.nom_court') ?></a>
+        <p><?= t('app.nom') ?></p>
+      </div>
+      <nav aria-labelledby="pied-plateforme">
+        <h2 id="pied-plateforme"><?= t('Plateforme') ?></h2>
+        <a href="<?= url('/') ?>#titre-appels"><?= t('Appels en cours') ?></a>
+        <a href="<?= url('/') ?>#titre-chiffres"><?= t('Entonnoir national') ?></a>
+        <a href="<?= url('/') ?>#titre-parcours"><?= t('Le parcours d\'un projet') ?></a>
+      </nav>
+      <nav aria-labelledby="pied-espace">
+        <h2 id="pied-espace"><?= t('Votre espace') ?></h2>
+        <?php if ($u): ?>
+          <a href="<?= url('/espace') ?>"><?= t('menu.mon_espace') ?></a>
+        <?php else: ?>
+          <a href="<?= url('/inscription') ?>"><?= t('Créer un compte') ?></a>
+          <a href="<?= url('/connexion') ?>"><?= t('auth.connexion') ?></a>
+        <?php endif; ?>
+      </nav>
+      <nav aria-labelledby="pied-ministere">
+        <h2 id="pied-ministere"><?= t('Ministère') ?></h2>
+        <a href="https://www.mesrs.dz" target="_blank" rel="noopener"><?= t('Site du ministère') ?></a>
+      </nav>
+    </div>
+    <div class="pied-bas">
+      <p>© <?= date('Y') ?> · <?= t('Projet universitaire TDW 2026-2027, données fictives') ?></p>
+      <?php $this->langues(); ?>
+    </div>
+  </footer>
+<?php
+    }
+
     private function langues(): void
     {
         echo '<nav class="langues" aria-label="Langue">';
-        foreach (['fr' => 'FR', 'ar' => 'عربي', 'en' => 'EN'] as $code => $libelle) {
+        foreach (['fr' => ['FR', 'Français'], 'ar' => ['AR', 'العربية'], 'en' => ['EN', 'English']] as $code => [$libelle, $nom]) {
             $actif = Lang::code() === $code ? ' aria-current="true"' : '';
-            echo '<a href="' . url('/langue/' . $code) . '"' . $actif . ' lang="' . $code . '">' . $libelle . '</a>';
+            echo '<a href="' . url('/langue/' . $code) . '"' . $actif . ' lang="' . $code . '" aria-label="' . $nom . '" title="' . $nom . '">' . $libelle . '</a>';
         }
         echo '</nav>';
     }

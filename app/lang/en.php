@@ -484,4 +484,13 @@ return [
     'Le taux de refus du programme et sa cause la plus fréquente sont affichés.' => 'The programme\'s rejection rate and its most frequent cause are shown.',
     'Une idée de projet ?' => 'A project idea?',
     'Besoin d\'aide' => 'Need for support',
+    'Plateforme' => 'Platform',
+    'Entonnoir national' => 'National funnel',
+    'Votre espace' => 'Your space',
+    'Ministère' => 'Ministry',
+    'Site du ministère' => 'Ministry website',
+    'Projet universitaire TDW 2026-2027, données fictives' => 'University project TDW 2026-2027, fictitious data',
+    'Déjà inscrit ?' => 'Already registered?',
+    'Se connecter' => 'Log in',
+    'Bienvenue. Décrivez votre idée ou votre projet : votre établissement en sera informé.' => 'Welcome. Describe your idea or your project: your institution will be informed.',
 ];

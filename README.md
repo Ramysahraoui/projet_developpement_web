@@ -17,15 +17,24 @@ Si MySQL est arrêté ou la base absente, la page l'indique au lieu d'une erreur
 
 Scénario de démonstration : [docs/DEMO.md](docs/DEMO.md).
 
-## Mise en ligne automatique (GitHub Actions)
+## Mise à jour du site depuis GitHub (cPanel, sans CI payante)
 
-`.github/workflows/deploiement.yml` vérifie la syntaxe PHP et JavaScript à chaque push et pull
-request, puis, à chaque push sur `main`, envoie le site par FTPS dans `public_html/`. Il faut
-créer une fois les secrets `FTP_SERVEUR`, `FTP_UTILISATEUR`, `FTP_MOT_DE_PASSE` (et
-`FTP_DOSSIER` si le site n'est pas dans `public_html`) dans Settings > Secrets and variables >
-Actions. Ne sont jamais envoyés : `.git`, `docs/`, `database/`, `en-ligne/`, `stockage/`. Rien
-n'est supprimé sur le serveur : `app/config.local.php` et les documents déposés restent en place.
+cPanel clone le dépôt et copie le site dans `public_html/` selon `.cpanel.yml` (jamais `docs/`,
+`database/`, `en-ligne/` ni `stockage/` ; `app/config.local.php` n'est jamais écrasé).
+
+1. cPanel > **SSH Access** > Manage SSH Keys > Generate a New Key (sans phrase secrète), puis
+   l'autoriser. Copier la clé **publique**.
+2. GitHub > dépôt > Settings > **Deploy keys** > Add deploy key : coller la clé (lecture seule).
+3. cPanel > **Git Version Control** > Create : Clone URL
+   `git@github.com:Ramysahraoui/projet_developpement_web.git`, dossier `repositories/projet`.
+4. Après chaque fusion sur `main` : Manage > Pull or Deploy > **Update from Remote**, puis
+   **Deploy HEAD Commit**.
+5. Facultatif, entièrement automatique : cPanel > **Cron Jobs**, toutes les 5 minutes :
+   `cd $HOME/repositories/projet && git pull -q origin main && uapi VersionControlDeployment create repository_root=$PWD >/dev/null`
+
 La base de données ne change pas avec un déploiement : un changement de schéma s'importe à la main.
+Le flux GitHub Actions équivalent est gardé dans `.github/deploiement.yml.desactive` (à remettre
+dans `.github/workflows/` une fois la facturation GitHub débloquée).
 
 ## Mise en ligne pour tester
 

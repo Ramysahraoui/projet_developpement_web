@@ -46,13 +46,15 @@ L'arabe, écriture liée, reste toujours à 0. Cette règle remplace celle de la
   ou moins, gris une fois clos.
 - **Accueil en quatre scènes** : (1) plein écran avec la carte animée des coopérations
   (points des pays, l'Algérie reliée à ses pays partenaires ; une photo ou une vidéo déposée
-  dans `assets/media/accueil.jpg|webp|mp4|webm` la remplace), titre minimal et deux boutons
-  francs (vert, noir) ; au défilement le texte s'efface ; (2) chiffres et entonnoir : la scène
+  dans `assets/media/accueil.jpg|webp|mp4|webm` la remplace), titre minimal, un seul bouton
+  « Créer un compte » et un lien « Déjà inscrit ? Se connecter » ; au défilement le texte s'efface ; (2) chiffres et entonnoir : la scène
   reste en place, l'entonnoir entre par la droite, les chiffres comptent, puis il repart en
   tournant par la gauche pendant que (3) les appels en cours montent, carte par carte (titre
   vert centré, détails noirs, échéance colorée) ; (4) le parcours d'un projet, dont la ligne se
-  trace avec le défilement, puis « Chaque cause d'échec a sa réponse » (innovation du plan) et
-  l'appel final. Mouvement réduit : tout est affiché, sans scène fixe ni animation.
+  trace avec le défilement, puis le pied de page en verre sombre (plateforme, compte, ministère,
+  langues). Après sa première connexion, un porteur sans projet arrive directement sur le
+  formulaire de déclaration, « Intention » présélectionné. Police : Google Sans Flex (OFL,
+  hébergée en local). Mouvement réduit : tout est affiché, sans scène fixe ni animation.
 
 - **Verre liquide** (sans bibliothèque) : réservé à la couche de navigation et aux commandes.
   Barre du haut et en-tête public en capsules flottantes (blanc à 70 %, flou 18 px, saturation
