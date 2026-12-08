@@ -1,0 +1,56 @@
+# Vérification à chaque push et pull request ; mise en ligne par FTPS à chaque push sur main.
+# Secrets à créer dans GitHub (Settings > Secrets and variables > Actions) :
+#   FTP_SERVEUR       nom du serveur FTP (celui de cPanel > Comptes FTP > Configurer le client FTP)
+#   FTP_UTILISATEUR   compte FTP
+#   FTP_MOT_DE_PASSE  mot de passe du compte FTP
+#   FTP_DOSSIER       (facultatif) dossier du site sur le serveur, public_html par défaut
+# Sans ces secrets, la vérification tourne et la mise en ligne est simplement sautée.
+name: Vérification et mise en ligne
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: deploiement
+  cancel-in-progress: false
+
+jobs:
+  verifier:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Syntaxe PHP
+        run: find . -name '*.php' -not -path './.git/*' -print0 | xargs -0 -n1 php -l
+      - name: Syntaxe JavaScript
+        run: for f in assets/js/app.js assets/js/carte.js assets/js/accueil.js; do node --check "$f"; done
+
+  mettre-en-ligne:
+    needs: verifier
+    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Envoi des fichiers (FTPS)
+        env:
+          FTP_SERVEUR: ${{ secrets.FTP_SERVEUR }}
+          FTP_UTILISATEUR: ${{ secrets.FTP_UTILISATEUR }}
+          LFTP_PASSWORD: ${{ secrets.FTP_MOT_DE_PASSE }}
+          FTP_DOSSIER: ${{ secrets.FTP_DOSSIER }}
+        run: |
+          if [ -z "$FTP_SERVEUR" ]; then echo "::notice::Secrets FTP absents : mise en ligne sautée."; exit 0; fi
+          sudo apt-get update -qq && sudo apt-get install -y -qq lftp
+          # Jamais envoyés : historique, documentation, scripts SQL, fichiers de mise en ligne, documents déposés.
+          # Jamais supprimés sur le serveur (pas de --delete) : app/config.local.php et stockage/ restent intacts.
+          lftp -u "$FTP_UTILISATEUR" --env-password "$FTP_SERVEUR" -e "
+            set ftp:ssl-force true; set ftp:ssl-protect-data true; set net:max-retries 3;
+            mirror --reverse --parallel=4 --verbose \
+              --exclude-glob .git/ --exclude-glob .github/ --exclude-glob docs/ --exclude-glob database/ \
+              --exclude-glob en-ligne/ --exclude-glob stockage/ --exclude-glob README.md --exclude-glob .gitignore \
+              ./ ${FTP_DOSSIER:-public_html}/;
+            bye"

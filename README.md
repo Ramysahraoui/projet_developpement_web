@@ -17,6 +17,16 @@ Si MySQL est arrêté ou la base absente, la page l'indique au lieu d'une erreur
 
 Scénario de démonstration : [docs/DEMO.md](docs/DEMO.md).
 
+## Mise en ligne automatique (GitHub Actions)
+
+`.github/workflows/deploiement.yml` vérifie la syntaxe PHP et JavaScript à chaque push et pull
+request, puis, à chaque push sur `main`, envoie le site par FTPS dans `public_html/`. Il faut
+créer une fois les secrets `FTP_SERVEUR`, `FTP_UTILISATEUR`, `FTP_MOT_DE_PASSE` (et
+`FTP_DOSSIER` si le site n'est pas dans `public_html`) dans Settings > Secrets and variables >
+Actions. Ne sont jamais envoyés : `.git`, `docs/`, `database/`, `en-ligne/`, `stockage/`. Rien
+n'est supprimé sur le serveur : `app/config.local.php` et les documents déposés restent en place.
+La base de données ne change pas avec un déploiement : un changement de schéma s'importe à la main.
+
 ## Mise en ligne pour tester
 
 Hébergement PHP 8 et MySQL, avec **Apache** : les `.htaccess` (`Require all denied`) protègent
