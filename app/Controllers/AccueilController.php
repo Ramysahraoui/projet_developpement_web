@@ -2,7 +2,7 @@
 namespace App\Controllers;
 
 use App\Core\Controller;
-use App\Models\{Referentiel, Statistiques};
+use App\Models\{Partenaire, Referentiel, Statistiques};
 use App\Views\Pages\AccueilVue;
 
 final class AccueilController extends Controller
@@ -11,7 +11,7 @@ final class AccueilController extends Controller
     public function index(): void
     {
         $stats = new Statistiques(['role' => 'public', 'id' => 0]);
-        (new AccueilVue((new Referentiel())->appelsEnCours(), $stats->entonnoir(), $stats->compteurs()))->afficher();
+        (new AccueilVue((new Referentiel())->appelsEnCours(), $stats->entonnoir(), $stats->compteurs(), (new Partenaire())->paysPublics()))->afficher();
     }
 
     /** Change la langue de l'interface puis revient à la page précédente. */

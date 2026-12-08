@@ -123,6 +123,16 @@ final class Partenaire extends Model
                                WHERE pa.archive = 0 AND $where GROUP BY $cle ORDER BY projets DESC, partenaires DESC", $params);
     }
 
+    /** Page publique : pays partenaires (agrégés, sans détail des projets) et position de l'Algérie. */
+    public function paysPublics(): array
+    {
+        $pays = $this->lignes("SELECT py.code, py.latitude AS lat, py.longitude AS lng, COUNT(DISTINCT pa.id) AS partenaires
+                                 FROM pays py JOIN partenaire pa ON pa.pays_code = py.code AND pa.archive = 0
+                                WHERE py.code <> 'DZ' AND py.latitude IS NOT NULL GROUP BY py.code ORDER BY partenaires DESC");
+        $dz = $this->ligne("SELECT latitude AS lat, longitude AS lng FROM pays WHERE code = 'DZ'");
+        return ['dz' => $dz ?: ['lat' => 36.75, 'lng' => 3.06], 'pays' => $pays];
+    }
+
     /** Données de la carte : pays, partenaires, et pour chacun ses projets et établissements algériens. */
     public function carte(): array
     {

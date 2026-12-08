@@ -39,6 +39,31 @@ L'arabe, écriture liée, reste toujours à 0. Cette règle remplace celle de la
 
 ## Matières et mouvement
 
+- **Blanc, noir et vert** (08/12/2026) : fond blanc absolu, texte noir ou vert (plus de gris
+  sur gris). Cartes et indicateurs en verre à **bord épais** (6 px, dégradé clair, liseré
+  intérieur et extérieur) qui **flottent au survol** (−6 px, ombre plus profonde).
+- **Échéances** : bleu clair s'il reste du temps, jaune à 30 jours ou moins, rouge à 7 jours
+  ou moins, gris une fois clos.
+- **Accueil en quatre scènes** : (1) plein écran avec la carte animée des coopérations
+  (points des pays, l'Algérie reliée à ses pays partenaires ; une photo ou une vidéo déposée
+  dans `assets/media/accueil.jpg|webp|mp4|webm` la remplace), titre minimal et deux boutons
+  francs (vert, noir) ; au défilement le texte s'efface ; (2) chiffres et entonnoir : la scène
+  reste en place, l'entonnoir entre par la droite, les chiffres comptent, puis il repart en
+  tournant par la gauche pendant que (3) les appels en cours montent, carte par carte (titre
+  vert centré, détails noirs, échéance colorée) ; (4) le parcours d'un projet, dont la ligne se
+  trace avec le défilement, puis « Chaque cause d'échec a sa réponse » (innovation du plan) et
+  l'appel final. Mouvement réduit : tout est affiché, sans scène fixe ni animation.
+
+- **Verre liquide** (sans bibliothèque) : réservé à la couche de navigation et aux commandes.
+  Barre du haut et en-tête public en capsules flottantes (blanc à 70 %, flou 18 px, saturation
+  180 %, liseré spéculaire, ombre douce), avec une légère réfraction des bords dans Chromium
+  (filtre SVG `#lentille` dans `Layout.php`). Boutons en capsules ; bouton principal en verre
+  teinté vert. Entrée active du menu en goutte de verre clair sur la matière sombre. Menu
+  mobile en feuille de verre sombre posée sur le contenu (Échap ou toucher à côté pour fermer).
+  Commandes et bulles de la carte en verre. Le contenu (cartes, tableaux, formulaires) reste
+  opaque : pas de verre sur du verre. Sans transparence ou en contraste élevé, tout redevient
+  une surface pleine.
+
 - **En-têtes** : matière claire et translucide (blanc à 72 %, flou d'arrière-plan 20 px), collée
   en haut ; le contenu défile dessous. Pas de filet : une ombre légère n'apparaît que lorsque du
   contenu passe sous l'en-tête.
@@ -46,6 +71,23 @@ L'arabe, écriture liée, reste toujours à 0. Cette règle remplace celle de la
 - **Appui** : retour immédiat sur le bouton (échelle 0,97 en 100 ms), sans attendre le relâchement.
 - **Préférences du système** : mouvement réduit (transitions quasi nulles, sans mise à
   l'échelle), transparence réduite et contraste élevé (en-têtes opaques, bordures marquées).
+- **Jetons de mouvement** : `--duree-instant` 100 ms (appui), `--duree-court` 150 ms (survol,
+  état), `--duree-moyen` 240 ms (entrées, panneaux), `--duree-long` 600 ms (données) ;
+  `--courbe-sortie` pour ce qui arrive, `--courbe-std` pour les changements d'état ;
+  déplacement de 8 px, cascade de 40 ms plafonnée à 6 éléments.
+- **Ce qui bouge** : entrée du contenu en cascade (le menu et l'en-tête restent immobiles),
+  fondu court entre les pages (View Transitions, navigateurs compatibles), apparition au
+  défilement des blocs situés sous la ligne de flottaison, compteurs des indicateurs, barres
+  qui poussent, courbe qui se trace, anneau qui se pose, sections dépliables, menu mobile,
+  panneau de la carte, contenu rechargé par les filtres.
+- **Ce qui ne bouge pas** : le contour de focus (instantané), les cartes non cliquables au
+  survol, aucune parallaxe ni bibliothèque. Seuls `transform` et `opacity` s'animent ; tout
+  est lisible en moins d'un quart de seconde et rien n'est masqué sans JavaScript.
+- **Chargement Ajax** : rien pendant 150 ms (les réponses rapides ne clignotent pas), puis un
+  squelette qui reprend la forme du tableau affiché (vrais en-têtes, même nombre de lignes,
+  libellés en mobile), avec un reflet discret. Annoncé aux lecteurs d'écran (`aria-busy`,
+  « Chargement… »). En cas d'échec réseau, le contenu précédent revient.
+  Pas de squelette au chargement des pages : elles arrivent complètes du serveur.
 - Les valeurs de ressort pour les futurs panneaux et la carte sont sur la planche « Mouvement,
   matières et typographie » de la page « Composants » dans Figma.
 

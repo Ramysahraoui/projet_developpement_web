@@ -1,18 +1,142 @@
 // Comportements communs (jQuery).
+
+/* Mouvement : apparitions au défilement, compteurs, graphiques. Aucune bibliothèque :
+   IntersectionObserver + requestAnimationFrame, et rien du tout si l'utilisateur réduit les animations. */
+var Mouvement = (function () {
+  var reduit = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
+  var observateur = !reduit && 'IntersectionObserver' in window && new IntersectionObserver(function (entrees) {
+    entrees.forEach(function (e) {
+      if (!e.isIntersecting) return;
+      observateur.unobserve(e.target);
+      declencher(e.target);
+    });
+  }, { rootMargin: '0px 0px -8% 0px' });
+
+  function declencher(el) {
+    if (el.classList.contains('a-reveler')) {
+      el.classList.add('revele');
+      // Une fois arrivé, l'élément retrouve son état d'origine (pas de transform résiduel)
+      el.addEventListener('transitionend', function fin(ev) {
+        if (ev.target !== el) return;
+        el.classList.remove('a-reveler', 'revele'); el.removeEventListener('transitionend', fin);
+      });
+    }
+    if (el.classList.contains('indicateur-valeur')) compter(el);
+    else el.classList.add('en-vue');
+  }
+
+  // Compte de 0 à la valeur affichée, en gardant le texte exact du serveur (séparateurs, %, unités)
+  function compter(el) {
+    var texte = el.textContent, nombres = texte.match(/\d+(?:[\s\u00a0\u202f]\d{3})*/g);
+    if (!nombres || /\d[.,]\d/.test(texte)) return;
+    var cibles = nombres.map(function (n) { return parseInt(n.replace(/\D/g, ''), 10); });
+    if (Math.max.apply(null, cibles) < 2) return;
+    var sep = (texte.match(/\d([\s\u00a0\u202f])\d{3}/) || [])[1] || '';
+    var grouper = function (v) { return sep ? String(v).replace(/\B(?=(\d{3})+(?!\d))/g, sep) : String(v); };
+    var debut = performance.now(), duree = 600;
+    el.setAttribute('aria-label', texte);
+    (function pas(t) {
+      var p = Math.min(1, (t - debut) / duree), k = 1 - Math.pow(1 - p, 3), i = 0;
+      el.textContent = p < 1 ? texte.replace(/\d+(?:[\s\u00a0\u202f]\d{3})*/g, function () { return grouper(Math.round(cibles[i++] * k)); }) : texte;
+      if (p < 1) requestAnimationFrame(pas); else el.removeAttribute('aria-label');
+    })(debut);
+  }
+
+  // Observe les graphiques et les blocs situés sous la ligne de flottaison
+  function observer(racine) {
+    var graphiques = racine.querySelectorAll('.barres, .courbe, .camembert-disque, .indicateur-valeur');
+    if (!observateur) { graphiques.forEach(function (g) { g.classList.add('en-vue'); }); return; }
+    // Les scènes de l'accueil pilotent elles-mêmes leurs graphiques (voir accueil.js)
+    graphiques = Array.prototype.filter.call(graphiques, function (g) { return !g.closest('[data-scene]'); });
+    graphiques.forEach(function (g) { observateur.observe(g); });
+    var bas = window.innerHeight;
+    racine.querySelectorAll('.contenu > *, .contenu-public > *, .pile > .carte, .grille-2 > .carte, .grille-egale > .carte, .grille-appels > .carte, .grille-indicateurs > .indicateur')
+      .forEach(function (b) {
+        if (b.getBoundingClientRect().top < bas || b.parentElement.closest('.a-reveler')) return;
+        b.classList.add('a-reveler'); observateur.observe(b);
+      });
+  }
+
+  // Rejoue une animation CSS (ex. contenu remplacé par Ajax)
+  function rejouer(el, classe) {
+    if (reduit || !el) return;
+    el.classList.remove(classe); void el.offsetWidth; el.classList.add(classe);
+    el.addEventListener('animationend', function fin(ev) { if (ev.target === el) { el.classList.remove(classe); el.removeEventListener('animationend', fin); } });
+  }
+
+  return { observer: observer, rejouer: rejouer, compter: compter, reduit: reduit };
+})();
 $(function () {
   // Jeton CSRF envoyé avec chaque requête Ajax (vérifié côté serveur pour les POST)
   $.ajaxSetup({ headers: { 'X-CSRF-Token': $('meta[name="csrf"]').attr('content') } });
 
-  // Menu latéral sur mobile
-  $('[data-bascule]').on('click', function () { $($(this).data('bascule')).toggleClass('ouvert'); });
+  // Menu latéral sur mobile : état annoncé aux lecteurs d'écran, Échap le referme
+  $('[data-bascule]').on('click', function () {
+    var ouvert = $($(this).data('bascule')).toggleClass('ouvert').hasClass('ouvert');
+    $(this).attr('aria-expanded', ouvert);
+  });
+  // Le menu mobile flotte sur le contenu : un toucher à côté le referme
+  $(document).on('click', function (e) {
+    $('[data-bascule]').each(function () {
+      var $panneau = $($(this).data('bascule'));
+      if ($panneau.hasClass('ouvert') && !$(e.target).closest($panneau).length && !$(e.target).closest(this).length) {
+        $panneau.removeClass('ouvert'); $(this).attr('aria-expanded', false);
+      }
+    });
+  });
+  $(document).on('keydown', function (e) {
+    if (e.key !== 'Escape') return;
+    $('[data-bascule]').each(function () {
+      var $panneau = $($(this).data('bascule'));
+      if ($panneau.hasClass('ouvert')) { $panneau.removeClass('ouvert'); $(this).attr('aria-expanded', false).trigger('focus'); }
+    });
+  });
 
-  // Filtres : recharge la zone cible sans recharger la page, et garde l'adresse à jour
+  // Squelette : reprend la forme exacte du tableau affiché (mêmes en-têtes, même nombre de lignes,
+  // mêmes libellés en mobile) pour que rien ne saute quand les vraies données arrivent
+  var CHARGEMENT = { fr: 'Chargement…', ar: 'جارٍ التحميل…', en: 'Loading…' }[document.documentElement.lang] || 'Chargement…';
+  function squelette($cible) {
+    var $table = $cible.find('.tableau').first(), lignes = '', i, j;
+    var largeur = function (k) { return [72, 48, 88, 60, 40, 80][k % 6] + '%'; };
+    if (!$table.length) {
+      for (i = 0; i < 4; i++) lignes += '<span class="os" style="inline-size:' + largeur(i) + '"></span>';
+      return '<div class="squelette squelette-texte" aria-hidden="true">' + lignes + '</div>';
+    }
+    var libelles = $table.find('tbody tr:first td').map(function () { return $(this).attr('data-libelle') || ''; }).get();
+    var n = Math.min(Math.max($table.find('tbody tr').length, 3), 8), cols = Math.max(libelles.length, $table.find('thead th').length, 1);
+    for (i = 0; i < n; i++) {
+      lignes += '<tr>';
+      for (j = 0; j < cols; j++) lignes += '<td data-libelle="' + $('<span>').text(libelles[j] || '').html() + '"><span class="os" style="inline-size:' + largeur(i + j) + '"></span></td>';
+      lignes += '</tr>';
+    }
+    return '<div class="tableau-defilant squelette" aria-hidden="true"><table class="tableau"><thead>' + $table.find('thead').html() + '</thead><tbody>' + lignes + '</tbody></table></div>';
+  }
+
+  // Filtres : recharge la zone cible sans recharger la page, et garde l'adresse à jour.
+  // Réponse rapide (< 150 ms) : rien ne bouge. Sinon : squelette à la place du contenu.
   function charger($cible, adresse) {
-    $cible.addClass('chargement');
-    $.get(adresse).done(function (html) {
+    var precedente = $cible.data('requete');
+    if (precedente) precedente.abort();
+    clearTimeout($cible.data('minuteurSquelette'));
+    $cible.addClass('chargement').attr('aria-busy', 'true');
+    $cible.data('minuteurSquelette', setTimeout(function () {
+      if ($cible.data('avant') === undefined) $cible.data('avant', $cible.html());
+      $cible.html(squelette($cible) + '<span class="sr-only" role="status">' + CHARGEMENT + '</span>');
+    }, 150));
+    var requete = $.get(adresse).done(function (html) {
       $cible.html(html);
       history.replaceState(null, '', adresse);
-    }).always(function () { $cible.removeClass('chargement'); });
+      Mouvement.rejouer($cible[0], 'apparition');
+      Mouvement.observer($cible[0]);
+    }).fail(function (x, statut) {
+      // Échec réseau : on remet ce qui était affiché plutôt que de laisser un squelette vide
+      if (statut !== 'abort' && $cible.data('avant') !== undefined) $cible.html($cible.data('avant'));
+    }).always(function (x, statut) {
+      if (statut === 'abort') return;
+      clearTimeout($cible.data('minuteurSquelette'));
+      $cible.removeClass('chargement').removeAttr('aria-busy').removeData('avant requete');
+    });
+    $cible.data('requete', requete);
   }
 
   var minuteur;
@@ -52,6 +176,8 @@ $(function () {
   }
   $(document).on('change', 'form select', conditions);
   conditions();
+
+  Mouvement.observer(document);
 
   // Pagination dans une zone rechargée par des filtres
   $(document).on('click', '.js-filtres ~ [id] .pagination a', function (e) {
