@@ -39,6 +39,21 @@ L'arabe, écriture liée, reste toujours à 0. Cette règle remplace celle de la
 
 ## Matières et mouvement
 
+- **Blanc, noir et vert** (08/12/2026) : fond blanc absolu, texte noir ou vert (plus de gris
+  sur gris). Cartes et indicateurs en verre à **bord épais** (6 px, dégradé clair, liseré
+  intérieur et extérieur) qui **flottent au survol** (−6 px, ombre plus profonde).
+- **Échéances** : bleu clair s'il reste du temps, jaune à 30 jours ou moins, rouge à 7 jours
+  ou moins, gris une fois clos.
+- **Accueil en quatre scènes** : (1) plein écran avec la carte animée des coopérations
+  (points des pays, l'Algérie reliée à ses pays partenaires ; une photo ou une vidéo déposée
+  dans `assets/media/accueil.jpg|webp|mp4|webm` la remplace), titre minimal et deux boutons
+  francs (vert, noir) ; au défilement le texte s'efface ; (2) chiffres et entonnoir : la scène
+  reste en place, l'entonnoir entre par la droite, les chiffres comptent, puis il repart en
+  tournant par la gauche pendant que (3) les appels en cours montent, carte par carte (titre
+  vert centré, détails noirs, échéance colorée) ; (4) le parcours d'un projet, dont la ligne se
+  trace avec le défilement, puis « Chaque cause d'échec a sa réponse » (innovation du plan) et
+  l'appel final. Mouvement réduit : tout est affiché, sans scène fixe ni animation.
+
 - **Verre liquide** (sans bibliothèque) : réservé à la couche de navigation et aux commandes.
   Barre du haut et en-tête public en capsules flottantes (blanc à 70 %, flou 18 px, saturation
   180 %, liseré spéculaire, ombre douce), avec une légère réfraction des bords dans Chromium

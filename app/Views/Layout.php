@@ -104,7 +104,7 @@ final class Layout
       <a class="bouton" href="<?= url('/connexion') ?>"><?= t('auth.connexion') ?></a>
     <?php endif; ?>
   </header>
-  <main class="contenu-public">
+  <main class="<?= $gabarit === 'accueil' ? 'accueil' : 'contenu-public' ?>">
     <?= $flash ? Composants::alerte($flash['type'], $flash['message']) : '' ?>
     <?= $contenu ?>
   </main>

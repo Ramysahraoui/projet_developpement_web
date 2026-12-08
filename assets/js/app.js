@@ -46,6 +46,8 @@ var Mouvement = (function () {
   function observer(racine) {
     var graphiques = racine.querySelectorAll('.barres, .courbe, .camembert-disque, .indicateur-valeur');
     if (!observateur) { graphiques.forEach(function (g) { g.classList.add('en-vue'); }); return; }
+    // Les scènes de l'accueil pilotent elles-mêmes leurs graphiques (voir accueil.js)
+    graphiques = Array.prototype.filter.call(graphiques, function (g) { return !g.closest('[data-scene]'); });
     graphiques.forEach(function (g) { observateur.observe(g); });
     var bas = window.innerHeight;
     racine.querySelectorAll('.contenu > *, .contenu-public > *, .pile > .carte, .grille-2 > .carte, .grille-egale > .carte, .grille-appels > .carte, .grille-indicateurs > .indicateur')
@@ -62,7 +64,7 @@ var Mouvement = (function () {
     el.addEventListener('animationend', function fin(ev) { if (ev.target === el) { el.classList.remove(classe); el.removeEventListener('animationend', fin); } });
   }
 
-  return { observer: observer, rejouer: rejouer };
+  return { observer: observer, rejouer: rejouer, compter: compter, reduit: reduit };
 })();
 $(function () {
   // Jeton CSRF envoyé avec chaque requête Ajax (vérifié côté serveur pour les POST)
