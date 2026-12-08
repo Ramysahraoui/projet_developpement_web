@@ -809,3 +809,8 @@ h1, h2, h3 { font-weight: 700; }
 .scene-hero h1 { letter-spacing: -0.03em; }
 .scene-titre, .scene-fin h2 { letter-spacing: -0.035em; }
 .chiffres-texte h2 { letter-spacing: -0.03em; }
+/* Un seul appel à l'action : créer un compte ; la connexion reste un lien discret (et dans la barre) */
+.hero-connexion { margin: var(--espace-16) 0 0; color: #000; font-size: 16px; }
+.hero-connexion a { color: var(--accent-defaut); font-weight: 700; text-underline-offset: 3px; }
+.hero-texte > :nth-child(5) { animation-delay: 320ms; }
+@media (max-width: 760px) { .hero-connexion { text-align: center; } }

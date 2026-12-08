@@ -13,8 +13,10 @@ Durée visée : 15 minutes. Les données de démonstration sont datées au 06/12
 ## 1. Accueil public et comptes (2 min)
 
 1. Page d'accueil : l'entonnoir national (de l'intention à la décision) et les appels en cours.
-2. **Créer un compte porteur** : remplir le formulaire. Le lien de confirmation s'affiche à
-   l'écran (démo sans serveur de messagerie). Sans confirmation, le compte disparaît après 24 h.
+2. **Créer un compte** (bouton de l'accueil) : remplir le formulaire. Le lien de confirmation
+   s'affiche à l'écran (démo sans serveur de messagerie). Sans confirmation, le compte disparaît
+   après 24 h. À la première connexion, le porteur arrive directement sur « Déclarer un projet »,
+   stade « Intention » présélectionné.
 3. **Se connecter avec Dzair Digital Services** : choisir *Amine Kaci* sur le portail simulé.
    Il n'a pas de compte : l'inscription s'ouvre pré-remplie (nom, email, NIN), email déjà vérifié.
    Choisir *Samira Benali* à la place connecte directement au compte `user`.

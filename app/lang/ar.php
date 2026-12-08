@@ -490,4 +490,7 @@ return [
     'Ministère' => 'الوزارة',
     'Site du ministère' => 'موقع الوزارة',
     'Projet universitaire TDW 2026-2027, données fictives' => 'مشروع جامعي TDW 2026-2027، بيانات وهمية',
+    'Déjà inscrit ?' => 'لديك حساب؟',
+    'Se connecter' => 'تسجيل الدخول',
+    'Bienvenue. Décrivez votre idée ou votre projet : votre établissement en sera informé.' => 'مرحبًا. صف فكرتك أو مشروعك: ستُبلَّغ مؤسستك بذلك.',
 ];

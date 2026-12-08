@@ -32,16 +32,6 @@ final class AccueilVue extends View
             . json_encode($this->carte, JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT) . '</script>';
     }
 
-    private function boutons(): void
-    {
-        ?>
-    <div class="accueil-boutons">
-      <a class="bouton bouton-fort" href="<?= url('/inscription') ?>"><?= t('J\'ai une idée de projet') ?></a>
-      <a class="bouton bouton-fort bouton-noir" href="<?= url('/connexion') ?>"><?= t('auth.connexion') ?></a>
-    </div>
-<?php
-    }
-
     protected function contenu(): void
     {
         $e = $this->entonnoir;
@@ -53,7 +43,10 @@ final class AccueilVue extends View
     <p class="hero-surtitre"><?= t('Ministère de l\'Enseignement supérieur et de la Recherche scientifique') ?></p>
     <h1><?= t('De l\'idée à la décision.') ?></h1>
     <p class="hero-intro"><?= t('Déclarez vos projets de recherche et de coopération, et faites-vous accompagner') ?></p>
-    <?php $this->boutons(); ?>
+    <div class="accueil-boutons">
+      <a class="bouton bouton-fort" href="<?= url('/inscription') ?>"><?= t('Créer un compte') ?></a>
+    </div>
+    <p class="hero-connexion"><?= t('Déjà inscrit ?') ?> <a href="<?= url('/connexion') ?>"><?= t('Se connecter') ?></a></p>
   </div>
   <span class="hero-defiler" aria-hidden="true"></span>
 </section>
@@ -110,10 +103,6 @@ final class AccueilVue extends View
   </ol>
 </section>
 
-<section class="scene scene-fin">
-  <h2><?= t('Une idée de projet ?') ?></h2>
-  <?php $this->boutons(); ?>
-</section>
 <?php
     }
 }

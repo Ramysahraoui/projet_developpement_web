@@ -3,7 +3,7 @@ namespace App\Controllers;
 
 use App\Core\{Controller, Session};
 use App\Identite\{Dzds, DzdsSimule, IdentityProvider};
-use App\Models\{Referentiel, Utilisateur};
+use App\Models\{Projet, Referentiel, Utilisateur};
 use App\Views\Pages\{ConnexionVue, InscriptionVue, MessageVue};
 
 final class AuthController extends Controller
@@ -33,7 +33,19 @@ final class AuthController extends Controller
             return;
         }
         Session::connecter($u);
-        $this->rediriger('/espace');
+        $this->rediriger($this->apresConnexion());
+    }
+
+    /**
+     * Où arriver après la connexion : un porteur qui n'a encore rien déclaré va directement au
+     * formulaire, avec « Intention » présélectionné (ce qu'il venait faire en créant son compte).
+     */
+    private function apresConnexion(): string
+    {
+        $u = Session::utilisateur();
+        if ($u['role'] !== 'porteur' || array_sum((new Projet())->compterParStatut($u)) > 0) return '/espace';
+        Session::flash('info', t('Bienvenue. Décrivez votre idée ou votre projet : votre établissement en sera informé.'));
+        return '/projets/declarer';
     }
 
     public function deconnexion(): void
@@ -82,7 +94,7 @@ final class AuthController extends Controller
             unset($_SESSION['dzds_identite']);
             Session::connecter($utilisateurs->parIdentifiant($d['login']));
             Session::flash('succes', t('Compte créé avec votre identité DZDS.'));
-            $this->rediriger('/espace');
+            $this->rediriger($this->apresConnexion());
         }
 
         $lien = (isset($_SERVER['HTTPS']) ? 'https' : 'http') . '://' . $_SERVER['HTTP_HOST'] . url('/inscription/confirmer/' . $jeton);
@@ -140,7 +152,7 @@ final class AuthController extends Controller
         $u = (new Utilisateur())->parNin($identite['nin']);
         if ($u && !$u['archive']) {
             Session::connecter($u);
-            $this->rediriger('/espace');
+            $this->rediriger($this->apresConnexion());
         }
         if ($u) {
             Session::flash('erreur', t('auth.erreur_compte_archive'));
