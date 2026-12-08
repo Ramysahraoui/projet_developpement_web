@@ -91,3 +91,9 @@ INCLUDING ANY GENERAL, SPECIAL, INDIRECT, INCIDENTAL, OR CONSEQUENTIAL
 DAMAGES, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING
 FROM, OUT OF THE USE OR INABILITY TO USE THE FONT SOFTWARE OR FROM
 OTHER DEALINGS IN THE FONT SOFTWARE.
+
+-----
+Google Sans Flex (assets/fonts/google-sans-flex-*), via @fontsource-variable/google-sans-flex 5.3.5 :
+Copyright 2025 The Google Sans Flex Project Authors (https://github.com/googlefonts/googlesans-flex)
+
+This Font Software is licensed under the SIL Open Font License, Version 1.1.

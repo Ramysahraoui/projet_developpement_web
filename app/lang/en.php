@@ -484,4 +484,10 @@ return [
     'Le taux de refus du programme et sa cause la plus fréquente sont affichés.' => 'The programme\'s rejection rate and its most frequent cause are shown.',
     'Une idée de projet ?' => 'A project idea?',
     'Besoin d\'aide' => 'Need for support',
+    'Plateforme' => 'Platform',
+    'Entonnoir national' => 'National funnel',
+    'Votre espace' => 'Your space',
+    'Ministère' => 'Ministry',
+    'Site du ministère' => 'Ministry website',
+    'Projet universitaire TDW 2026-2027, données fictives' => 'University project TDW 2026-2027, fictitious data',
 ];

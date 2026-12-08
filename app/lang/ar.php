@@ -484,4 +484,10 @@ return [
     'Le taux de refus du programme et sa cause la plus fréquente sont affichés.' => 'تُعرَض نسبة رفض البرنامج وسببه الأكثر تكرارًا.',
     'Une idée de projet ?' => 'لديك فكرة مشروع؟',
     'Besoin d\'aide' => 'الحاجة إلى المرافقة',
+    'Plateforme' => 'المنصة',
+    'Entonnoir national' => 'المسار الوطني',
+    'Votre espace' => 'فضاؤك',
+    'Ministère' => 'الوزارة',
+    'Site du ministère' => 'موقع الوزارة',
+    'Projet universitaire TDW 2026-2027, données fictives' => 'مشروع جامعي TDW 2026-2027، بيانات وهمية',
 ];
