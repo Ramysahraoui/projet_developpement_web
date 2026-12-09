@@ -158,7 +158,8 @@ final class Layout
 
     private function langues(): void
     {
-        echo '<nav class="langues" aria-label="Langue">';
+        // Le curseur de verre est déplacé par app.js ; sans JavaScript, la langue active garde son propre fond
+        echo '<nav class="langues" aria-label="Langue"><span class="langues-curseur" aria-hidden="true"></span>';
         foreach (['fr' => ['FR', 'Français'], 'ar' => ['AR', 'العربية'], 'en' => ['EN', 'English']] as $code => [$libelle, $nom]) {
             $actif = Lang::code() === $code ? ' aria-current="true"' : '';
             echo '<a href="' . url('/langue/' . $code) . '"' . $actif . ' lang="' . $code . '" aria-label="' . $nom . '" title="' . $nom . '">' . $libelle . '</a>';

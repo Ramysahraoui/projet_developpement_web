@@ -27,7 +27,10 @@ final class ConnexionVue extends View
     <?= Composants::csrf() ?>
     <?= Composants::champ('text', 'identifiant', t('auth.identifiant'), $this->identifiant, [], ['required' => true, 'autocomplete' => 'username', 'autofocus' => true]) ?>
     <?= Composants::champ('password', 'mot_de_passe', t('auth.mot_de_passe'), '', [], ['required' => true, 'autocomplete' => 'current-password']) ?>
-    <button class="bouton bouton-plein"><?= t('auth.se_connecter') ?></button>
+    <div class="boutons-formulaire">
+      <a class="bouton bouton-noir" href="<?= url('/') ?>"><?= t('Annuler') ?></a>
+      <button class="bouton bouton-plein"><?= t('auth.se_connecter') ?></button>
+    </div>
   </form>
   <p class="discret"><?= t('Pas encore de compte ?') ?> <a href="<?= url('/inscription') ?>"><?= t('Créer un compte porteur') ?></a></p>
 </section>

@@ -826,3 +826,66 @@ h1, h2, h3 { font-weight: 700; }
 .evenement-echec, .evenement-code_faux { background: var(--alerte-subtil); color: var(--alerte-texte); }
 .evenement-bloque, .evenement-code_bloque { background: var(--danger-subtil); color: var(--danger-defaut); }
 .evenement-deconnexion, .evenement-expiration, .evenement-2fa_reinitialisee { background: var(--fond-subtil); color: var(--texte-secondaire); }
+
+/* Sélecteur de langue en verre liquide ----------------------------------------------
+   Un curseur translucide et brillant : il grossit au survol, suit la main tant qu'on le tient,
+   puis se pose sur la langue la plus proche (ressort). */
+.langues { position: relative; isolation: isolate; user-select: none; -webkit-user-select: none; touch-action: pan-y; cursor: pointer; }
+.langues a { position: relative; z-index: 1; transition: color 200ms var(--courbe-std); -webkit-user-drag: none; }
+.langues-curseur { display: none; }
+.js .langues-curseur { display: block; position: absolute; z-index: 0; inset-block: 2px; left: 0; inline-size: 0;
+  border-radius: var(--rayon-pilule); pointer-events: none;
+  background: linear-gradient(180deg, rgb(255 255 255 / .92) 0%, rgb(255 255 255 / .55) 100%);
+  -webkit-backdrop-filter: blur(8px) saturate(180%); backdrop-filter: blur(8px) saturate(180%);
+  box-shadow: inset 0 1px 0 #fff, inset 0 -1px 1px rgb(0 0 0 / .05), inset 0 0 0 .5px rgb(255 255 255 / .9),
+    0 1px 2px rgb(11 61 42 / .12), 0 4px 12px rgb(11 61 42 / .1);
+  transition: transform 520ms var(--ressort), inline-size 320ms var(--courbe-sortie), scale 300ms var(--ressort),
+    background-color 200ms, box-shadow 200ms; }
+/* Reflet : la lumière accroche le haut du verre */
+.js .langues-curseur::after { content: ""; position: absolute; inset: 1px 18% 55% 18%; border-radius: var(--rayon-pilule);
+  background: linear-gradient(180deg, rgb(255 255 255 / .9), rgb(255 255 255 / 0)); opacity: .7; }
+.js .langues-curseur.sans-transition { transition: scale 300ms var(--ressort), background-color 200ms, box-shadow 200ms; }
+.js .langues a[aria-current] { background: none; box-shadow: none; }
+.js .langues:hover .langues-curseur { scale: 1.12; }
+/* Tenu : plus gros, plus transparent, comme une goutte qu'on soulève */
+.js .langues.saisi { cursor: grabbing; }
+.js .langues.saisi .langues-curseur { scale: 1.22; background: linear-gradient(180deg, rgb(255 255 255 / .55), rgb(255 255 255 / .25));
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / .95), inset 0 0 0 1px rgb(255 255 255 / .7), 0 6px 18px rgb(11 61 42 / .18), 0 2px 4px rgb(11 61 42 / .1); }
+.langues a.cible { color: var(--accent-defaut); }
+.pied-page .langues a.cible, .pied-page .langues a[aria-current] { color: var(--accent-defaut); }
+@media (prefers-reduced-motion: reduce) { .js .langues-curseur { transition: none; } .js .langues:hover .langues-curseur, .js .langues.saisi .langues-curseur { scale: 1; } }
+@media (prefers-reduced-transparency: reduce) { .js .langues-curseur { background: #fff; backdrop-filter: none; } }
+
+/* Entonnoir : scène plus longue, entrée et sortie étalées (courbe en S et inertie dans accueil.js) */
+.scene-chiffres { block-size: 300vh; }
+@media (prefers-reduced-motion: reduce) { .scene-chiffres { block-size: auto; } }
+
+/* Appels en cours : titre vert centré, détails noirs en gras, durée restante en bas à droite */
+.appel { display: flex; flex-direction: column; align-items: center; }
+.appel-details { font-weight: 700; color: #000; }
+.appel .echeance { align-self: flex-end; margin-block-start: auto; }
+[dir="rtl"] .appel .echeance { align-self: flex-start; }
+
+/* Pages de formulaire publiques : même distance au-dessus (barre) et au-dessous (pied de page) */
+.contenu-public { padding-block: var(--espace-64); }
+.gabarit-public .pied-page { margin-block-start: 0; }
+
+/* Champs : libellés en gras, même arrondi que les boutons (capsule), rien ne déborde du formulaire */
+.champ, .filtre, .champ .libelle { font-weight: 700; }
+.champ > label { font-weight: 700; color: #000; }
+input:not([type="checkbox"]):not([type="radio"]):not([type="file"]), select {
+  border-radius: var(--rayon-pilule); min-block-size: 44px; padding-inline: var(--espace-16); }
+select { padding-inline-end: var(--espace-32); }
+textarea { border-radius: 22px; padding: var(--espace-12) var(--espace-16); }
+input[type="file"] { border-radius: var(--rayon-pilule); padding: var(--espace-8) var(--espace-12); }
+input[type="file"]::file-selector-button { border: 0; border-radius: var(--rayon-pilule); padding: var(--espace-8) var(--espace-16);
+  margin-inline-end: var(--espace-12); background: var(--accent-subtil); color: var(--accent-defaut); font: inherit; font-weight: 600; cursor: pointer; }
+.formulaire input, .formulaire select, .formulaire textarea, .champ select, .champ input { inline-size: 100%; max-inline-size: 100%; min-inline-size: 0; }
+.champ, .formulaire > * { min-inline-size: 0; }
+select { text-overflow: ellipsis; white-space: nowrap; overflow: hidden; }
+
+/* Deux boutons côte à côte en bas des formulaires de compte : Annuler (noir) et l'action (vert) */
+.boutons-formulaire { display: grid; grid-template-columns: 1fr 1fr; gap: var(--espace-12); }
+.boutons-formulaire .bouton { justify-content: center; min-block-size: 48px; }
+.bouton-noir { background: #000; color: #fff; border-color: #000; }
+.bouton-noir:hover { background: #1C1C1C; border-color: #1C1C1C; }

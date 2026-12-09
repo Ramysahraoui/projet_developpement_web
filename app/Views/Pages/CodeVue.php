@@ -45,9 +45,12 @@ final class CodeVue extends View
     <?= Composants::csrf() ?>
     <?= Composants::champ('text', 'code', t('Code à 6 chiffres'), '', [], ['required' => true, 'autocomplete' => 'one-time-code',
         'inputmode' => 'numeric', 'pattern' => '[0-9 ]{6,7}', 'maxlength' => 7, 'autofocus' => true, 'dir' => 'ltr', 'class' => 'champ-code']) ?>
-    <button class="bouton bouton-plein"><?= $activation ? t('Activer et se connecter') : t('Vérifier') ?></button>
+    <div class="boutons-formulaire">
+      <a class="bouton bouton-noir" href="<?= url('/connexion') ?>"><?= t('Annuler') ?></a>
+      <button class="bouton bouton-plein"><?= $activation ? t('Activer et se connecter') : t('Vérifier') ?></button>
+    </div>
   </form>
-  <p class="discret"><a href="<?= url('/connexion') ?>"><?= t('Revenir à la connexion') ?></a> · <?= t('Téléphone perdu ? L\'administrateur peut réinitialiser la double authentification de votre compte.') ?></p>
+  <p class="discret"><?= t('Téléphone perdu ? L\'administrateur peut réinitialiser la double authentification de votre compte.') ?></p>
 </section>
 <?php
     }

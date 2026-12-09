@@ -179,6 +179,74 @@ $(function () {
 
   Mouvement.observer(document);
 
+  /* Sélecteur de langue : un curseur de verre qu'on peut attraper et faire glisser.
+     Survol : il grossit. Appui maintenu : il suit la souris (ou le doigt), avec une résistance aux bords.
+     Relâché : il se pose sur la langue la plus proche, puis la page change de langue. Clavier : liens normaux. */
+  document.querySelectorAll('.langues').forEach(function (nav) {
+    var curseur = nav.querySelector('.langues-curseur');
+    var liens = Array.prototype.slice.call(nav.querySelectorAll('a'));
+    if (!curseur || !liens.length) return;
+    var actif = liens.filter(function (a) { return a.hasAttribute('aria-current'); })[0] || liens[0];
+    var x = 0, depart = null, x0 = 0, glisse = false, annulerClic = false;
+
+    function placer(a, anime) {
+      curseur.classList.toggle('sans-transition', !anime);
+      curseur.style.inlineSize = a.offsetWidth + 'px';
+      x = a.offsetLeft;
+      curseur.style.transform = 'translateX(' + x + 'px)';
+    }
+    function plusProche(px) {
+      var centre = px + curseur.offsetWidth / 2;
+      return liens.reduce(function (m, a) { return Math.abs(a.offsetLeft + a.offsetWidth / 2 - centre) < Math.abs(m.offsetLeft + m.offsetWidth / 2 - centre) ? a : m; });
+    }
+    function choisir(a) {
+      placer(a, true);
+      if (a === actif) return;
+      liens.forEach(function (l) { l.classList.toggle('cible', l === a); });
+      setTimeout(function () { window.location.href = a.href; }, Mouvement.reduit ? 0 : 260);
+    }
+    placer(actif, false);
+    requestAnimationFrame(function () { curseur.classList.remove('sans-transition'); nav.classList.add('pret'); });
+    window.addEventListener('resize', function () { placer(actif, false); });
+
+    nav.addEventListener('pointerdown', function (e) {
+      if (e.button !== 0) return;
+      depart = e.clientX; x0 = x; glisse = false;
+      nav.setPointerCapture(e.pointerId);
+      nav.classList.add('saisi');
+    });
+    nav.addEventListener('pointermove', function (e) {
+      if (depart === null) return;
+      var dx = e.clientX - depart;
+      if (!glisse && Math.abs(dx) < 4) return;
+      glisse = true;
+      var min = liens[0].offsetLeft, max = liens[liens.length - 1].offsetLeft + liens[liens.length - 1].offsetWidth - curseur.offsetWidth;
+      var nx = x0 + dx;
+      // Au-delà des bords, le verre résiste au lieu de s'arrêter net
+      if (nx < min) nx = min - Math.sqrt(min - nx) * 2;
+      if (nx > max) nx = max + Math.sqrt(nx - max) * 2;
+      curseur.classList.add('sans-transition');
+      curseur.style.transform = 'translateX(' + nx + 'px)';
+      x = nx;
+    });
+    function relacher(e) {
+      if (depart === null) return;
+      nav.classList.remove('saisi');
+      depart = null;
+      annulerClic = true; // le choix est fait ici ; le clic natif qui suit est ignoré
+      if (glisse) { choisir(plusProche(x)); return; }
+      var sous = document.elementFromPoint(e.clientX, e.clientY);
+      var a = sous && sous.closest('.langues a');
+      choisir(a && liens.indexOf(a) >= 0 ? a : actif);
+    }
+    nav.addEventListener('pointerup', relacher);
+    nav.addEventListener('pointercancel', function () { if (depart !== null) { depart = null; nav.classList.remove('saisi'); placer(actif, true); } });
+    nav.addEventListener('click', function (e) {
+      // Clic à la souris déjà traité par pointerup ; un clic clavier (Entrée) garde le comportement normal
+      if (annulerClic || e.detail > 0) { e.preventDefault(); annulerClic = false; }
+    }, true);
+  });
+
   // Pagination dans une zone rechargée par des filtres
   $(document).on('click', '.js-filtres ~ [id] .pagination a', function (e) {
     e.preventDefault();

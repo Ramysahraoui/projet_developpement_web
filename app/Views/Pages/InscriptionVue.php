@@ -35,7 +35,10 @@ final class InscriptionVue extends View
     <?= Composants::champ('select', 'etablissement_id', t('Établissement'), $d['etablissement_id'], $this->etablissements, ['required' => true], $this->e['etablissement_id'] ?? '') ?>
     <?= Composants::champ('text', 'login', t('Identifiant'), $d['login'], [], ['required' => true, 'autocomplete' => 'username', 'pattern' => '[a-z0-9._\-]{3,50}', 'dir' => 'ltr'], $this->e['login'] ?? '') ?>
     <?= Composants::champ('password', 'mot_de_passe', t('Mot de passe (8 caractères au moins)'), '', [], ['required' => true, 'minlength' => 8, 'autocomplete' => 'new-password'], $this->e['mot_de_passe'] ?? '') ?>
-    <div class="actions-formulaire"><button class="bouton bouton-plein"><?= t('Créer le compte') ?></button></div>
+    <div class="boutons-formulaire pleine-largeur">
+      <a class="bouton bouton-noir" href="<?= url('/') ?>"><?= t('Annuler') ?></a>
+      <button class="bouton bouton-plein"><?= t('Créer le compte') ?></button>
+    </div>
   </form>
 </section>
 <?php
