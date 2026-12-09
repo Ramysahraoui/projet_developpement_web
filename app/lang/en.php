@@ -493,4 +493,12 @@ return [
     'Déjà inscrit ?' => 'Already registered?',
     'Se connecter' => 'Log in',
     'Bienvenue. Décrivez votre idée ou votre projet : votre établissement en sera informé.' => 'Welcome. Describe your idea or your project: your institution will be informed.',
+    'erreur.500_titre' => 'Internal error',
+    'erreur.500' => 'Something went wrong. It has been logged; please try again in a moment.',
+    'Trop de tentatives. Réessayez dans :n minute(s).' => 'Too many attempts. Try again in :n minute(s).',
+    'Trop d\'inscriptions depuis cette adresse. Réessayez dans :n minute(s).' => 'Too many sign-ups from this address. Try again in :n minute(s).',
+    '72 caractères au plus' => '72 characters at most',
+    'Le contenu du fichier ne correspond pas à son extension.' => 'The file content does not match its extension.',
+    'Cette déclaration n\'est pas en attente de validation.' => 'This declaration is not awaiting validation.',
+    'Vous ne pouvez pas modifier votre propre compte.' => 'You cannot modify your own account.',
 ];

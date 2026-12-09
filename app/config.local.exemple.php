@@ -13,6 +13,10 @@ return [
     'en_ligne'    => true,
     // Le lien de confirmation part par email au lieu d'être affiché à l'écran
     'emails_demo' => false,
+    // Adresse publique du site : les liens de confirmation envoyés par email pointent ici
+    'url_site'    => 'https://mon-domaine.dz',
+    // À activer seulement si le site répond déjà en https:// (certificat installé dans cPanel > SSL/TLS)
+    'forcer_https' => true,
     // Adresse d'envoi : une boîte du domaine, créée dans cPanel (Comptes de messagerie)
     'email_expediteur' => 'Suivi des projets <noreply@mon-domaine.dz>',
 ];

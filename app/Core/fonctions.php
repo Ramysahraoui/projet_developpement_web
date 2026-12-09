@@ -21,6 +21,29 @@ function dzds_disponible(): bool
     return !(config('en_ligne') && config('identite') === 'simule');
 }
 
+/** Vrai si la requête est arrivée en HTTPS (Apache, ou proxy de l'hébergeur qui le signale). */
+function en_https(): bool
+{
+    return (($_SERVER['HTTPS'] ?? '') !== '' && $_SERVER['HTTPS'] !== 'off') || ($_SERVER['SERVER_PORT'] ?? '') === '443';
+}
+
+/**
+ * Adresse du site, pour les liens envoyés par email. En ligne, elle vient de la configuration (url_site) :
+ * l'en-tête Host est choisi par le client et ne doit pas décider où pointe un lien de confirmation.
+ */
+function adresse_site(): string
+{
+    if (config('url_site')) return rtrim(config('url_site'), '/');
+    return (en_https() ? 'https' : 'http') . '://' . ($_SERVER['HTTP_HOST'] ?? 'localhost');
+}
+
+/** Jeton aléatoire de la requête, pour autoriser le seul script en ligne du gabarit (Content-Security-Policy). */
+function nonce(): string
+{
+    static $n = null;
+    return $n ??= base64_encode(random_bytes(16));
+}
+
 /** Échappement HTML : toute donnée affichée passe par e(). */
 function e(mixed $valeur): string
 {

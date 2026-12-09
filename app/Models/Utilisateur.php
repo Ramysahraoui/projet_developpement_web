@@ -14,6 +14,11 @@ final class Utilisateur extends Model
         return $this->ligne('SELECT ' . self::CHAMPS . ' ' . self::DEPUIS . ' WHERE u.login = ? OR u.email = ?', [$identifiant, strtolower($identifiant)]);
     }
 
+    public function parId(int $id): ?array
+    {
+        return $this->ligne('SELECT ' . self::CHAMPS . ' ' . self::DEPUIS . ' WHERE u.id = ?', [$id]);
+    }
+
     public function parNin(string $nin): ?array
     {
         return $this->ligne('SELECT ' . self::CHAMPS . ' ' . self::DEPUIS . ' WHERE u.nin = ?', [$nin]);

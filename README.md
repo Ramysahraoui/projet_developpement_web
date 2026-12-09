@@ -99,13 +99,40 @@ et les tuiles OpenStreetMap, ce qui demande une connexion internet pendant la d�
 
 ## Sécurité
 
-- Requêtes préparées partout (PDO, sans émulation).
-- Échappement de toute sortie avec `e()`.
-- Jeton CSRF vérifié par le routeur pour chaque POST, formulaire ou Ajax.
-- Mots de passe hachés avec `password_hash()`.
-- Session régénérée à la connexion, cookie `HttpOnly` et `SameSite=Lax`.
-- Contrôle d'accès par rôle avec `exigerRole()`.
-- `app/`, `database/` et `stockage/` sont inaccessibles depuis le navigateur ; les documents passent par un contrôle d'accès.
-- Envoi de fichiers limité à 10 Mo et à une liste d'extensions ; fichier renommé au hasard, servi avec son type déclaré et `nosniff`.
+**Base**
+- Requêtes préparées partout (PDO, sans émulation) ; échappement de toute sortie avec `e()`.
+- Jeton CSRF vérifié par le routeur pour chaque POST, formulaire ou Ajax ; renouvelé à chaque connexion.
+- Mots de passe hachés avec `password_hash()` (8 à 72 caractères : bcrypt ignore la suite).
+- Contrôle d'accès par rôle (`exigerRole()`) et par projet (`peutVoir()`, `peutGerer()`).
+
+**Limitation du débit** (`app/Models/Tentative.php`, table `tentative`)
+- Connexion : 5 échecs par identifiant et 20 par adresse IP en 15 minutes, puis réponse 429
+  sans vérifier le mot de passe. Une connexion réussie remet le compteur du compte à zéro.
+- Inscription : 3 par adresse IP et par heure (chaque inscription envoie un email).
+- Un identifiant inconnu prend le même temps qu'un mot de passe faux (empreinte factice).
+
+**Session** (`app/Core/Session.php`)
+- Fermée après 30 minutes sans activité et au plus tard 8 heures après la connexion (`config.php`).
+- Rôle et état du compte relus en base à chaque requête : un compte archivé est déconnecté tout de suite.
+- Identifiant régénéré à la connexion, mode strict, cookie `HttpOnly`, `SameSite=Lax`, `Secure` en HTTPS.
+
+**En-têtes** (`index.php`)
+- `Content-Security-Policy` : seuls nos scripts s'exécutent (le script en ligne du gabarit porte un nonce).
+- `X-Frame-Options: DENY`, `X-Content-Type-Options: nosniff`, `Referrer-Policy`, `Permissions-Policy`,
+  `Cross-Origin-Opener-Policy` ; `X-Powered-By` retiré ; HSTS et redirection HTTPS avec `forcer_https`.
+
+**Fichiers et exports**
+- Dépôt : 10 Mo au plus, liste d'extensions, contenu vérifié (signature du fichier), nom aléatoire.
+- Téléchargement après contrôle d'accès ; seuls PDF et images s'ouvrent dans le navigateur, isolés (`sandbox`).
+- Export CSV : une cellule qui commence par `= + - @` est neutralisée (injection de formule dans Excel).
+
+**Divers**
+- Lien de confirmation construit depuis `url_site` (configuration) et non depuis l'en-tête Host.
+- En ligne : erreurs dans le journal du serveur, jamais à l'écran ; aucun détail de configuration affiché.
+- Un administrateur ne peut ni changer son propre rôle ni archiver son propre compte.
+- `app/`, `database/` et `stockage/` sont inaccessibles depuis le navigateur (Apache, `.htaccess`).
+
+**Mise à jour d'un site déjà en ligne** : importer `database/securite.sql` une fois (phpMyAdmin), puis
+ajouter `url_site` (et `forcer_https` si le site répond en HTTPS) dans `app/config.local.php`.
 
 Plan du projet : [docs/PLAN.md](docs/PLAN.md). Design system : [docs/design-system.md](docs/design-system.md).

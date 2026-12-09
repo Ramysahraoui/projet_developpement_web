@@ -14,9 +14,17 @@ final class AdminController extends Controller
         (new UtilisateursVue((new Utilisateur())->lister(), (new Referentiel())->etablissements()))->afficher();
     }
 
+    /** L'administrateur ne peut ni changer son propre rôle ni archiver son propre compte : il pourrait perdre l'accès à l'administration. */
+    private function pasSoiMeme(array $u, string $id): void
+    {
+        if ((int) $id !== $u['id']) return;
+        Session::flash('erreur', t('Vous ne pouvez pas modifier votre propre compte.'));
+        $this->rediriger('/admin/utilisateurs');
+    }
+
     public function role(string $id): void
     {
-        $this->exigerRole('admin');
+        $this->pasSoiMeme($this->exigerRole('admin'), $id);
         $role = (string) ($_POST['role'] ?? '');
         $etab = (int) ($_POST['etablissement_id'] ?? 0) ?: null;
         if (!in_array($role, ['porteur', 'gestionnaire', 'ministere', 'admin'], true) || (in_array($role, ['porteur', 'gestionnaire'], true) && !$etab)) {
@@ -30,7 +38,7 @@ final class AdminController extends Controller
 
     public function archiver(string $id): void
     {
-        $this->exigerRole('admin');
+        $this->pasSoiMeme($this->exigerRole('admin'), $id);
         (new Utilisateur())->basculerArchive((int) $id);
         Session::flash('succes', t('Compte mis à jour.'));
         $this->rediriger('/admin/utilisateurs');

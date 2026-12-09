@@ -466,6 +466,17 @@ INSERT INTO commentaire (projet_id, type, auteur, utilisateur_id, contenu, cree_
 (16, 'recommandation', 'Panel d''évaluation PRIMA', NULL, 'Consortium équilibré, mais le rôle du partenaire tunisien reste à préciser.', '2026-09-30 10:00:00'),
 (14, 'recommandation', 'Panel d''évaluation PRIMA', NULL, 'Prévoir un plan de diffusion des données hydrologiques vers les agences de bassin.', '2026-04-20 10:00:00');
 
+-- -----------------------------------------------------------------------------
+-- Limitation du débit (connexion, inscription)
+-- -----------------------------------------------------------------------------
+CREATE TABLE IF NOT EXISTS tentative (
+  id      INT UNSIGNED PRIMARY KEY AUTO_INCREMENT,
+  action  VARCHAR(20)  NOT NULL,                       -- 'connexion' ou 'inscription'
+  cle     VARCHAR(190) NOT NULL,                       -- identifiant saisi (en minuscules) ou adresse IP
+  moment  DATETIME     NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  INDEX idx_tentative (action, cle, moment)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin;
+
 INSERT INTO document (projet_id, nom, chemin, type_mime, taille, cree_le) VALUES
 (1,  'Note de cadrage.pdf',        'projets/1/note-de-cadrage.pdf',        'application/pdf', 845, '2026-11-20 11:10:00'),
 (1,  'Budget prévisionnel.csv',    'projets/1/budget-previsionnel.csv',    'text/csv', 151, '2026-12-03 17:40:00'),

@@ -49,7 +49,7 @@ final class Layout
   <title><?= e($titre ? $titre . ' · ' . t('app.nom') : t('app.nom')) ?></title>
   <?php foreach ($css as $f): ?><link rel="stylesheet" href="<?= asset($f) ?>"><?php endforeach; ?>
   <link rel="stylesheet" href="<?= asset('css/app.css') ?>">
-  <script>document.documentElement.classList.add('js')</script>
+  <script nonce="<?= nonce() ?>">document.documentElement.classList.add('js')</script>
 </head>
 <body class="gabarit-<?= $gabarit ?>">
   <!-- Verre liquide : légère réfraction des bords (Chromium), sans effet ailleurs -->

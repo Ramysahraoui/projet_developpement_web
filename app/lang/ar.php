@@ -493,4 +493,12 @@ return [
     'Déjà inscrit ?' => 'لديك حساب؟',
     'Se connecter' => 'تسجيل الدخول',
     'Bienvenue. Décrivez votre idée ou votre projet : votre établissement en sera informé.' => 'مرحبًا. صف فكرتك أو مشروعك: ستُبلَّغ مؤسستك بذلك.',
+    'erreur.500_titre' => 'خطأ داخلي',
+    'erreur.500' => 'حدث خطأ وتم تسجيله؛ أعد المحاولة بعد قليل.',
+    'Trop de tentatives. Réessayez dans :n minute(s).' => 'محاولات كثيرة. أعد المحاولة بعد :n دقيقة.',
+    'Trop d\'inscriptions depuis cette adresse. Réessayez dans :n minute(s).' => 'تسجيلات كثيرة من هذا العنوان. أعد المحاولة بعد :n دقيقة.',
+    '72 caractères au plus' => '72 حرفًا على الأكثر',
+    'Le contenu du fichier ne correspond pas à son extension.' => 'محتوى الملف لا يطابق امتداده.',
+    'Cette déclaration n\'est pas en attente de validation.' => 'هذا التصريح ليس في انتظار المصادقة.',
+    'Vous ne pouvez pas modifier votre propre compte.' => 'لا يمكنك تعديل حسابك الخاص.',
 ];
