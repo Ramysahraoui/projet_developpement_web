@@ -8,10 +8,68 @@ final class Session
 {
     public static function demarrer(): void
     {
-        $https = ($_SERVER['HTTPS'] ?? '') !== '' && $_SERVER['HTTPS'] !== 'off';
-        session_set_cookie_params(['httponly' => true, 'samesite' => 'Lax', 'secure' => $https]);
+        // Le serveur refuse un identifiant de session qu'il n'a pas créé lui-même (fixation de session)
+        ini_set('session.use_strict_mode', '1');
+        ini_set('session.use_only_cookies', '1');
+        // Le serveur garde la session au moins aussi longtemps que notre délai d'inactivité
+        ini_set('session.gc_maxlifetime', (string) config('session')['inactivite']);
+        session_set_cookie_params(['lifetime' => 0, 'path' => BASE_URL . '/', 'httponly' => true, 'samesite' => 'Lax', 'secure' => en_https()]);
         session_name('TDW');
         session_start();
+    }
+
+    /** Après le chargement de la langue : délais d'expiration, puis état du compte relu en base. */
+    public static function controler(): void
+    {
+        self::expirer();
+        self::rafraichir();
+    }
+
+    /**
+     * Durée de vie décidée par l'application, identique sous XAMPP et en ligne :
+     * 30 minutes sans activité, ou 8 heures depuis la connexion, et la session est fermée.
+     */
+    private static function expirer(): void
+    {
+        $u = $_SESSION['utilisateur'] ?? null;
+        if (!$u) return;
+        $maintenant = time();
+        $limites = in_array($u['role'], config('roles_privilegies'), true) ? config('session_privilegiee') : config('session');
+        $inactif = $maintenant - ($_SESSION['derniere_activite'] ?? $maintenant) > $limites['inactivite'];
+        $tropLongue = $maintenant - ($_SESSION['debut'] ?? $maintenant) > $limites['duree_max'];
+        if ($inactif || $tropLongue) {
+            (new \App\Models\JournalConnexion())->noter('expiration', $u['prenom'] . ' ' . $u['nom'], $u['id']);
+            self::deconnecter();
+            self::flash('info', t('erreur.401'));
+            return;
+        }
+        $_SESSION['derniere_activite'] = $maintenant;
+    }
+
+    /**
+     * Le rôle, l'établissement et l'état du compte sont relus en base à chaque requête : un compte archivé
+     * ou un rôle retiré par l'administrateur prend effet tout de suite, pas à la prochaine connexion.
+     */
+    private static function rafraichir(): void
+    {
+        $u = $_SESSION['utilisateur'] ?? null;
+        if (!$u) return;
+        $frais = (new \App\Models\Utilisateur())->parId($u['id']);
+        if (!$frais || $frais['archive']) {
+            self::deconnecter();
+            self::flash('erreur', t('auth.erreur_compte_archive'));
+            return;
+        }
+        $_SESSION['utilisateur'] = self::resume($frais);
+    }
+
+    private static function resume(array $u): array
+    {
+        return [
+            'id' => (int) $u['id'], 'nom' => $u['nom'], 'prenom' => $u['prenom'],
+            'role' => $u['role'], 'etablissement_id' => $u['etablissement_id'],
+            'etablissement' => $u['etablissement'] ?? null,
+        ];
     }
 
     public static function utilisateur(): ?array
@@ -22,11 +80,37 @@ final class Session
     public static function connecter(array $u): void
     {
         session_regenerate_id(true); // empêche la fixation de session
-        $_SESSION['utilisateur'] = [
-            'id' => (int) $u['id'], 'nom' => $u['nom'], 'prenom' => $u['prenom'],
-            'role' => $u['role'], 'etablissement_id' => $u['etablissement_id'],
-            'etablissement' => $u['etablissement'] ?? null,
-        ];
+        unset($_SESSION['2fa']);
+        $_SESSION['utilisateur'] = self::resume($u);
+        $_SESSION['debut'] = $_SESSION['derniere_activite'] = time();
+        unset($_SESSION['csrf']); // nouveau jeton CSRF à chaque connexion
+    }
+
+    // --- Double authentification : étape intermédiaire entre le mot de passe et la session ouverte ---------
+
+    /** Mot de passe correct, code attendu : la session n'est PAS encore ouverte. Valable 5 minutes. */
+    public static function attendreCode(int $id): void
+    {
+        session_regenerate_id(true);
+        $_SESSION['2fa'] = ['id' => $id, 'depuis' => time()];
+    }
+
+    /** Étape en cours (id du compte, et clé proposée pendant une première activation), ou null si absente ou expirée. */
+    public static function codeEnAttente(): ?array
+    {
+        $e = $_SESSION['2fa'] ?? null;
+        if ($e && time() - $e['depuis'] > 300) { unset($_SESSION['2fa']); return null; }
+        return $e;
+    }
+
+    public static function proposerCle(string $cle): void
+    {
+        $_SESSION['2fa']['cle'] = $cle;
+    }
+
+    public static function annulerCode(): void
+    {
+        unset($_SESSION['2fa']);
     }
 
     public static function deconnecter(): void

@@ -45,4 +45,10 @@ return [
     'erreur.403_titre' => 'Accès refusé', 'erreur.403' => "Cette page n'est pas accessible avec votre rôle.",
     'erreur.404_titre' => 'Page introuvable', 'erreur.404' => "Cette adresse ne correspond à aucune page.",
     'erreur.419_titre' => 'Formulaire expiré', 'erreur.419' => 'Le formulaire a expiré. Rechargez la page et recommencez.',
+    'erreur.500_titre' => 'Erreur interne',
+    'erreur.500' => 'Une erreur est survenue. Elle a été enregistrée ; réessayez dans un instant.',
+    'Trop de tentatives. Réessayez dans :n minute(s).' => 'Trop de tentatives. Réessayez dans :n minute(s).',
+    'Trop d\'inscriptions depuis cette adresse. Réessayez dans :n minute(s).' => 'Trop d\'inscriptions depuis cette adresse. Réessayez dans :n minute(s).',
+    '72 caractères au plus' => '72 caractères au plus',
+    'menu.connexions' => 'Journal des connexions',
 ];

@@ -14,6 +14,29 @@ final class Utilisateur extends Model
         return $this->ligne('SELECT ' . self::CHAMPS . ' ' . self::DEPUIS . ' WHERE u.login = ? OR u.email = ?', [$identifiant, strtolower($identifiant)]);
     }
 
+    public function parId(int $id): ?array
+    {
+        return $this->ligne('SELECT ' . self::CHAMPS . ' ' . self::DEPUIS . ' WHERE u.id = ?', [$id]);
+    }
+
+    /** Double authentification confirmée : la clé est enregistrée et devient obligatoire. */
+    public function activerDoubleFacteur(int $id, string $cle, int $pas): void
+    {
+        $this->executer('UPDATE utilisateur SET totp_secret = ?, totp_active = 1, totp_dernier_pas = ? WHERE id = ?', [$cle, $pas, $id]);
+    }
+
+    /** Dernière période de code acceptée : empêche de réutiliser un code intercepté. */
+    public function noterPasTotp(int $id, int $pas): void
+    {
+        $this->executer('UPDATE utilisateur SET totp_dernier_pas = ? WHERE id = ?', [$pas, $id]);
+    }
+
+    /** Téléphone perdu : l'administrateur efface la clé, une nouvelle sera associée à la prochaine connexion. */
+    public function reinitialiserDoubleFacteur(int $id): void
+    {
+        $this->executer('UPDATE utilisateur SET totp_secret = NULL, totp_active = 0, totp_dernier_pas = NULL WHERE id = ?', [$id]);
+    }
+
     public function parNin(string $nin): ?array
     {
         return $this->ligne('SELECT ' . self::CHAMPS . ' ' . self::DEPUIS . ' WHERE u.nin = ?', [$nin]);

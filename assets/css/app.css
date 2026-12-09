@@ -814,3 +814,15 @@ h1, h2, h3 { font-weight: 700; }
 .hero-connexion a { color: var(--accent-defaut); font-weight: 700; text-underline-offset: 3px; }
 .hero-texte > :nth-child(5) { animation-delay: 320ms; }
 @media (max-width: 760px) { .hero-connexion { text-align: center; } }
+
+/* Double authentification et journal des connexions */
+.etapes-2fa { margin: 0; padding-inline-start: var(--espace-20); display: grid; gap: var(--espace-12); }
+.etapes-2fa small { display: block; margin-block-start: var(--espace-4); }
+.cle-2fa { display: block; margin-block-start: var(--espace-8); padding: var(--espace-12) var(--espace-16); border-radius: var(--rayon-md);
+  background: var(--accent-subtil); color: #000; font: 600 17px/1.4 ui-monospace, 'SFMono-Regular', Menlo, Consolas, monospace; letter-spacing: .06em; word-break: break-all; user-select: all; }
+.champ-code { font: 700 24px/1 ui-monospace, 'SFMono-Regular', Menlo, Consolas, monospace; letter-spacing: .3em; text-align: center; }
+.evenement { display: inline-block; padding: 2px var(--espace-8); border-radius: var(--rayon-pilule); font-size: 13px; font-weight: 600; white-space: nowrap; }
+.evenement-succes, .evenement-2fa_activee { background: var(--accent-subtil); color: var(--accent-defaut); }
+.evenement-echec, .evenement-code_faux { background: var(--alerte-subtil); color: var(--alerte-texte); }
+.evenement-bloque, .evenement-code_bloque { background: var(--danger-subtil); color: var(--danger-defaut); }
+.evenement-deconnexion, .evenement-expiration, .evenement-2fa_reinitialisee { background: var(--fond-subtil); color: var(--texte-secondaire); }

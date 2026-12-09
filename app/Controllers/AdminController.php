@@ -2,8 +2,8 @@
 namespace App\Controllers;
 
 use App\Core\{Controller, Session};
-use App\Models\{Referentiel, Utilisateur};
-use App\Views\Pages\{ReferentielsVue, UtilisateursVue};
+use App\Models\{JournalConnexion, Referentiel, Utilisateur};
+use App\Views\Pages\{JournalConnexionsVue, ReferentielsVue, UtilisateursVue};
 
 /** Administration : comptes et référentiels (programmes, appels). */
 final class AdminController extends Controller
@@ -14,9 +14,17 @@ final class AdminController extends Controller
         (new UtilisateursVue((new Utilisateur())->lister(), (new Referentiel())->etablissements()))->afficher();
     }
 
+    /** L'administrateur ne peut ni changer son propre rôle ni archiver son propre compte : il pourrait perdre l'accès à l'administration. */
+    private function pasSoiMeme(array $u, string $id): void
+    {
+        if ((int) $id !== $u['id']) return;
+        Session::flash('erreur', t('Vous ne pouvez pas modifier votre propre compte.'));
+        $this->rediriger('/admin/utilisateurs');
+    }
+
     public function role(string $id): void
     {
-        $this->exigerRole('admin');
+        $this->pasSoiMeme($this->exigerRole('admin'), $id);
         $role = (string) ($_POST['role'] ?? '');
         $etab = (int) ($_POST['etablissement_id'] ?? 0) ?: null;
         if (!in_array($role, ['porteur', 'gestionnaire', 'ministere', 'admin'], true) || (in_array($role, ['porteur', 'gestionnaire'], true) && !$etab)) {
@@ -30,10 +38,33 @@ final class AdminController extends Controller
 
     public function archiver(string $id): void
     {
-        $this->exigerRole('admin');
+        $this->pasSoiMeme($this->exigerRole('admin'), $id);
         (new Utilisateur())->basculerArchive((int) $id);
         Session::flash('succes', t('Compte mis à jour.'));
         $this->rediriger('/admin/utilisateurs');
+    }
+
+    /** Téléphone perdu ou changé : la clé est effacée, une nouvelle sera associée à la prochaine connexion. */
+    public function reinitialiserDoubleFacteur(string $id): void
+    {
+        $this->pasSoiMeme($this->exigerRole('admin'), $id);
+        $utilisateurs = new Utilisateur();
+        $cible = $utilisateurs->parId((int) $id);
+        if ($cible) {
+            $utilisateurs->reinitialiserDoubleFacteur((int) $id);
+            (new JournalConnexion())->noter('2fa_reinitialisee', $cible['login'], (int) $id);
+            Session::flash('succes', t('Double authentification réinitialisée : une nouvelle clé sera associée à la prochaine connexion.'));
+        }
+        $this->rediriger('/admin/utilisateurs');
+    }
+
+    /** Journal des connexions : 200 derniers événements, filtrables, et résumé des 24 dernières heures. */
+    public function connexions(): void
+    {
+        $this->exigerRole('admin');
+        $journal = new JournalConnexion();
+        $f = ['evenement' => (string) ($_GET['evenement'] ?? ''), 'q' => trim((string) ($_GET['q'] ?? ''))];
+        (new JournalConnexionsVue($journal->lister($f), $journal->resume24h(), $f))->afficher();
     }
 
     public function referentiels(): void

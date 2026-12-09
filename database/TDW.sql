@@ -78,6 +78,9 @@ CREATE TABLE utilisateur (
   fournisseur_identite ENUM('local','dzds') NOT NULL DEFAULT 'local',
   nin                  CHAR(18) NULL UNIQUE,            -- lien avec DZDS (fictif)
   archive              TINYINT(1) NOT NULL DEFAULT 0,
+  totp_secret          VARCHAR(64) NULL,                -- double authentification (admin, ministère) : clé partagée en base32
+  totp_active          TINYINT(1) NOT NULL DEFAULT 0,
+  totp_dernier_pas     BIGINT NULL,                     -- dernier code accepté : un même code ne sert qu'une fois
   cree_le              DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
   FOREIGN KEY (etablissement_id) REFERENCES etablissement(id) ON DELETE RESTRICT ON UPDATE CASCADE,
   INDEX idx_utilisateur_role (role)
@@ -465,6 +468,30 @@ INSERT INTO commentaire (projet_id, type, auteur, utilisateur_id, contenu, cree_
 (17, 'evaluation', 'Comité sectoriel PNR', NULL, 'Les indicateurs d''impact sont trop généraux pour un projet de 24 mois.', '2026-10-28 10:00:00'),
 (16, 'recommandation', 'Panel d''évaluation PRIMA', NULL, 'Consortium équilibré, mais le rôle du partenaire tunisien reste à préciser.', '2026-09-30 10:00:00'),
 (14, 'recommandation', 'Panel d''évaluation PRIMA', NULL, 'Prévoir un plan de diffusion des données hydrologiques vers les agences de bassin.', '2026-04-20 10:00:00');
+
+-- -----------------------------------------------------------------------------
+-- Limitation du débit (connexion, inscription)
+-- -----------------------------------------------------------------------------
+CREATE TABLE IF NOT EXISTS tentative (
+  id      INT UNSIGNED PRIMARY KEY AUTO_INCREMENT,
+  action  VARCHAR(20)  NOT NULL,                       -- 'connexion' ou 'inscription'
+  cle     VARCHAR(190) NOT NULL,                       -- identifiant saisi (en minuscules) ou adresse IP
+  moment  DATETIME     NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  INDEX idx_tentative (action, cle, moment)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin;
+
+-- Journal des connexions (consulté par l'administrateur)
+CREATE TABLE IF NOT EXISTS journal_connexion (
+  id              INT UNSIGNED PRIMARY KEY AUTO_INCREMENT,
+  utilisateur_id  INT UNSIGNED NULL,                    -- NULL si l'identifiant saisi n'existe pas
+  identifiant     VARCHAR(150) NOT NULL,                -- tel que saisi
+  evenement       ENUM('succes','echec','bloque','code_faux','code_bloque','2fa_activee','2fa_reinitialisee','deconnexion','expiration') NOT NULL,
+  ip              VARCHAR(45)  NOT NULL,
+  navigateur      VARCHAR(255) NOT NULL DEFAULT '',
+  moment          DATETIME     NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  INDEX idx_journal_moment (moment),
+  INDEX idx_journal_utilisateur (utilisateur_id, moment)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin;
 
 INSERT INTO document (projet_id, nom, chemin, type_mime, taille, cree_le) VALUES
 (1,  'Note de cadrage.pdf',        'projets/1/note-de-cadrage.pdf',        'application/pdf', 845, '2026-11-20 11:10:00'),

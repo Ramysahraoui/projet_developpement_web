@@ -23,6 +23,18 @@ return [
     // Démo sur un hébergement public : bandeau « projet universitaire », pas d'indexation,
     // portail DZDS simulé coupé. Activé dans app/config.local.php (voir config.local.exemple.php).
     'en_ligne'      => false,
+    // Adresse publique du site (ex. 'https://mon-domaine.dz'), pour les liens envoyés par email. Vide : déduite de la requête.
+    'url_site'      => '',
+    // En ligne avec un certificat : redirige tout le site vers HTTPS et l'impose au navigateur (HSTS)
+    'forcer_https'  => false,
+    // Session : déconnexion après 30 minutes sans activité, et au plus tard 8 heures après la connexion
+    'session'       => ['inactivite' => 30 * 60, 'duree_max' => 8 * 3600],
+    // Comptes à hauts droits : session plus courte (15 minutes sans activité, 4 heures au plus)
+    // et 3 échecs de connexion en 30 minutes au lieu de 5 en 15
+    'roles_privilegies' => ['admin', 'ministere', 'gestionnaire'],
+    'session_privilegiee' => ['inactivite' => 15 * 60, 'duree_max' => 4 * 3600],
+    // Double authentification (code à 6 chiffres d'une application comme Google Authenticator) obligatoire pour ces rôles
+    'double_authentification' => ['admin', 'ministere'],
 
     // Pièces jointes : stockage/ (inaccessible depuis le navigateur)
     'documents'     => [

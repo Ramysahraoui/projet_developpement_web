@@ -9,6 +9,8 @@ $routeur->get('/langue/{code}', 'AccueilController@langue');
 $routeur->get('/connexion', 'AuthController@formulaire');
 $routeur->post('/connexion', 'AuthController@connexion');
 $routeur->post('/deconnexion', 'AuthController@deconnexion');
+$routeur->get('/connexion/code', 'AuthController@code');           // double authentification (admin, ministère)
+$routeur->post('/connexion/code', 'AuthController@verifierCode');
 $routeur->get('/inscription', 'AuthController@inscription');
 $routeur->post('/inscription', 'AuthController@inscrire');
 $routeur->get('/inscription/confirmer/{jeton}', 'AuthController@confirmer');
@@ -66,6 +68,8 @@ $routeur->get('/carte/donnees', 'PartenaireController@donneesCarte');
 $routeur->get('/admin/utilisateurs', 'AdminController@utilisateurs');
 $routeur->post('/admin/utilisateurs/{id}/role', 'AdminController@role');
 $routeur->post('/admin/utilisateurs/{id}/archiver', 'AdminController@archiver');
+$routeur->post('/admin/utilisateurs/{id}/2fa', 'AdminController@reinitialiserDoubleFacteur');
+$routeur->get('/admin/connexions', 'AdminController@connexions');
 $routeur->get('/admin/referentiels', 'AdminController@referentiels');
 $routeur->post('/admin/programmes', 'AdminController@programme');
 $routeur->post('/admin/appels', 'AdminController@appel');

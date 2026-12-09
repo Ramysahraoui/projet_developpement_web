@@ -10,6 +10,11 @@ Durée visée : 15 minutes. Les données de démonstration sont datées au 06/12
 - [ ] Connexion internet active : les tuiles de la carte viennent d'OpenStreetMap
 - [ ] Deux onglets : un pour le porteur, un pour le ministère (navigation privée pour le second)
 
+> **Double authentification** : `admin` et `ministere` demandent un code à 6 chiffres après le mot de
+> passe. Avant la démonstration, connectez-vous une fois avec chacun et associez le compte à
+> Google Authenticator sur votre téléphone (clé affichée à la première connexion). Sans téléphone,
+> mettez `'double_authentification' => []` dans `app/config.local.php` pour la séance.
+
 ## 1. Accueil public et comptes (2 min)
 
 1. Page d'accueil : l'entonnoir national (de l'intention à la décision) et les appels en cours.

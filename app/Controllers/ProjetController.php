@@ -50,11 +50,14 @@ final class ProjetController extends Controller
         header('Content-Disposition: attachment; filename="projets-' . date('Y-m-d') . '.csv"');
         $sortie = fopen('php://output', 'w');
         fwrite($sortie, "\u{FEFF}");
+        // Une cellule qui commence par = + - @ (ou tabulation, retour) serait lue comme une formule par Excel :
+        // un titre de projet piégé pourrait alors s'exécuter chez le ministère. On la préfixe d'une apostrophe.
+        $cellule = fn($v) => is_string($v) && $v !== '' && str_contains("=+-@\t\r", $v[0]) ? "'" . $v : $v;
         fputcsv($sortie, [t('Titre'), t('Statut'), t('Nature'), t('Portée'), t('Établissement'), t('Région'), t('Porteur'), t('Programme'), t('Appel'),
             t('Clôture'), t('Budget estimé (DA)'), t('Soumis le'), t('Décision le')], ';');
         foreach ($lignes as $p) {
-            fputcsv($sortie, [$p['titre'], t('statut.' . $p['statut']), t('nature.' . $p['nature']), t('portee.' . $p['portee']), $p['etablissement'], $p['region'],
-                $p['porteur'], $p['programme'], $p['appel'], $p['date_cloture'], $p['budget_estime'], $p['date_soumission'], $p['date_decision']], ';');
+            fputcsv($sortie, array_map($cellule, [$p['titre'], t('statut.' . $p['statut']), t('nature.' . $p['nature']), t('portee.' . $p['portee']), $p['etablissement'], $p['region'],
+                $p['porteur'], $p['programme'], $p['appel'], $p['date_cloture'], $p['budget_estime'], $p['date_soumission'], $p['date_decision']]), ';');
         }
         fclose($sortie);
     }
@@ -254,8 +257,12 @@ final class ProjetController extends Controller
     {
         $u = $this->exigerRole('gestionnaire');
         $p = $this->projet((int) $id, $u);
-        $this->projets->valider($p, $u, ($_POST['decision'] ?? '') === 'valider');
-        Session::flash('succes', t('Déclaration traitée.'));
+        if ($p['validation'] !== 'en_attente') {
+            Session::flash('erreur', t('Cette déclaration n\'est pas en attente de validation.'));
+        } else {
+            $this->projets->valider($p, $u, ($_POST['decision'] ?? '') === 'valider');
+            Session::flash('succes', t('Déclaration traitée.'));
+        }
         $this->rediriger(($_POST['retour'] ?? '') === 'validations' ? '/validations' : '/projets/' . $p['id']);
     }
 
@@ -308,6 +315,7 @@ final class ProjetController extends Controller
             !$f || $f['error'] !== UPLOAD_ERR_OK || !is_uploaded_file($f['tmp_name']) => t('Fichier non reçu.'),
             $f['size'] > config('documents')['taille_max'] => t('Fichier trop lourd (10 Mo au plus).'),
             !isset($types[$ext]) => t('Format accepté : :liste.', ['liste' => implode(', ', array_keys($types))]),
+            !$this->contenuConforme($f['tmp_name'], $ext) => t('Le contenu du fichier ne correspond pas à son extension.'),
             default => null,
         };
         if ($erreur) {
@@ -328,6 +336,20 @@ final class ProjetController extends Controller
         $this->rediriger('/projets/' . $p['id'] . '#documents');
     }
 
+    /** Vérifie les premiers octets du fichier (signature) : un .png doit être une image PNG, pas une page HTML renommée. */
+    private function contenuConforme(string $fichier, string $ext): bool
+    {
+        if (!function_exists('finfo_open')) return true; // extension fileinfo absente : on garde le contrôle par extension
+        $mime = (string) finfo_file(finfo_open(FILEINFO_MIME_TYPE), $fichier);
+        $attendus = [
+            'pdf' => ['application/pdf'], 'png' => ['image/png'], 'jpg' => ['image/jpeg'], 'jpeg' => ['image/jpeg'],
+            'csv' => ['text/plain', 'text/csv', 'application/csv'],
+            'docx' => ['application/vnd.openxmlformats-officedocument.wordprocessingml.document', 'application/zip', 'application/octet-stream'],
+            'xlsx' => ['application/vnd.openxmlformats-officedocument.spreadsheetml.sheet', 'application/zip', 'application/octet-stream'],
+        ];
+        return in_array($mime, $attendus[$ext] ?? [], true);
+    }
+
     public function telecharger(string $id): void
     {
         $u = $this->exigerRole();
@@ -339,10 +361,17 @@ final class ProjetController extends Controller
             return;
         }
         $this->projet((int) $doc['projet_id'], $u); // droits sur le projet
+        // Seuls PDF et images s'ouvrent dans le navigateur ; le reste est téléchargé. Le document est isolé (sandbox) :
+        // même piégé, il ne peut ni exécuter de script ni lire la session de la plateforme.
+        $affichable = in_array($doc['type_mime'], ['application/pdf', 'image/png', 'image/jpeg'], true);
         header('Content-Type: ' . $doc['type_mime']);
         header('Content-Length: ' . filesize($fichier));
-        header("Content-Disposition: inline; filename*=UTF-8''" . rawurlencode($doc['nom']));
+        header('Content-Disposition: ' . ($affichable ? 'inline' : 'attachment') . "; filename*=UTF-8''" . rawurlencode($doc['nom']));
         header('X-Content-Type-Options: nosniff');
+        // (le lecteur PDF de Chrome refuse de s'ouvrir sous « sandbox » : pour un PDF, pas de politique sur la réponse)
+        if ($doc['type_mime'] === 'application/pdf') header_remove('Content-Security-Policy');
+        else header("Content-Security-Policy: sandbox; default-src 'none'; img-src 'self'; style-src 'unsafe-inline'");
+        header('Cache-Control: private, no-store');
         readfile($fichier);
     }
 

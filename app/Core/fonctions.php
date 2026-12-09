@@ -10,15 +10,51 @@ function config(string $cle): mixed
         $config = require __DIR__ . '/../config.php';
         // Réglages propres à un serveur (hébergement en ligne), hors dépôt
         $local = __DIR__ . '/../config.local.php';
-        if (is_file($local)) $config = array_replace_recursive($config, require $local);
+        if (is_file($local)) $config = fusionner_config($config, require $local);
     }
     return $config[$cle];
+}
+
+/**
+ * Fusionne les réglages locaux : un tableau associatif (ex. 'db') est complété clé par clé, une liste
+ * (ex. 'double_authentification' => []) remplace entièrement la liste par défaut, y compris par une liste vide.
+ */
+function fusionner_config(array $base, array $local): array
+{
+    foreach ($local as $cle => $valeur) {
+        $base[$cle] = is_array($valeur) && !array_is_list($valeur) && is_array($base[$cle] ?? null)
+            ? fusionner_config($base[$cle], $valeur) : $valeur;
+    }
+    return $base;
 }
 
 /** Le portail DZDS simulé laisse se connecter à n'importe quel compte de test : jamais en ligne. */
 function dzds_disponible(): bool
 {
     return !(config('en_ligne') && config('identite') === 'simule');
+}
+
+/** Vrai si la requête est arrivée en HTTPS (Apache, ou proxy de l'hébergeur qui le signale). */
+function en_https(): bool
+{
+    return (($_SERVER['HTTPS'] ?? '') !== '' && $_SERVER['HTTPS'] !== 'off') || ($_SERVER['SERVER_PORT'] ?? '') === '443';
+}
+
+/**
+ * Adresse du site, pour les liens envoyés par email. En ligne, elle vient de la configuration (url_site) :
+ * l'en-tête Host est choisi par le client et ne doit pas décider où pointe un lien de confirmation.
+ */
+function adresse_site(): string
+{
+    if (config('url_site')) return rtrim(config('url_site'), '/');
+    return (en_https() ? 'https' : 'http') . '://' . ($_SERVER['HTTP_HOST'] ?? 'localhost');
+}
+
+/** Jeton aléatoire de la requête, pour autoriser le seul script en ligne du gabarit (Content-Security-Policy). */
+function nonce(): string
+{
+    static $n = null;
+    return $n ??= base64_encode(random_bytes(16));
 }
 
 /** Échappement HTML : toute donnée affichée passe par e(). */
