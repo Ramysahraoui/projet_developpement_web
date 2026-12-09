@@ -28,34 +28,52 @@
     var b = chiffres.querySelector('.barres'); if (b) b.classList.add('en-vue');
   }
 
-  function maj() {
+  /* Courbe en S : démarre doucement, accélère, ralentit à l'arrivée (ease-in-out). */
+  var lisse = function (t) { t = borne(t); return t * t * (3 - 2 * t); };
+  /* Valeurs affichées : elles rejoignent la cible du défilement avec inertie, si bien qu'un coup de molette
+     ne fait jamais « sauter » l'entonnoir : il glisse. */
+  var cible = { entree: 0, sortie: 0 }, actuel = { entree: 0, sortie: 0 }, dernier = 0, enCours = false;
+
+  function cibles() {
     var vh = window.innerHeight;
     if (hero) {
       var s = borne(window.scrollY / (vh * 0.55)).toFixed(3);
       hero.style.setProperty('--sortie', s); if (defiler) defiler.style.setProperty('--sortie', s);
     }
     if (chiffres) {
+      // t : 0 quand la scène apparaît en bas de l'écran, 1 à la fin de la partie fixe.
+      // Entrée sur 35 % du parcours (plus d'un écran de défilement), pause, puis sortie lente sur 40 %.
       var r = chiffres.getBoundingClientRect();
-      var entree = adoucir(borne((vh - r.top) / (vh * 0.85)));
-      var fixe = borne(-r.top / Math.max(1, r.height - vh));
-      var sortie = adoucir(borne((fixe - 0.32) / 0.6));
-      chiffres.style.setProperty('--entree', entree.toFixed(3));
-      chiffres.style.setProperty('--sortie', sortie.toFixed(3));
-      if (entree > 0.7) lancerChiffres();
+      var t = borne((vh - r.top) / r.height);
+      cible.entree = lisse((t - 0.05) / 0.35);
+      cible.sortie = lisse((t - 0.55) / 0.4);
     }
     if (parcours) {
       var rp = parcours.getBoundingClientRect();
       parcours.style.setProperty('--p', borne((vh * 0.85 - rp.top) / (vh * 0.6)).toFixed(3));
     }
+    if (!enCours) { enCours = true; dernier = performance.now(); requestAnimationFrame(suivre); }
+  }
+
+  function suivre(maintenant) {
+    var k = 1 - Math.exp(-(maintenant - dernier) / 140); // ~140 ms pour rattraper l'essentiel de l'écart
+    dernier = maintenant;
+    actuel.entree += (cible.entree - actuel.entree) * k;
+    actuel.sortie += (cible.sortie - actuel.sortie) * k;
+    if (chiffres) {
+      chiffres.style.setProperty('--entree', actuel.entree.toFixed(4));
+      chiffres.style.setProperty('--sortie', actuel.sortie.toFixed(4));
+      if (actuel.entree > 0.6) lancerChiffres();
+    }
+    if (Math.abs(cible.entree - actuel.entree) + Math.abs(cible.sortie - actuel.sortie) > 0.0005) requestAnimationFrame(suivre);
+    else enCours = false;
   }
 
   if (reduit) { lancerChiffres(); }
   else {
-    var demande = false;
-    var planifier = function () { if (!demande) { demande = true; requestAnimationFrame(function () { demande = false; maj(); }); } };
-    window.addEventListener('scroll', planifier, { passive: true });
-    window.addEventListener('resize', planifier);
-    maj();
+    window.addEventListener('scroll', cibles, { passive: true });
+    window.addEventListener('resize', cibles);
+    cibles();
   }
 
   /* Carte des coopérations : pays en points, l'Algérie reliée à ses pays partenaires */
