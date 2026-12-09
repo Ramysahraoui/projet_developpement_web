@@ -75,9 +75,14 @@ function url(string $chemin = '/', array $params = []): string
     return URL_FRONTALE . $chemin . ($params ? '?' . http_build_query($params) : '');
 }
 
+/**
+ * Adresse d'un fichier de assets/, suivie de sa date de modification (?v=…) : après une mise à jour,
+ * l'adresse change et le navigateur recharge le fichier au lieu de garder l'ancienne version en cache.
+ */
 function asset(string $fichier): string
 {
-    return BASE_URL . '/assets/' . $fichier;
+    $chemin = RACINE . '/assets/' . $fichier;
+    return BASE_URL . '/assets/' . $fichier . (is_file($chemin) ? '?v=' . filemtime($chemin) : '');
 }
 
 /** 2026-12-11 → 11/12/2026 */
