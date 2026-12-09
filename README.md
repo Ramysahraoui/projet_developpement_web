@@ -105,14 +105,24 @@ et les tuiles OpenStreetMap, ce qui demande une connexion internet pendant la d�
 - Mots de passe hachés avec `password_hash()` (8 à 72 caractères : bcrypt ignore la suite).
 - Contrôle d'accès par rôle (`exigerRole()`) et par projet (`peutVoir()`, `peutGerer()`).
 
+**Double authentification** (`app/Core/Totp.php`, RFC 6238, sans bibliothèque) — administrateur et ministère
+- Après le mot de passe, un code à 6 chiffres de Google Authenticator, Microsoft Authenticator ou FreeOTP.
+- Première connexion : la clé est affichée (et un lien `otpauth://`) ; elle n'est enregistrée qu'après un code juste.
+- Un code ne sert qu'une fois (pas de rejeu) ; 5 codes faux en 15 minutes renvoient au mot de passe.
+- Téléphone perdu : l'administrateur réinitialise la double authentification du compte (pas la sienne).
+- Rôles concernés : `double_authentification` dans `config.php`. Pour une démonstration sans téléphone,
+  `app/config.local.php` peut contenir `'double_authentification' => []`.
+
 **Limitation du débit** (`app/Models/Tentative.php`, table `tentative`)
 - Connexion : 5 échecs par identifiant et 20 par adresse IP en 15 minutes, puis réponse 429
   sans vérifier le mot de passe. Une connexion réussie remet le compteur du compte à zéro.
+- Comptes à hauts droits (admin, ministère, gestionnaire) : 3 échecs en 30 minutes.
 - Inscription : 3 par adresse IP et par heure (chaque inscription envoie un email).
 - Un identifiant inconnu prend le même temps qu'un mot de passe faux (empreinte factice).
 
 **Session** (`app/Core/Session.php`)
-- Fermée après 30 minutes sans activité et au plus tard 8 heures après la connexion (`config.php`).
+- Fermée après 30 minutes sans activité et au plus tard 8 heures après la connexion (`config.php`) ;
+  15 minutes et 4 heures pour l'administrateur, le ministère et le gestionnaire.
 - Rôle et état du compte relus en base à chaque requête : un compte archivé est déconnecté tout de suite.
 - Identifiant régénéré à la connexion, mode strict, cookie `HttpOnly`, `SameSite=Lax`, `Secure` en HTTPS.
 
@@ -126,13 +136,18 @@ et les tuiles OpenStreetMap, ce qui demande une connexion internet pendant la d�
 - Téléchargement après contrôle d'accès ; seuls PDF et images s'ouvrent dans le navigateur, isolés (`sandbox`).
 - Export CSV : une cellule qui commence par `= + - @` est neutralisée (injection de formule dans Excel).
 
+**Journal des connexions** (`/admin/connexions`, table `journal_connexion`, 90 jours)
+- Réussites, échecs, blocages, codes faux, activations et réinitialisations de la double
+  authentification, déconnexions et sessions expirées, avec l'adresse IP et le navigateur.
+
 **Divers**
 - Lien de confirmation construit depuis `url_site` (configuration) et non depuis l'en-tête Host.
 - En ligne : erreurs dans le journal du serveur, jamais à l'écran ; aucun détail de configuration affiché.
 - Un administrateur ne peut ni changer son propre rôle ni archiver son propre compte.
 - `app/`, `database/` et `stockage/` sont inaccessibles depuis le navigateur (Apache, `.htaccess`).
 
-**Mise à jour d'un site déjà en ligne** : importer `database/securite.sql` une fois (phpMyAdmin), puis
+**Mise à jour d'un site déjà en ligne** : importer `database/securite.sql` une fois (phpMyAdmin :
+table `tentative`, colonnes de double authentification, table `journal_connexion`), puis
 ajouter `url_site` (et `forcer_https` si le site répond en HTTPS) dans `app/config.local.php`.
 
 Plan du projet : [docs/PLAN.md](docs/PLAN.md). Design system : [docs/design-system.md](docs/design-system.md).

@@ -34,10 +34,11 @@ final class Session
         $u = $_SESSION['utilisateur'] ?? null;
         if (!$u) return;
         $maintenant = time();
-        $limites = config('session');
+        $limites = in_array($u['role'], config('roles_privilegies'), true) ? config('session_privilegiee') : config('session');
         $inactif = $maintenant - ($_SESSION['derniere_activite'] ?? $maintenant) > $limites['inactivite'];
         $tropLongue = $maintenant - ($_SESSION['debut'] ?? $maintenant) > $limites['duree_max'];
         if ($inactif || $tropLongue) {
+            (new \App\Models\JournalConnexion())->noter('expiration', $u['prenom'] . ' ' . $u['nom'], $u['id']);
             self::deconnecter();
             self::flash('info', t('erreur.401'));
             return;
@@ -79,9 +80,37 @@ final class Session
     public static function connecter(array $u): void
     {
         session_regenerate_id(true); // empêche la fixation de session
+        unset($_SESSION['2fa']);
         $_SESSION['utilisateur'] = self::resume($u);
         $_SESSION['debut'] = $_SESSION['derniere_activite'] = time();
         unset($_SESSION['csrf']); // nouveau jeton CSRF à chaque connexion
+    }
+
+    // --- Double authentification : étape intermédiaire entre le mot de passe et la session ouverte ---------
+
+    /** Mot de passe correct, code attendu : la session n'est PAS encore ouverte. Valable 5 minutes. */
+    public static function attendreCode(int $id): void
+    {
+        session_regenerate_id(true);
+        $_SESSION['2fa'] = ['id' => $id, 'depuis' => time()];
+    }
+
+    /** Étape en cours (id du compte, et clé proposée pendant une première activation), ou null si absente ou expirée. */
+    public static function codeEnAttente(): ?array
+    {
+        $e = $_SESSION['2fa'] ?? null;
+        if ($e && time() - $e['depuis'] > 300) { unset($_SESSION['2fa']); return null; }
+        return $e;
+    }
+
+    public static function proposerCle(string $cle): void
+    {
+        $_SESSION['2fa']['cle'] = $cle;
+    }
+
+    public static function annulerCode(): void
+    {
+        unset($_SESSION['2fa']);
     }
 
     public static function deconnecter(): void

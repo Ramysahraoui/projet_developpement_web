@@ -10,9 +10,22 @@ function config(string $cle): mixed
         $config = require __DIR__ . '/../config.php';
         // Réglages propres à un serveur (hébergement en ligne), hors dépôt
         $local = __DIR__ . '/../config.local.php';
-        if (is_file($local)) $config = array_replace_recursive($config, require $local);
+        if (is_file($local)) $config = fusionner_config($config, require $local);
     }
     return $config[$cle];
+}
+
+/**
+ * Fusionne les réglages locaux : un tableau associatif (ex. 'db') est complété clé par clé, une liste
+ * (ex. 'double_authentification' => []) remplace entièrement la liste par défaut, y compris par une liste vide.
+ */
+function fusionner_config(array $base, array $local): array
+{
+    foreach ($local as $cle => $valeur) {
+        $base[$cle] = is_array($valeur) && !array_is_list($valeur) && is_array($base[$cle] ?? null)
+            ? fusionner_config($base[$cle], $valeur) : $valeur;
+    }
+    return $base;
 }
 
 /** Le portail DZDS simulé laisse se connecter à n'importe quel compte de test : jamais en ligne. */

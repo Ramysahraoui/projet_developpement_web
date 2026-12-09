@@ -50,4 +50,5 @@ return [
     'Trop de tentatives. Réessayez dans :n minute(s).' => 'Trop de tentatives. Réessayez dans :n minute(s).',
     'Trop d\'inscriptions depuis cette adresse. Réessayez dans :n minute(s).' => 'Trop d\'inscriptions depuis cette adresse. Réessayez dans :n minute(s).',
     '72 caractères au plus' => '72 caractères au plus',
+    'menu.connexions' => 'Journal des connexions',
 ];

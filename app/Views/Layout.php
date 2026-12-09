@@ -22,7 +22,7 @@ final class Layout
             ['/carte', 'menu.carte'], ['/questions', 'menu.questions'],
         ],
         'admin' => [
-            ['/espace', 'menu.accueil'], ['/admin/utilisateurs', 'menu.utilisateurs'], ['/admin/referentiels', 'menu.referentiels'],
+            ['/espace', 'menu.accueil'], ['/admin/utilisateurs', 'menu.utilisateurs'], ['/admin/connexions', 'menu.connexions'], ['/admin/referentiels', 'menu.referentiels'],
             ['/national', 'menu.tableau_national'], ['/tableau-de-bord', 'menu.tableau_de_bord'], ['/echecs', 'menu.echecs'],
             ['/partenaires', 'menu.partenaires'], ['/carte', 'menu.carte'], ['/questions', 'menu.questions'],
         ],

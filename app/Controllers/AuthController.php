@@ -1,10 +1,10 @@
 <?php
 namespace App\Controllers;
 
-use App\Core\{Controller, Session};
+use App\Core\{Controller, Session, Totp};
 use App\Identite\{Dzds, DzdsSimule, IdentityProvider};
-use App\Models\{Projet, Referentiel, Tentative, Utilisateur};
-use App\Views\Pages\{ConnexionVue, InscriptionVue, MessageVue};
+use App\Models\{JournalConnexion, Projet, Referentiel, Tentative, Utilisateur};
+use App\Views\Pages\{CodeVue, ConnexionVue, InscriptionVue, MessageVue};
 
 final class AuthController extends Controller
 {
@@ -16,7 +16,11 @@ final class AuthController extends Controller
 
     /** Limites de la connexion : par identifiant (deviner un mot de passe) et par adresse IP (essayer beaucoup de comptes). */
     private const ESSAIS_PAR_COMPTE = 5, ESSAIS_PAR_IP = 20, FENETRE_CONNEXION = 15; // minutes
+    /** Comptes à hauts droits (admin, ministère, gestionnaire) : moins d'essais, sur une fenêtre plus longue. */
+    private const ESSAIS_PAR_COMPTE_PRIVILEGIE = 3, FENETRE_PRIVILEGIEE = 30;        // minutes
     private const INSCRIPTIONS_PAR_IP = 3, FENETRE_INSCRIPTION = 60;                  // minutes
+    /** Codes de double authentification : 5 essais en 15 minutes, puis retour au mot de passe. */
+    private const ESSAIS_CODE = 5, FENETRE_CODE = 15;                                 // minutes
 
     /** Empreinte factice : un identifiant inconnu coûte le même temps qu'un mot de passe faux (pas d'énumération par la durée). */
     private const EMPREINTE_FACTICE = '$2y$10$Rozvp3iXEad2xDdpe0S5Ru2.IcXRrNa.hdFNp7kZ4zGutOF4gGpI6';
@@ -27,21 +31,30 @@ final class AuthController extends Controller
         $utilisateurs->purgerNonConfirmes();
         $tentatives = new Tentative();
         $tentatives->purger();
+        $journal = new JournalConnexion();
+        $journal->purger();
         $identifiant = trim((string) ($_POST['identifiant'] ?? ''));
         $cleCompte = 'id:' . mb_substr(mb_strtolower($identifiant), 0, 150);
         $cleIp = 'ip:' . ($_SERVER['REMOTE_ADDR'] ?? '');
+        $u = $identifiant !== '' ? $utilisateurs->parIdentifiant($identifiant) : null;
 
+        // Un compte à hauts droits a droit à moins d'erreurs : c'est la cible qui rapporte le plus à un attaquant
+        $privilegie = $u && in_array($u['role'], config('roles_privilegies'), true);
+        $limites = [
+            [$cleCompte, $privilegie ? self::ESSAIS_PAR_COMPTE_PRIVILEGIE : self::ESSAIS_PAR_COMPTE, $privilegie ? self::FENETRE_PRIVILEGIEE : self::FENETRE_CONNEXION],
+            [$cleIp, self::ESSAIS_PAR_IP, self::FENETRE_CONNEXION],
+        ];
         // Au-delà de la limite, on ne vérifie même pas le mot de passe : l'attaquant n'apprend rien
-        foreach ([[$cleCompte, self::ESSAIS_PAR_COMPTE], [$cleIp, self::ESSAIS_PAR_IP]] as [$cle, $max]) {
-            if ($tentatives->trop('connexion', $cle, $max, self::FENETRE_CONNEXION)) {
+        foreach ($limites as [$cle, $max, $fenetre]) {
+            if ($tentatives->trop('connexion', $cle, $max, $fenetre)) {
+                $journal->noter('bloque', $identifiant, $u['id'] ?? null);
                 http_response_code(429);
-                $n = $tentatives->attente('connexion', $cle, self::FENETRE_CONNEXION);
+                $n = $tentatives->attente('connexion', $cle, $fenetre);
                 (new ConnexionVue(t('Trop de tentatives. Réessayez dans :n minute(s).', ['n' => $n]), $identifiant))->afficher();
                 return;
             }
         }
 
-        $u = $identifiant !== '' ? $utilisateurs->parIdentifiant($identifiant) : null;
         $motDePasse = (string) ($_POST['mot_de_passe'] ?? '');
         $valide = password_verify($motDePasse, $u['mot_de_passe'] ?? self::EMPREINTE_FACTICE) && $u !== null;
 
@@ -55,13 +68,84 @@ final class AuthController extends Controller
         if (!$valide) {
             $tentatives->noter('connexion', $cleCompte);
             $tentatives->noter('connexion', $cleIp);
+            $journal->noter('echec', $identifiant, $u['id'] ?? null);
         }
         if ($erreur) {
             (new ConnexionVue($erreur, $identifiant))->afficher();
             return;
         }
         $tentatives->effacer('connexion', $cleCompte);
+        $this->ouvrirSession($u, $identifiant);
+    }
+
+    /** Mot de passe (ou DZDS) vérifié : session ouverte, ou étape du code pour l'administrateur et le ministère. */
+    private function ouvrirSession(array $u, string $identifiant): never
+    {
+        if (in_array($u['role'], config('double_authentification'), true)) {
+            Session::attendreCode((int) $u['id']);
+            $this->rediriger('/connexion/code');
+        }
         Session::connecter($u);
+        (new JournalConnexion())->noter('succes', $identifiant, (int) $u['id']);
+        $this->rediriger($this->apresConnexion());
+    }
+
+    // --- Double authentification -------------------------------------------------------------------
+
+    /** Compte en attente du code, ou retour à la connexion si l'étape a expiré (5 minutes). */
+    private function compteEnAttente(): array
+    {
+        $attente = Session::codeEnAttente();
+        $u = $attente ? (new Utilisateur())->parId($attente['id']) : null;
+        if (!$u || $u['archive']) {
+            Session::annulerCode();
+            Session::flash('erreur', t('Étape expirée. Reconnectez-vous.'));
+            $this->rediriger('/connexion');
+        }
+        // Première connexion depuis l'activation de la double authentification : une clé est proposée
+        if (!$u['totp_active'] && empty($attente['cle'])) Session::proposerCle(Totp::nouvelleCle());
+        return [$u, Session::codeEnAttente()['cle'] ?? null];
+    }
+
+    public function code(): void
+    {
+        [$u, $cle] = $this->compteEnAttente();
+        (new CodeVue($u, $u['totp_active'] ? null : $cle))->afficher();
+    }
+
+    public function verifierCode(): void
+    {
+        [$u, $cleProposee] = $this->compteEnAttente();
+        $tentatives = new Tentative();
+        $journal = new JournalConnexion();
+        $cleCompte = 'compte:' . $u['id'];
+        if ($tentatives->trop('code', $cleCompte, self::ESSAIS_CODE, self::FENETRE_CODE)) {
+            // Trop de codes faux : on repart du mot de passe (qui a lui aussi sa limite)
+            $journal->noter('code_bloque', $u['login'], (int) $u['id']);
+            Session::annulerCode();
+            Session::flash('erreur', t('Trop de codes erronés. Réessayez dans :n minute(s).', ['n' => $tentatives->attente('code', $cleCompte, self::FENETRE_CODE)]));
+            $this->rediriger('/connexion');
+        }
+        $activation = !$u['totp_active'];
+        $cle = $activation ? $cleProposee : $u['totp_secret'];
+        $pas = Totp::verifier((string) $cle, (string) ($_POST['code'] ?? ''), $activation ? null : ($u['totp_dernier_pas'] !== null ? (int) $u['totp_dernier_pas'] : null));
+        if ($pas === null) {
+            $tentatives->noter('code', $cleCompte);
+            $journal->noter('code_faux', $u['login'], (int) $u['id']);
+            (new CodeVue($u, $activation ? $cle : null, t('Code incorrect ou déjà utilisé. Attendez le code suivant.')))->afficher();
+            return;
+        }
+        $utilisateurs = new Utilisateur();
+        if ($activation) {
+            $utilisateurs->activerDoubleFacteur((int) $u['id'], $cle, $pas);
+            $journal->noter('2fa_activee', $u['login'], (int) $u['id']);
+        } else {
+            $utilisateurs->noterPasTotp((int) $u['id'], $pas);
+        }
+        $tentatives->effacer('code', $cleCompte);
+        Session::connecter($u);
+        $journal->noter('succes', $u['login'], (int) $u['id']);
+        if ($activation) Session::flash('succes', t('Double authentification activée. Le code sera demandé à chaque connexion.'));
         $this->rediriger($this->apresConnexion());
     }
 
@@ -79,6 +163,8 @@ final class AuthController extends Controller
 
     public function deconnexion(): void
     {
+        $u = Session::utilisateur();
+        if ($u) (new JournalConnexion())->noter('deconnexion', $u['prenom'] . ' ' . $u['nom'], $u['id']);
         Session::deconnecter();
         Session::flash('succes', t('auth.deconnecte'));
         $this->rediriger('/connexion');
@@ -193,10 +279,7 @@ final class AuthController extends Controller
         }
 
         $u = (new Utilisateur())->parNin($identite['nin']);
-        if ($u && !$u['archive']) {
-            Session::connecter($u);
-            $this->rediriger($this->apresConnexion());
-        }
+        if ($u && !$u['archive']) $this->ouvrirSession($u, 'DZDS ' . $u['login']);
         if ($u) {
             Session::flash('erreur', t('auth.erreur_compte_archive'));
             $this->rediriger('/connexion');
