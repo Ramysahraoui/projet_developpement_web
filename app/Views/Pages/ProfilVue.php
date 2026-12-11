@@ -2,13 +2,13 @@
 namespace App\Views\Pages;
 
 use App\Core\View;
-use App\Models\Profil;
 use App\Views\Composants;
 
 /** Mon profil : ce que la plateforme sait déjà (lecture seule) et ce que l'utilisateur complète (photo, grade…). */
 final class ProfilVue extends View
 {
-    public function __construct(private array $p, private array $erreurs = [])
+    /** $taux : complétion en % ; $grades : code => libellé (préparés par le contrôleur). */
+    public function __construct(private array $p, private int $taux, private array $grades, private array $erreurs = [])
     {
         $this->titre = t('Mon profil');
     }
@@ -17,8 +17,8 @@ final class ProfilVue extends View
     {
         $p = $this->p;
         $porteur = $p['role'] === 'porteur';
-        $taux = Profil::completion($p);
-        $grades = array_combine(Profil::GRADES, array_map(fn($g) => t('grade.' . $g), Profil::GRADES));
+        $taux = $this->taux;
+        $grades = $this->grades;
         $err = fn($c) => $this->erreurs[$c] ?? '';
         ?>
 <div class="profil-grille">

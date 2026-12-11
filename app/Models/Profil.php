@@ -72,13 +72,56 @@ final class Profil extends Model
             [$id, $d['grade'], $d['fonction'], $d['laboratoire'], $d['domaines'], $d['orcid'], $d['langues'], $d['telephone'], $d['presentation']]);
     }
 
-    /** Enregistre le chemin de la nouvelle photo et renvoie l'ancien (à supprimer du disque). */
-    public function changerPhoto(int $id, ?string $chemin): ?string
+    /** Côté de la photo enregistrée (carré, en pixels). */
+    private const PHOTO_COTE = 400;
+
+    /**
+     * Nouvelle photo : recadrée au centre, réduite et ré-encodée en JPEG dans stockage/profils/. Le ré-encodage efface
+     * les métadonnées (position GPS de l'appareil, etc.) et tout contenu caché dans le fichier d'origine : on ne
+     * garde que les pixels. L'ancienne photo est supprimée. Renvoie faux si l'image ne peut pas être lue.
+     * $type : constante IMAGETYPE_* déjà vérifiée par le contrôleur.
+     */
+    public function enregistrerPhoto(int $id, string $fichierEnvoye, int $type): bool
+    {
+        @mkdir(RACINE . '/stockage/profils', 0775, true);
+        $chemin = 'profils/' . $id . '-' . bin2hex(random_bytes(6)) . '.jpg';
+        if (!self::recadrer($fichierEnvoye, $type, RACINE . '/stockage/' . $chemin)) return false;
+        $this->remplacerPhoto($id, $chemin);
+        return true;
+    }
+
+    public function retirerPhoto(int $id): void
+    {
+        $this->remplacerPhoto($id, null);
+    }
+
+    /** Enregistre le nouveau chemin (ou aucun) et supprime l'ancien fichier du disque. */
+    private function remplacerPhoto(int $id, ?string $chemin): void
     {
         $ancien = $this->valeur('SELECT photo FROM profil WHERE utilisateur_id = ?', [$id]);
         $this->executer('INSERT INTO profil (utilisateur_id, photo) VALUES (?, ?) ON DUPLICATE KEY UPDATE photo = VALUES(photo)', [$id, $chemin]);
-        return $ancien ?: null;
+        if ($ancien) @unlink(RACINE . '/stockage/profils/' . basename($ancien));
     }
+
+    private static function recadrer(string $source, int $type, string $destination): bool
+    {
+        if (!function_exists('imagecreatetruecolor')) return move_uploaded_file($source, $destination); // sans GD : fichier vérifié gardé tel quel
+        $img = match ($type) {
+            IMAGETYPE_JPEG => @imagecreatefromjpeg($source),
+            IMAGETYPE_PNG => @imagecreatefrompng($source),
+            IMAGETYPE_WEBP => function_exists('imagecreatefromwebp') ? @imagecreatefromwebp($source) : false,
+            default => false,
+        };
+        if (!$img) return false;
+        $l = imagesx($img); $h = imagesy($img); $cote = min($l, $h);
+        $carre = imagecreatetruecolor(self::PHOTO_COTE, self::PHOTO_COTE);
+        imagefill($carre, 0, 0, imagecolorallocate($carre, 255, 255, 255)); // fond blanc sous la transparence d'un PNG
+        imagecopyresampled($carre, $img, 0, 0, intdiv($l - $cote, 2), intdiv($h - $cote, 2), self::PHOTO_COTE, self::PHOTO_COTE, $cote, $cote);
+        $ok = imagejpeg($carre, $destination, 86);
+        imagedestroy($img); imagedestroy($carre);
+        return $ok;
+    }
+
 
     /** ORCID : 16 chiffres (le dernier peut être X) et clé de contrôle ISO 7064 11,2, comme le vérifie orcid.org. */
     public static function orcidValide(string $orcid): bool

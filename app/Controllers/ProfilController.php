@@ -10,12 +10,18 @@ use App\Views\Pages\ErreurVue;
 final class ProfilController extends Controller
 {
     private const PHOTO_MAX = 3 * 1024 * 1024; // 3 Mo avant traitement
-    private const PHOTO_COTE = 400;            // photo enregistrée : carré de 400 px
 
     public function monProfil(): void
     {
         $u = $this->exigerRole();
-        (new ProfilVue((new Profil())->trouver($u['id'])))->afficher();
+        $this->vueProfil((new Profil())->trouver($u['id']));
+    }
+
+    /** La vue reçoit tout ce qu'elle affiche : le profil, son taux de complétion, la liste des grades. */
+    private function vueProfil(array $p, array $erreurs = []): void
+    {
+        $grades = array_combine(Profil::GRADES, array_map(fn($g) => t('grade.' . $g), Profil::GRADES));
+        (new ProfilVue($p, Profil::completion($p), $grades, $erreurs))->afficher();
     }
 
     public function enregistrer(): void
@@ -35,7 +41,7 @@ final class ProfilController extends Controller
         if ($d['orcid'] !== null && !Profil::orcidValide($d['orcid'])) $erreurs['orcid'] = t('Identifiant ORCID invalide (format 0000-0000-0000-0000, clé de contrôle comprise).');
         if ($d['telephone'] !== null && !preg_match('/^[0-9 +().-]{6,20}$/', $d['telephone'])) $erreurs['telephone'] = t('Numéro de téléphone invalide.');
         if ($erreurs) {
-            (new ProfilVue(array_merge($profils->trouver($u['id']), $d), $erreurs))->afficher();
+            $this->vueProfil(array_merge($profils->trouver($u['id']), $d), $erreurs);
             return;
         }
         $profils->enregistrer($u['id'], $d);
@@ -43,11 +49,7 @@ final class ProfilController extends Controller
         $this->rediriger('/profil');
     }
 
-    /**
-     * Photo : contenu vérifié (vraie image JPEG, PNG ou WebP), taille bornée, puis recadrée au centre, réduite et
-     * ré-encodée en JPEG. Le ré-encodage efface les métadonnées (position GPS de l'appareil, etc.) et tout contenu
-     * caché dans le fichier d'origine : on ne garde que les pixels.
-     */
+    /** Photo : le contrôleur vérifie l'envoi (vraie image JPEG, PNG ou WebP, taille bornée) ; le modèle la traite et la range. */
     public function photo(): void
     {
         $u = $this->exigerRole();
@@ -64,15 +66,10 @@ final class ProfilController extends Controller
             Session::flash('erreur', $erreur);
             $this->rediriger('/profil');
         }
-        @mkdir(RACINE . '/stockage/profils', 0775, true);
-        $chemin = 'profils/' . $u['id'] . '-' . bin2hex(random_bytes(6)) . '.jpg';
-        if (!$this->traiterPhoto($f['tmp_name'], $infos[2], RACINE . '/stockage/' . $chemin)) {
+        if (!(new Profil())->enregistrerPhoto($u['id'], $f['tmp_name'], $infos[2])) {
             Session::flash('erreur', t('Cette image n\'a pas pu être lue.'));
             $this->rediriger('/profil');
         }
-        $ancien = (new Profil())->changerPhoto($u['id'], $chemin);
-        if ($ancien) @unlink(RACINE . '/stockage/profils/' . basename($ancien));
-        $_SESSION['utilisateur']['photo'] = $chemin;
         Session::flash('succes', t('Photo mise à jour.'));
         $this->rediriger('/profil');
     }
@@ -80,9 +77,7 @@ final class ProfilController extends Controller
     public function supprimerPhoto(): void
     {
         $u = $this->exigerRole();
-        $ancien = (new Profil())->changerPhoto($u['id'], null);
-        if ($ancien) @unlink(RACINE . '/stockage/profils/' . basename($ancien));
-        $_SESSION['utilisateur']['photo'] = null;
+        (new Profil())->retirerPhoto($u['id']);
         Session::flash('succes', t('Photo retirée.'));
         $this->rediriger('/profil');
     }
@@ -123,24 +118,5 @@ final class ProfilController extends Controller
             exit;
         }
         return $cible;
-    }
-
-    private function traiterPhoto(string $source, int $type, string $destination): bool
-    {
-        if (!function_exists('imagecreatetruecolor')) return move_uploaded_file($source, $destination); // sans GD : fichier vérifié gardé tel quel
-        $img = match ($type) {
-            IMAGETYPE_JPEG => @imagecreatefromjpeg($source),
-            IMAGETYPE_PNG => @imagecreatefrompng($source),
-            IMAGETYPE_WEBP => function_exists('imagecreatefromwebp') ? @imagecreatefromwebp($source) : false,
-            default => false,
-        };
-        if (!$img) return false;
-        $l = imagesx($img); $h = imagesy($img); $cote = min($l, $h);
-        $carre = imagecreatetruecolor(self::PHOTO_COTE, self::PHOTO_COTE);
-        imagefill($carre, 0, 0, imagecolorallocate($carre, 255, 255, 255)); // fond blanc sous la transparence d'un PNG
-        imagecopyresampled($carre, $img, 0, 0, intdiv($l - $cote, 2), intdiv($h - $cote, 2), self::PHOTO_COTE, self::PHOTO_COTE, $cote, $cote);
-        $ok = imagejpeg($carre, $destination, 86);
-        imagedestroy($img); imagedestroy($carre);
-        return $ok;
     }
 }
