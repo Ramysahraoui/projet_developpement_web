@@ -86,6 +86,24 @@ CREATE TABLE utilisateur (
   INDEX idx_utilisateur_role (role)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin;
 
+-- Profil des utilisateurs (photo, grade, laboratoire…) : complété par l'utilisateur lui-même
+CREATE TABLE IF NOT EXISTS profil (
+  utilisateur_id  INT UNSIGNED PRIMARY KEY,
+  photo           VARCHAR(120) NULL,                   -- fichier dans stockage/profils/ (carré 400 px, ré-encodé)
+  grade           ENUM('doctorant','maitre_assistant_b','maitre_assistant_a','maitre_conferences_b','maitre_conferences_a',
+                       'professeur','attache_recherche','charge_recherche','maitre_recherche','directeur_recherche',
+                       'ingenieur','administratif','autre') NULL,
+  fonction        VARCHAR(120) NULL,                   -- ex. « Responsable de la coopération internationale »
+  laboratoire     VARCHAR(150) NULL,
+  domaines        VARCHAR(255) NULL,                   -- mots-clés séparés par des virgules
+  orcid           CHAR(19) NULL,                       -- 0000-0002-1825-0097 (clé de contrôle vérifiée)
+  langues         VARCHAR(120) NULL,
+  telephone       VARCHAR(20) NULL,                    -- affiché dans la carte « Votre interlocuteur »
+  presentation    VARCHAR(600) NULL,
+  maj_le          DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  FOREIGN KEY (utilisateur_id) REFERENCES utilisateur(id) ON DELETE RESTRICT ON UPDATE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin;
+
 -- -----------------------------------------------------------------------------
 -- DZDS simulé (Dzair Digital Services)
 -- -----------------------------------------------------------------------------
@@ -492,6 +510,31 @@ CREATE TABLE IF NOT EXISTS journal_connexion (
   INDEX idx_journal_moment (moment),
   INDEX idx_journal_utilisateur (utilisateur_id, moment)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin;
+
+-- Données de démonstration (le sujet exige au moins 3 lignes par table). Dates passées : elles ne bloquent personne
+-- (les tentatives de plus de 24 heures sont ignorées et purgées à la première connexion).
+INSERT INTO profil (utilisateur_id, grade, fonction, laboratoire, domaines, orcid, langues, telephone, presentation) VALUES
+((SELECT id FROM utilisateur WHERE login = 'user'), 'maitre_conferences_b', NULL, 'Laboratoire des systèmes intelligents (LSI)',
+ 'Agriculture de précision, Internet des objets, Ressources en eau', '0000-0002-1825-0097', 'Arabe, Français, Anglais', NULL,
+ 'Je travaille sur les capteurs à bas coût pour l''irrigation dans les régions arides. Je cherche des partenaires méditerranéens pour passer du prototype au terrain.'),
+((SELECT id FROM utilisateur WHERE login = 'gestionnaire'), 'administratif', 'Responsable de la coopération internationale', NULL,
+ NULL, NULL, 'Arabe, Français, Anglais', '023 93 41 00',
+ 'J''accompagne les porteurs de l''USTHB du premier contact avec un programme jusqu''à la décision : montage du dossier, recherche de partenaires, calendrier.'),
+((SELECT id FROM utilisateur WHERE login = 'meriem.saadi'), 'doctorant', NULL, 'Laboratoire de génie des procédés',
+ 'Énergies renouvelables, Dessalement solaire', NULL, 'Arabe, Français', NULL,
+ 'Doctorante en troisième année, je prépare une mobilité de six mois dans un laboratoire européen.'),
+((SELECT id FROM utilisateur WHERE login = 'lyes.amrani'), 'professeur', NULL, 'Laboratoire d''informatique médicale',
+ 'Imagerie médicale, Apprentissage automatique', '0000-0001-5109-3700', 'Arabe, Français, Anglais', NULL, NULL);
+
+INSERT INTO tentative (action, cle, moment) VALUES
+('connexion',   'id:admin',            '2026-11-28 22:14:05'),
+('connexion',   'ip:197.112.34.18',    '2026-11-28 22:14:05'),
+('inscription', 'ip:105.98.211.4',     '2026-12-02 09:31:40');
+
+INSERT INTO journal_connexion (utilisateur_id, identifiant, evenement, ip, navigateur, moment) VALUES
+((SELECT id FROM utilisateur WHERE login = 'ministere'), 'ministere', 'succes',      '41.111.20.7',    'Mozilla/5.0 (Windows NT 10.0; Win64; x64) Firefox/133.0', '2026-12-03 08:42:10'),
+((SELECT id FROM utilisateur WHERE login = 'admin'),     'admin',     'echec',       '197.112.34.18',  'Mozilla/5.0 (X11; Linux x86_64) Chrome/131.0',            '2026-11-28 22:14:05'),
+((SELECT id FROM utilisateur WHERE login = 'user'),      'user',      'deconnexion', '105.235.130.92', 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_1) Safari/604.1',   '2026-12-04 17:05:51');
 
 INSERT INTO document (projet_id, nom, chemin, type_mime, taille, cree_le) VALUES
 (1,  'Note de cadrage.pdf',        'projets/1/note-de-cadrage.pdf',        'application/pdf', 845, '2026-11-20 11:10:00'),

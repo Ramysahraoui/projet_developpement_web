@@ -2,7 +2,7 @@
 namespace App\Views\Pages;
 
 use App\Core\View;
-use App\Models\{Projet, Referentiel};
+use App\Models\Projet;
 use App\Views\Composants;
 
 /**
@@ -19,7 +19,7 @@ final class ListeProjetsVue extends View
         private int $total,
         private int $page,
         private array $f,
-        private Referentiel $ref,
+        private array $ref,
     ) {
         [$this->chemin, $cle] = match ($u['role']) {
             'porteur'      => ['/projets', 'menu.mes_projets'],
@@ -47,14 +47,14 @@ final class ListeProjetsVue extends View
                    'nature' => [t('Type'), self::libellesNatures()]];
         if ($this->u['role'] !== 'porteur') {
             $champs += ['portee' => [t('Portée'), ['national' => t('portee.national'), 'international' => t('portee.international')]],
-                        'programme' => [t('Programme'), $this->ref->programmes()],
-                        'annee' => [t('Année'), $this->ref->annees()]];
+                        'programme' => [t('Programme'), $this->ref['programmes']],
+                        'annee' => [t('Année'), $this->ref['annees']]];
         }
         if ($national) {
-            $champs += ['region' => [t('Région'), $this->ref->regions()],
-                        'etablissement' => [t('Établissement'), $this->ref->etablissements()],
+            $champs += ['region' => [t('Région'), $this->ref['regions']],
+                        'etablissement' => [t('Établissement'), $this->ref['etablissements']],
                         'resultat' => [t('Résultat'), ['en_attente' => t('En attente de décision')]],
-                        'pays' => [t('Pays partenaire'), $this->ref->pays()]];
+                        'pays' => [t('Pays partenaire'), $this->ref['pays']]];
         }
         if ($this->u['role'] === 'gestionnaire') $champs['validation'] = [t('Validation'), ['en_attente' => t('En attente'), 'validee' => t('Validée'), 'rejetee' => t('Rejetée')]];
         ?>

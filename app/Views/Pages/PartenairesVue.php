@@ -2,13 +2,12 @@
 namespace App\Views\Pages;
 
 use App\Core\View;
-use App\Models\Referentiel;
 use App\Views\Composants;
 
 /** §6 Partenaires internationaux : liste sans doublon, activité, filtres. */
 final class PartenairesVue extends View
 {
-    public function __construct(private array $partenaires, private array $parPays, private array $parContinent, private array $f, private Referentiel $ref)
+    public function __construct(private array $partenaires, private array $parPays, private array $parContinent, private array $f, private array $ref)
     {
         $this->titre = t('menu.partenaires');
     }
@@ -18,9 +17,9 @@ final class PartenairesVue extends View
         ?>
 <section class="carte">
   <?= Composants::filtres(url('/partenaires'), [
-        'q' => [t('filtre.recherche'), null], 'continent' => [t('Continent'), $this->ref->continents()], 'pays' => [t('Pays'), $this->ref->pays()],
-        'programme' => [t('Programme'), $this->ref->programmes()], 'etablissement' => [t('Établissement'), $this->ref->etablissements()],
-        'annee' => [t('Année'), $this->ref->annees()]], $this->f, '#resultats-partenaires') ?>
+        'q' => [t('filtre.recherche'), null], 'continent' => [t('Continent'), $this->ref['continents']], 'pays' => [t('Pays'), $this->ref['pays']],
+        'programme' => [t('Programme'), $this->ref['programmes']], 'etablissement' => [t('Établissement'), $this->ref['etablissements']],
+        'annee' => [t('Année'), $this->ref['annees']]], $this->f, '#resultats-partenaires') ?>
 </section>
 <div id="resultats-partenaires"><?= $this->resultats() ?></div>
 <?php

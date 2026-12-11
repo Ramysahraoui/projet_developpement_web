@@ -889,3 +889,229 @@ select { text-overflow: ellipsis; white-space: nowrap; overflow: hidden; }
 .boutons-formulaire .bouton { justify-content: center; min-block-size: 48px; }
 .bouton-noir { background: #000; color: #fff; border-color: #000; }
 .bouton-noir:hover { background: #1C1C1C; border-color: #1C1C1C; }
+
+/* Menu latéral en verre liquide --------------------------------------------------------------
+   Panneau sombre flottant, détaché des bords (même logique que la barre du haut), bord épais clair,
+   entrées en capsule et goutte de verre qu'on fait glisser. Repliable depuis le bouton de la barre du haut. */
+@media (min-width: 761px) {
+  .gabarit-app { grid-template-columns: 264px minmax(0, 1fr); transition: grid-template-columns 480ms var(--courbe-sortie); }
+  .gabarit-app > .sidebar {
+    position: sticky; inset-block-start: var(--espace-12); align-self: start;
+    block-size: calc(100vh - var(--espace-24)); margin: var(--espace-12) 0 var(--espace-12) var(--espace-12);
+    padding: var(--espace-20) var(--espace-12); overflow-y: auto; overscroll-behavior: contain; scrollbar-width: none;
+    border: var(--bord-verre) solid transparent; border-radius: 32px;
+    background: linear-gradient(165deg, rgb(10 46 34 / .94), rgb(7 32 24 / .96)) padding-box,
+      linear-gradient(160deg, rgb(255 255 255 / .42) 0%, rgb(46 158 107 / .55) 32%, rgb(255 255 255 / .1) 60%, rgb(46 158 107 / .5) 100%) border-box;
+    -webkit-backdrop-filter: blur(24px) saturate(160%); backdrop-filter: blur(24px) saturate(160%);
+    box-shadow: 0 0 0 1px rgb(0 0 0 / .3), inset 0 1px 0 rgb(255 255 255 / .16), 0 18px 48px rgb(5 17 12 / .22);
+    transition: transform 480ms var(--courbe-sortie), opacity 300ms var(--courbe-std), visibility 0s linear 0s; }
+  [dir="rtl"] .gabarit-app > .sidebar { margin: var(--espace-12) var(--espace-12) var(--espace-12) 0; }
+  .gabarit-app:has(> .bandeau-universitaire) > .sidebar { block-size: calc(100vh - var(--espace-24)); min-block-size: 0; }
+  .gabarit-app > .sidebar::-webkit-scrollbar { display: none; }
+  /* Replié : le menu glisse hors de l'écran et la colonne se referme */
+  .menu-replie .gabarit-app { grid-template-columns: 0 minmax(0, 1fr); }
+  .menu-replie .gabarit-app > .sidebar { transform: translateX(calc(-100% - var(--espace-24))); opacity: 0; visibility: hidden;
+    transition: transform 480ms var(--courbe-sortie), opacity 300ms var(--courbe-std), visibility 0s linear 480ms; }
+  [dir="rtl"].menu-replie .gabarit-app > .sidebar { transform: translateX(calc(100% + var(--espace-24))); }
+  /* Le bouton du menu est visible sur ordinateur aussi : première capsule de la barre (rayons concentriques) */
+  .barre-haut { padding-inline-start: var(--espace-8); }
+}
+.sidebar-marque { padding: var(--espace-4) var(--espace-16) var(--espace-24); font-size: 19px; }
+.bouton-menu { display: inline-grid; place-items: center; flex: none; inline-size: 44px; block-size: 44px; padding: 0; border: 0;
+  border-radius: var(--rayon-pilule); color: var(--accent-defaut); cursor: pointer;
+  background: var(--verre-fond-fort); box-shadow: inset 0 1px 0 rgb(255 255 255 / .9), inset 0 0 0 1px rgb(11 61 42 / .1), 0 1px 2px rgb(11 61 42 / .08);
+  transition: background-color var(--duree-court), transform var(--duree-instant) ease-out; }
+.bouton-menu:hover { background: var(--accent-subtil); }
+.bouton-menu:active { transform: scale(.94); }
+.menu-replie .bouton-menu { background: var(--accent-defaut); color: #fff; }
+
+/* Entrées du menu : capsules, texte clair, l'entrée active en blanc et en gras */
+.sidebar nav { position: relative; isolation: isolate; gap: 2px; user-select: none; -webkit-user-select: none; touch-action: pan-x; }
+.sidebar nav a { position: relative; z-index: 1; border-radius: var(--rayon-pilule); padding: 10px var(--espace-16);
+  font-size: 15px; font-weight: 500; color: var(--vert-100); -webkit-user-drag: none; }
+.sidebar nav a.actif, .sidebar nav a.cible { color: #fff; font-weight: 700; }
+.js .sidebar nav a.actif, [dir="rtl"].js .sidebar nav a.actif { background: none; box-shadow: none; }
+.js .sidebar nav a:hover:not(.actif) { background: rgb(255 255 255 / .05); }
+/* La goutte de verre du menu : claire, translucide, reflet en haut */
+.menu-curseur { display: none; }
+.js .menu-curseur { display: block; position: absolute; z-index: 0; inset-inline: 0; top: 0; block-size: 0; opacity: 0;
+  border-radius: var(--rayon-pilule); pointer-events: none;
+  background: linear-gradient(180deg, rgb(255 255 255 / .24) 0%, rgb(255 255 255 / .1) 100%);
+  -webkit-backdrop-filter: blur(10px) saturate(180%); backdrop-filter: blur(10px) saturate(180%);
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / .45), inset 0 0 0 1px rgb(255 255 255 / .12), inset 0 -1px 1px rgb(0 0 0 / .15),
+    0 6px 16px rgb(0 0 0 / .25);
+  transition: transform 520ms var(--ressort), block-size 320ms var(--courbe-sortie), scale 300ms var(--ressort), opacity 200ms, background-color 200ms; }
+.js .menu-curseur::after { content: ""; position: absolute; inset: 1px 14% 58% 14%; border-radius: var(--rayon-pilule);
+  background: linear-gradient(180deg, rgb(255 255 255 / .4), rgb(255 255 255 / 0)); }
+.js .a-une-cible > .menu-curseur { opacity: 1; }
+.js .menu-curseur.sans-transition { transition: scale 300ms var(--ressort), opacity 200ms; }
+.js .sidebar nav:hover .menu-curseur { scale: 1.03; }
+.js .sidebar nav.saisi { cursor: grabbing; }
+.js .sidebar nav.saisi .menu-curseur { scale: 1.07; background: linear-gradient(180deg, rgb(255 255 255 / .16), rgb(255 255 255 / .06));
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / .6), inset 0 0 0 1px rgb(255 255 255 / .22), 0 10px 26px rgb(0 0 0 / .35); }
+@media (prefers-reduced-motion: reduce) {
+  .gabarit-app, .gabarit-app > .sidebar, .js .menu-curseur { transition: none !important; }
+  .js .sidebar nav:hover .menu-curseur, .js .sidebar nav.saisi .menu-curseur { scale: 1; }
+}
+@media (prefers-reduced-transparency: reduce), (prefers-contrast: more) {
+  .gabarit-app > .sidebar { background: var(--fond-sidebar) !important; backdrop-filter: none !important; }
+  .js .menu-curseur { background: rgb(255 255 255 / .2); backdrop-filter: none; }
+}
+@media print { .gabarit-app { grid-template-columns: 1fr !important; } .bouton-menu { display: none !important; } }
+@media (max-width: 760px) { .bouton-menu { display: inline-grid; } }
+@media (min-width: 761px) and (max-width: 1100px) { .gabarit-app { grid-template-columns: 224px minmax(0, 1fr); } }
+
+/* Vert : en gras ce qu'il faut lire pour comprendre un chiffre (libellé d'indicateur, en-tête de colonne,
+   libellé de fiche), en texte normal ce qui n'est qu'une aide (date des données, phrase d'explication). */
+.indicateur-libelle { font-weight: 700; font-size: 14px; }
+.indicateur-detail { font-weight: 500; }
+.tableau th { font-weight: 700; }
+.informations dt { font-weight: 700; }
+.chiffres dt { font-weight: 700; }
+
+/* Bandeau de mise à jour : capsule de verre en bas de l'écran */
+.bandeau-maj { position: fixed; z-index: 30; inset-block-end: var(--espace-24); inset-inline-start: 50%; translate: -50% 0;
+  display: flex; align-items: center; gap: var(--espace-12); padding: var(--espace-8) var(--espace-8) var(--espace-8) var(--espace-20);
+  border-radius: var(--rayon-pilule); color: #000; font-weight: 600; font-size: 15px;
+  background: var(--verre-fond-fort); -webkit-backdrop-filter: var(--verre-flou); backdrop-filter: var(--verre-flou);
+  box-shadow: var(--verre-lisere), 0 12px 32px rgb(11 61 42 / .18); animation: arriver 500ms var(--ressort); }
+[dir="rtl"] .bandeau-maj { translate: 50% 0; padding: var(--espace-8) var(--espace-20) var(--espace-8) var(--espace-8); }
+.bandeau-maj .bouton { min-block-size: 36px; }
+
+/* Listes déroulantes en verre liquide ---------------------------------------------------------
+   Navigateurs récents (appearance: base-select) : la liste ouverte est une capsule de verre, la page
+   reste visible et floutée derrière. Ailleurs, la liste native du système (aucune perte de fonction). */
+@supports (appearance: base-select) {
+  select, ::picker(select) { appearance: base-select; }
+  select { display: inline-flex; align-items: center; gap: var(--espace-8); cursor: pointer; }
+  select::picker-icon { content: ""; inline-size: 10px; block-size: 10px; margin-inline-start: auto; color: var(--accent-defaut);
+    border: solid currentColor; border-width: 0 2px 2px 0; transform: translateY(-2px) rotate(45deg); transition: transform 300ms var(--ressort); }
+  select:open::picker-icon { transform: translateY(2px) rotate(-135deg); }
+  select:open { border-color: var(--accent-defaut); }
+  ::picker(select) {
+    margin-block: var(--espace-8); padding: var(--espace-8); max-block-size: min(360px, 60vh); overflow-y: auto;
+    border: var(--bord-verre) solid transparent; border-radius: 24px;
+    background: linear-gradient(rgb(255 255 255 / .62), rgb(255 255 255 / .62)) padding-box, var(--verre-bord-epais) border-box;
+    -webkit-backdrop-filter: blur(20px) saturate(180%); backdrop-filter: blur(20px) saturate(180%);
+    box-shadow: 0 0 0 1px rgb(11 61 42 / .08), inset 0 1px 0 #fff, 0 18px 44px rgb(11 61 42 / .18);
+    opacity: 1; transform: none; transform-origin: top center;
+    transition: opacity 220ms var(--courbe-sortie), transform 320ms var(--ressort), display 320ms allow-discrete, overlay 320ms allow-discrete; }
+  @starting-style { ::picker(select):popover-open { opacity: 0; transform: translateY(-6px) scale(.97); } }
+  ::picker(select):not(:popover-open) { opacity: 0; transform: translateY(-6px) scale(.97); }
+  select option { display: flex; align-items: center; gap: var(--espace-8); padding: 10px var(--espace-16); border-radius: var(--rayon-pilule);
+    color: #000; font-weight: 500; white-space: normal; cursor: pointer; transition: background-color 150ms var(--courbe-std); }
+  select option::checkmark { content: ""; display: none; }
+  select option:hover, select option:focus-visible { background: rgb(11 93 59 / .08); outline: none; }
+  select option:checked { background: var(--accent-subtil); color: var(--accent-defaut); font-weight: 700; }
+  select option:disabled { color: var(--texte-discret); }
+}
+@media (prefers-reduced-transparency: reduce), (prefers-contrast: more) {
+  ::picker(select) { background: #fff !important; backdrop-filter: none !important; }
+}
+@media (prefers-reduced-motion: reduce) { ::picker(select) { transition: none; } }
+
+/* Statistiques en focus ------------------------------------------------------------------------
+   La carte se soulève au survol (déjà), un bouton « Agrandir » discret ; la fenêtre de détail est en verre,
+   le reste de la page est flouté et assombri derrière (::backdrop). */
+.indicateur-cliquable { position: relative; font: inherit; color: inherit; text-align: start; cursor: pointer; inline-size: 100%; }
+.focus-indice { position: absolute; inset-block-start: var(--espace-12); inset-inline-end: var(--espace-12); padding: 2px var(--espace-8);
+  border-radius: var(--rayon-pilule); background: var(--accent-subtil); color: var(--accent-defaut); font-size: 12px; font-weight: 700;
+  opacity: 0; transform: translateY(-2px); transition: opacity 200ms, transform 300ms var(--ressort); }
+.indicateur-cliquable:hover .focus-indice, .indicateur-cliquable:focus-visible .focus-indice { opacity: 1; transform: none; }
+.carte-cliquable { cursor: pointer; }
+.carte-titre { display: flex; align-items: start; justify-content: space-between; gap: var(--espace-12); }
+.bouton-agrandir { flex: none; display: inline-grid; place-items: center; inline-size: 36px; block-size: 36px; border: 0; border-radius: var(--rayon-pilule);
+  background: var(--accent-subtil); color: var(--accent-defaut); cursor: pointer; transition: background-color 150ms, transform 100ms ease-out; }
+.bouton-agrandir:hover { background: var(--vert-100); }
+.bouton-agrandir:active { transform: scale(.92); }
+
+dialog.focus { inline-size: min(880px, calc(100vw - 32px)); max-block-size: calc(100vh - 48px); padding: 0; overflow: hidden; color: #000;
+  border: var(--bord-verre) solid transparent; border-radius: 32px;
+  background: linear-gradient(rgb(255 255 255 / .8), rgb(255 255 255 / .8)) padding-box, var(--verre-bord-epais) border-box;
+  -webkit-backdrop-filter: blur(24px) saturate(180%); backdrop-filter: blur(24px) saturate(180%);
+  box-shadow: 0 0 0 1px rgb(11 61 42 / .08), inset 0 1px 0 #fff, 0 30px 80px rgb(5 17 12 / .3);
+  opacity: 1; transform: none;
+  transition: opacity 260ms var(--courbe-sortie), transform 420ms var(--ressort), display 420ms allow-discrete, overlay 420ms allow-discrete; }
+dialog.focus:not([open]) { opacity: 0; transform: translateY(12px) scale(.96); }
+@starting-style { dialog.focus[open] { opacity: 0; transform: translateY(12px) scale(.96); } }
+dialog.focus::backdrop { background: rgb(5 17 12 / .22); -webkit-backdrop-filter: blur(14px) saturate(120%); backdrop-filter: blur(14px) saturate(120%);
+  transition: background-color 300ms, backdrop-filter 300ms, display 300ms allow-discrete, overlay 300ms allow-discrete; }
+@starting-style { dialog.focus[open]::backdrop { background: rgb(5 17 12 / 0); backdrop-filter: blur(0); } }
+.focus-entete { display: flex; align-items: center; justify-content: space-between; gap: var(--espace-16);
+  padding: var(--espace-24) var(--espace-24) var(--espace-12) var(--espace-32); }
+[dir="rtl"] .focus-entete { padding: var(--espace-24) var(--espace-32) var(--espace-12) var(--espace-24); }
+.focus-entete h2 { margin: 0; font-size: clamp(24px, 3vw, 34px); line-height: 1.1; font-weight: 800; letter-spacing: -0.03em; }
+.focus-fermer { flex: none; display: inline-grid; place-items: center; inline-size: 44px; block-size: 44px; border: 0; border-radius: var(--rayon-pilule);
+  background: #000; color: #fff; cursor: pointer; transition: transform 100ms ease-out; }
+.focus-fermer:active { transform: scale(.92); }
+.focus-corps { display: grid; gap: var(--espace-16); padding: var(--espace-8) var(--espace-32) var(--espace-32); overflow-y: auto; max-block-size: calc(100vh - 140px); }
+.focus-corps h3 { margin: var(--espace-8) 0 0; font-size: 18px; }
+.focus-formule { margin: 0; padding: var(--espace-12) var(--espace-16); border-radius: 16px; background: var(--accent-subtil); color: var(--accent-defaut); font-weight: 600; }
+.focus-chiffres { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: var(--espace-12); }
+.focus-chiffres .indicateur:hover { transform: none; }
+html:has(dialog.focus[open]) { overflow: hidden; }
+@media (prefers-reduced-motion: reduce) { dialog.focus, dialog.focus::backdrop { transition: none; } }
+@media (prefers-reduced-transparency: reduce), (prefers-contrast: more) {
+  dialog.focus { background: #fff; backdrop-filter: none; } dialog.focus::backdrop { backdrop-filter: none; background: rgb(5 17 12 / .5); }
+}
+@media print { dialog.focus, .bouton-agrandir, .focus-indice { display: none !important; } }
+
+/* Profils et interlocuteur ------------------------------------------------------------------------- */
+.avatar { display: inline-grid; place-items: center; flex: none; overflow: hidden; border-radius: 50%;
+  background: linear-gradient(160deg, var(--vert-500), var(--accent-defaut)); color: #fff; font-weight: 800; letter-spacing: .02em;
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / .35), 0 0 0 3px #fff, 0 0 0 4px rgb(11 61 42 / .12); }
+.avatar img { inline-size: 100%; block-size: 100%; object-fit: cover; }
+.avatar-petit { inline-size: 36px; block-size: 36px; font-size: 13px; box-shadow: inset 0 1px 0 rgb(255 255 255 / .35), 0 0 0 2px rgb(255 255 255 / .25); }
+.avatar-moyen { inline-size: 56px; block-size: 56px; font-size: 19px; }
+.avatar-grand { inline-size: 128px; block-size: 128px; font-size: 42px; box-shadow: inset 0 1px 0 rgb(255 255 255 / .35), 0 0 0 6px #fff, 0 0 0 7px rgb(11 61 42 / .12), 0 12px 30px rgb(11 61 42 / .18); }
+
+.profil-grille { display: grid; grid-template-columns: minmax(260px, 340px) minmax(0, 1fr); gap: var(--espace-24); align-items: start; }
+.profil-identite { display: grid; justify-items: center; text-align: center; gap: var(--espace-8); padding-block: var(--espace-32); }
+.profil-identite h2 { margin: var(--espace-12) 0 0; font-size: 24px; font-weight: 800; letter-spacing: -0.02em; }
+.profil-titre { margin: 0; color: var(--accent-defaut); font-weight: 700; }
+.profil-etab { margin: 0; color: #000; font-size: 14px; }
+.profil-badges { display: flex; flex-wrap: wrap; justify-content: center; gap: var(--espace-8); margin-block: var(--espace-8); }
+.badge-verifie, .badge-neutre { display: inline-flex; align-items: center; gap: 6px; padding: 3px var(--espace-12); border-radius: var(--rayon-pilule); font-size: 13px; font-weight: 700; }
+.badge-verifie { background: var(--accent-subtil); color: var(--accent-defaut); }
+.badge-verifie::before { content: "✓"; }
+.badge-neutre { background: var(--fond-subtil); color: var(--texte-secondaire); font-weight: 600; }
+/* Anneau de complétion : un dégradé conique, sans bibliothèque */
+.completion { display: grid; grid-template-columns: auto 1fr; align-items: center; gap: var(--espace-12); text-align: start; margin-block: var(--espace-8);
+  padding: var(--espace-12); border-radius: 20px; background: var(--fond-page); font-size: 13px; color: var(--texte-secondaire); }
+.completion-anneau { display: grid; place-items: center; inline-size: 56px; block-size: 56px; border-radius: 50%;
+  background: radial-gradient(closest-side, #fff 76%, transparent 78%), conic-gradient(var(--accent-defaut) calc(var(--taux) * 1%), var(--fond-subtil) 0); }
+.completion-anneau strong { font-size: 13px; color: #000; }
+.profil-photo { display: grid; justify-items: center; gap: var(--espace-8); }
+.bouton-fichier { position: relative; overflow: hidden; cursor: pointer; }
+.bouton-fichier input { position: absolute; inset: 0; opacity: 0; cursor: pointer; font-size: 0; }
+.bouton-fichier:focus-within { outline: 2px solid var(--accent-vif); outline-offset: 2px; }
+.bouton-lien { border: 0; background: none; padding: var(--espace-4); color: var(--danger-defaut); font: inherit; font-size: 14px; font-weight: 600; cursor: pointer; text-decoration: underline; text-underline-offset: 3px; }
+.profil-aide { margin: 0; font-size: 12px; max-inline-size: 30ch; }
+.profil-sous-titre { margin-block-start: var(--espace-32); }
+.profil-presentation { margin: 0 0 var(--espace-24); font-size: 17px; line-height: 1.55; color: #000; }
+.profil-contact { display: flex; flex-wrap: wrap; justify-content: center; gap: var(--espace-8); margin-block-start: var(--espace-8); }
+.pastilles { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: var(--espace-8); }
+.pastilles li { padding: 6px var(--espace-16); border-radius: var(--rayon-pilule); background: var(--accent-subtil); color: var(--accent-defaut); font-weight: 700; font-size: 14px; }
+
+.interlocuteurs { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(360px, 100%), 1fr)); gap: var(--espace-16); }
+.carte-contact h3 { margin: 0 0 var(--espace-16); color: var(--accent-defaut) !important; font-size: 14px; font-weight: 700; }
+.contact-tete { display: flex; align-items: center; gap: var(--espace-16); }
+.contact-tete span { display: grid; }
+.contact-tete strong { font-size: 18px; color: #000; }
+.contact-tete small { color: var(--accent-defaut); font-weight: 600; font-size: 14px; }
+.contact-presentation { margin: var(--espace-16) 0 0; color: #000; font-size: 15px; line-height: 1.5; }
+.contact-actions { display: flex; flex-wrap: wrap; gap: var(--espace-8); margin-block-start: var(--espace-16); }
+
+/* Carte de profil en bas du menu latéral */
+.menu-profil { display: flex; align-items: center; gap: var(--espace-12); margin-block-start: var(--espace-24); padding: var(--espace-8) var(--espace-12);
+  border-radius: var(--rayon-pilule); color: #fff; text-decoration: none; background: rgb(255 255 255 / .06);
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / .1); transition: background-color 150ms; }
+.menu-profil:hover, .menu-profil.actif { background: rgb(255 255 255 / .14); }
+.menu-profil span { display: grid; min-inline-size: 0; }
+.menu-profil strong { font-size: 14px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.menu-profil small { color: var(--vert-100); font-size: 12px; }
+@media (min-width: 761px) {
+  .gabarit-app > .sidebar { display: flex; flex-direction: column; }
+  .gabarit-app > .sidebar .menu-profil { margin-block-start: auto; }
+}
+@media (max-width: 900px) { .profil-grille { grid-template-columns: 1fr; } }

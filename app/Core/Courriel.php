@@ -2,7 +2,7 @@
 namespace App\Core;
 
 /**
- * Envoi des emails de la plateforme : gabarit HTML (app/Views/Emails/modele.php) et version texte de secours,
+ * Envoi des emails de la plateforme : vue HTML (App\Views\Emails\EmailVue) et version texte de secours,
  * dans un même message « multipart/alternative » ; chaque messagerie affiche la version qu'elle sait lire.
  *
  * Expéditeur : 'email_expediteur' dans app/config.local.php (ex. 'Suivi des projets <noreply@domaine.dz>').
@@ -56,9 +56,7 @@ final class Courriel
 
     private static function html(array $v): string
     {
-        ob_start();
-        require RACINE . '/app/Views/Emails/modele.php';
-        return (string) ob_get_clean();
+        return (new \App\Views\Emails\EmailVue($v))->html();
     }
 
     /** Version texte : le même contenu, lisible sans HTML. */

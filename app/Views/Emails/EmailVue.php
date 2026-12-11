@@ -1,6 +1,26 @@
-<?php /** @var array $v Gabarit HTML des emails, rempli par App\Core\Courriel. */ ?>
+<?php
+namespace App\Views\Emails;
+
+use App\Core\Lang;
+
+/**
+ * Vue des emails (MVC : les vues sont des classes). Fond blanc, texte noir, accents verts, carte à bord épais,
+ * pied sombre. Écrite pour les messageries : tableaux et styles en ligne, largeur 600 px.
+ * Variables : titre, apercu, salutation, paragraphe, bouton_libelle, bouton_lien, duree, note_securite, expediteur.
+ */
+final class EmailVue
+{
+    public function __construct(private array $v)
+    {
+    }
+
+    public function html(): string
+    {
+        $v = $this->v;
+        ob_start();
+        ?>
 <!DOCTYPE html>
-<html lang="<?= e(\App\Core\Lang::code()) ?>" dir="<?= e(\App\Core\Lang::direction()) ?>" xmlns="http://www.w3.org/1999/xhtml">
+<html lang="<?= e(Lang::code()) ?>" dir="<?= e(Lang::direction()) ?>" xmlns="http://www.w3.org/1999/xhtml">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -11,7 +31,7 @@
   Modèle d'email « Suivi des projets » : fond blanc, texte noir, accents verts, carte à bord épais, pied sombre.
   Écrit pour les messageries (Gmail, Outlook, Apple Mail) : tableaux et styles en ligne, pas de CSS moderne
   (flex, variables, backdrop-filter ne sont pas pris en charge). Largeur 600 px, s'adapte au téléphone.
-  Variables : <?= e(\App\Core\Lang::code()) ?> <?= e(\App\Core\Lang::direction()) ?> <?= e($v['titre']) ?> <?= e($v['apercu']) ?> <?= e($v['salutation']) ?> <?= e($v['paragraphe']) ?> <?= e($v['bouton_libelle']) ?>
+  Variables : <?= e(Lang::code()) ?> <?= e(Lang::direction()) ?> <?= e($v['titre']) ?> <?= e($v['apercu']) ?> <?= e($v['salutation']) ?> <?= e($v['paragraphe']) ?> <?= e($v['bouton_libelle']) ?>
   <?= e($v['bouton_lien']) ?> <?= e($v['duree']) ?> <?= e($v['note_securite']) ?> <?= e(adresse_site()) ?> <?= date('Y') ?> <?= e($v['expediteur']) ?>
 -->
 <style>
@@ -38,7 +58,7 @@
         <tr><td class="marge" style="padding:0 8px 24px;">
           <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0"><tr>
             <td style="font-family:'Google Sans Flex','Google Sans',Roboto,-apple-system,'Segoe UI',Arial,sans-serif; font-size:20px; line-height:26px; font-weight:800; color:#0B5D3B; letter-spacing:-0.3px;"><?= e(t('app.nom_court')) ?></td>
-            <td align="<?= \App\Core\Lang::direction() === 'rtl' ? 'left' : 'right' ?>" style="font-family:'Google Sans Flex','Google Sans',Roboto,-apple-system,'Segoe UI',Arial,sans-serif; font-size:12px; line-height:16px; color:#0B5D3B;"><?= e(t('MESRS · Algérie')) ?></td>
+            <td align="<?= Lang::direction() === 'rtl' ? 'left' : 'right' ?>" style="font-family:'Google Sans Flex','Google Sans',Roboto,-apple-system,'Segoe UI',Arial,sans-serif; font-size:12px; line-height:16px; color:#0B5D3B;"><?= e(t('MESRS · Algérie')) ?></td>
           </tr></table>
         </td></tr>
 
@@ -81,7 +101,7 @@
           <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="background:#0A1D15; border-radius:25px;">
             <tr><td class="marge" style="padding:32px 36px 28px; font-family:'Google Sans Flex','Google Sans',Roboto,-apple-system,'Segoe UI',Arial,sans-serif;">
               <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0"><tr>
-                <td class="pied-colonne" valign="top" width="55%" style="padding-<?= \App\Core\Lang::direction() === 'rtl' ? 'left' : 'right' ?>:16px;">
+                <td class="pied-colonne" valign="top" width="55%" style="padding-<?= Lang::direction() === 'rtl' ? 'left' : 'right' ?>:16px;">
                   <p style="margin:0; font-size:20px; line-height:26px; font-weight:800; color:#FFFFFF; letter-spacing:-0.3px;"><?= e(t('app.nom_court')) ?></p>
                   <p style="margin:8px 0 0; font-size:13px; line-height:19px; color:#CFE3D8;"><?= e(t('app.nom')) ?></p>
                 </td>
@@ -105,3 +125,7 @@
   </table>
 </body>
 </html>
+<?php
+        return (string) ob_get_clean();
+    }
+}

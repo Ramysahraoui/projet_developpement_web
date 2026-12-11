@@ -18,6 +18,7 @@ final class EspaceVue extends View
         private array $echeances = [],
         private int $validationsEnAttente = 0,
         private int $aAccompagner = 0,
+        private array $interlocuteurs = [],
     ) {
         $this->titre = t('menu.accueil');
     }
@@ -36,6 +37,15 @@ final class EspaceVue extends View
     <?= $this->validationsEnAttente ? '<a href="' . url('/validations') . '">' . t(':n déclaration(s) à valider', ['n' => $this->validationsEnAttente]) . '</a>' : '' ?>
     <?= $this->validationsEnAttente && $this->aAccompagner ? ' · ' : '' ?>
     <?= $this->aAccompagner ? '<a href="' . url('/accompagnement') . '">' . t(':n projet(s) à accompagner', ['n' => $this->aAccompagner]) . '</a>' : '' ?>
+  </div>
+<?php endif; ?>
+<?php if ($this->u['role'] === 'porteur'): ?>
+  <div class="interlocuteurs">
+    <?php foreach ($this->interlocuteurs as $i): ?><?= Composants::carteContact($i, t('Votre interlocuteur')) ?><?php endforeach; ?>
+    <?php if (!$this->interlocuteurs): ?>
+      <section class="carte carte-contact"><h3><?= t('Votre interlocuteur') ?></h3>
+        <p class="discret"><?= t('Le service de la coopération de votre établissement n\'a pas encore de compte sur la plateforme. Votre déclaration lui reste visible.') ?></p></section>
+    <?php endif; ?>
   </div>
 <?php endif; ?>
 <?php if ($this->echeances): ?>

@@ -45,11 +45,12 @@ final class Layout
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="csrf" content="<?= e(Session::csrf()) ?>">
+  <?php if ($u): ?><meta name="url-maj" content="<?= url('/maj') ?>"><?php endif; ?>
   <?php if (config('en_ligne')): ?><meta name="robots" content="noindex, nofollow"><?php endif; ?>
   <title><?= e($titre ? $titre . ' · ' . t('app.nom') : t('app.nom')) ?></title>
   <?php foreach ($css as $f): ?><link rel="stylesheet" href="<?= asset($f) ?>"><?php endforeach; ?>
   <link rel="stylesheet" href="<?= asset('css/app.css') ?>">
-  <script nonce="<?= nonce() ?>">document.documentElement.classList.add('js')</script>
+  <script nonce="<?= nonce() ?>">document.documentElement.classList.add('js');try{if(localStorage.getItem('menu-replie')==='1')document.documentElement.classList.add('menu-replie')}catch(e){}</script>
 </head>
 <body class="gabarit-<?= $gabarit ?>">
   <!-- Verre liquide : légère réfraction des bords (Chromium), sans effet ailleurs -->
@@ -66,15 +67,22 @@ final class Layout
 <?php if ($gabarit === 'app' && $u): ?>
   <aside class="sidebar" id="menu">
     <a class="sidebar-marque" href="<?= url('/espace') ?>"><?= t('app.nom_court') ?></a>
-    <nav>
+    <nav aria-label="<?= t('app.menu') ?>">
+      <span class="menu-curseur" aria-hidden="true"></span>
       <?php foreach (self::MENU[$u['role']] as [$chemin, $cle]): ?>
         <a href="<?= url($chemin) ?>"<?= $chemin === $actif ? ' class="actif" aria-current="page"' : '' ?>><?= t($cle) ?></a>
       <?php endforeach; ?>
     </nav>
+    <a class="menu-profil<?= $courant === '/profil' ? ' actif' : '' ?>" href="<?= url('/profil') ?>"<?= $courant === '/profil' ? ' aria-current="page"' : '' ?>>
+      <?= Composants::avatar($u, 'petit') ?>
+      <span><strong><?= e($u['prenom'] . ' ' . $u['nom']) ?></strong><small><?= t('Mon profil') ?></small></span>
+    </a>
   </aside>
   <div class="principal">
     <header class="barre-haut">
-      <button type="button" class="bouton-menu" data-bascule="#menu" aria-controls="menu" aria-expanded="false" aria-label="<?= t('app.menu') ?>">☰</button>
+      <button type="button" class="bouton-menu" data-bascule="#menu" data-replier aria-controls="menu" aria-expanded="false" aria-label="<?= t('Afficher ou masquer le menu') ?>" title="<?= t('Afficher ou masquer le menu') ?>">
+        <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" focusable="false"><rect x="3" y="4" width="18" height="16" rx="4" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M9.5 4v16" stroke="currentColor" stroke-width="1.8"/></svg>
+      </button>
       <h1><?= e($titre) ?></h1>
       <?php $this->langues(); ?>
       <span class="utilisateur">

@@ -29,11 +29,71 @@ final class Composants
         return '<div class="alerte alerte-' . e($type) . '" role="' . $role . '">' . e($message) . '</div>';
     }
 
-    public static function indicateur(string $libelle, string|int $valeur, string $detail = ''): string
+    /**
+     * Avatar : la photo du profil (servie par /profils/{id}/photo, avec contrôle d'accès) ou, à défaut, les initiales.
+     * $p : id, prenom, nom, photo. Texte alternatif vide : le nom est toujours écrit à côté.
+     */
+    public static function avatar(array $p, string $taille = 'moyen'): string
     {
-        return '<div class="indicateur"><span class="indicateur-libelle">' . e($libelle) . '</span>'
+        $initiales = mb_strtoupper(mb_substr((string) $p['prenom'], 0, 1) . mb_substr((string) $p['nom'], 0, 1));
+        return '<span class="avatar avatar-' . e($taille) . '" aria-hidden="true">'
+            . (!empty($p['photo'])
+                ? '<img src="' . e(url('/profils/' . (int) $p['id'] . '/photo') . '?v=' . substr(md5((string) $p['photo']), 0, 8)) . '" alt="" loading="lazy">'
+                : e($initiales))
+            . '</span>';
+    }
+
+    /**
+     * Carte d'une personne : « Votre interlocuteur » (gestionnaire, vu par le porteur) ou « Porteur du projet »
+     * (vu par l'établissement et le ministère). Photo, nom, fonction ou grade, début de la présentation, contacts.
+     */
+    public static function carteContact(array $p, string $titre, bool $lienProfil = true): string
+    {
+        $porteur = $p['role'] === 'porteur';
+        $sousTitre = $porteur ? ($p['grade'] ? t('grade.' . $p['grade']) : t('role.porteur')) . ($p['laboratoire'] ? ' · ' . $p['laboratoire'] : '')
+                              : ($p['fonction'] ?: t('role.' . $p['role']));
+        $presentation = (string) $p['presentation'];
+        if (mb_strlen($presentation) > 170) $presentation = rtrim(mb_substr($presentation, 0, 165)) . '…';
+        return '<section class="carte carte-contact"><h3>' . e($titre) . '</h3>'
+            . '<div class="contact-tete">' . self::avatar($p, 'moyen') . '<span><strong>' . e($p['prenom'] . ' ' . $p['nom']) . '</strong>'
+            . '<small>' . e($sousTitre) . '</small></span></div>'
+            . ($presentation !== '' ? '<p class="contact-presentation">' . e($presentation) . '</p>' : '')
+            . '<div class="contact-actions"><a class="bouton bouton-plein bouton-petit" href="mailto:' . e($p['email']) . '">' . e(t('Écrire')) . '</a>'
+            . ($p['telephone'] ? '<a class="bouton bouton-secondaire bouton-petit" dir="ltr" href="tel:' . e(preg_replace('/[^0-9+]/', '', $p['telephone'])) . '">' . e($p['telephone']) . '</a>' : '')
+            . ($lienProfil ? '<a class="bouton bouton-secondaire bouton-petit" href="' . e(url('/profils/' . (int) $p['id'])) . '">' . e(t('Voir le profil')) . '</a>' : '')
+            . '</div></section>';
+    }
+
+    /** $focus : id d'une fenêtre de détail (voir focus()) ; l'indicateur devient alors un bouton qui l'ouvre. */
+    public static function indicateur(string $libelle, string|int $valeur, string $detail = '', ?string $focus = null): string
+    {
+        $contenu = '<span class="indicateur-libelle">' . e($libelle) . '</span>'
             . '<strong class="indicateur-valeur" dir="ltr">' . e($valeur) . '</strong>'
-            . ($detail !== '' ? '<span class="indicateur-detail">' . e($detail) . '</span>' : '') . '</div>';
+            . ($detail !== '' ? '<span class="indicateur-detail">' . e($detail) . '</span>' : '');
+        return $focus
+            ? '<button type="button" class="indicateur indicateur-cliquable" data-focus="' . e($focus) . '" aria-haspopup="dialog">' . $contenu
+                . '<span class="focus-indice" aria-hidden="true">' . e(t('Détail')) . '</span></button>'
+            : '<div class="indicateur">' . $contenu . '</div>';
+    }
+
+    /**
+     * Fenêtre de détail d'une statistique : <dialog> natif (Échap, focus gardé dans la fenêtre, retour au bouton
+     * à la fermeture), en verre ; le reste de la page est flouté derrière. $contenu est du HTML déjà échappé.
+     */
+    public static function focus(string $id, string $titre, string $contenu): string
+    {
+        return '<dialog class="focus" id="' . e($id) . '" aria-labelledby="' . e($id) . '-titre">'
+            . '<div class="focus-entete"><h2 id="' . e($id) . '-titre">' . e($titre) . '</h2>'
+            . '<button type="button" class="focus-fermer" data-fermer aria-label="' . e(t('Fermer')) . '">'
+            . '<svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></button></div>'
+            . '<div class="focus-corps">' . $contenu . '</div></dialog>';
+    }
+
+    /** Bouton « Agrandir » d'une carte de statistique (le clic sur toute la carte l'ouvre aussi). */
+    public static function boutonFocus(string $focus): string
+    {
+        return '<button type="button" class="bouton-agrandir" data-focus="' . e($focus) . '" aria-haspopup="dialog" aria-label="' . e(t('Voir le détail')) . '" title="' . e(t('Voir le détail')) . '">'
+            . '<svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="M14 4h6v6M10 20H4v-6M20 4l-7 7M4 20l7-7" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></button>';
     }
 
     /**

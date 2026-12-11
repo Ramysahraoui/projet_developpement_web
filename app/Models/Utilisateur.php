@@ -5,8 +5,8 @@ use App\Core\Model;
 
 final class Utilisateur extends Model
 {
-    private const CHAMPS = 'u.*, e.sigle AS etablissement';
-    private const DEPUIS = 'FROM utilisateur u LEFT JOIN etablissement e ON e.id = u.etablissement_id';
+    private const CHAMPS = 'u.*, e.sigle AS etablissement, pr.photo';
+    private const DEPUIS = 'FROM utilisateur u LEFT JOIN etablissement e ON e.id = u.etablissement_id LEFT JOIN profil pr ON pr.utilisateur_id = u.id';
 
     /** Recherche par identifiant ou par email (comparaison exacte : utf8mb4_bin). */
     public function parIdentifiant(string $identifiant): ?array
@@ -81,7 +81,7 @@ final class Utilisateur extends Model
     public function lister(): array
     {
         return $this->lignes('SELECT ' . self::CHAMPS . ', (SELECT COUNT(*) FROM projet p WHERE p.porteur_id = u.id) AS nb_projets '
-            . self::DEPUIS . ' ORDER BY u.archive, FIELD(u.role, "admin", "ministere", "gestionnaire", "porteur"), u.nom');
+            . self::DEPUIS . ' ORDER BY u.archive, FIELD(u.role, "admin", "ministere", "gestionnaire", "porteur"), u.nom, u.id');
     }
 
     public function modifierRole(int $id, string $role, ?int $etablissementId): void
@@ -98,6 +98,6 @@ final class Utilisateur extends Model
     public function porteursDe(int $etablissementId): array
     {
         return array_column($this->lignes("SELECT id, CONCAT(prenom, ' ', nom) AS libelle FROM utilisateur
-                                             WHERE role = 'porteur' AND etablissement_id = ? AND archive = 0 AND email_verifie = 1 ORDER BY nom", [$etablissementId]), 'libelle', 'id');
+                                             WHERE role = 'porteur' AND etablissement_id = ? AND archive = 0 AND email_verifie = 1 ORDER BY nom, id", [$etablissementId]), 'libelle', 'id');
     }
 }

@@ -31,19 +31,19 @@ final class Referentiel extends Model
     {
         return $this->options("SELECT a.id, CONCAT(a.intitule, IF(a.date_cloture < CURDATE(), ' (clos)', CONCAT(' · clôture ', DATE_FORMAT(a.date_cloture, '%d/%m/%Y')))) AS libelle
                                  FROM appel a WHERE a.archive = 0 AND a.annee >= YEAR(CURDATE()) - 1
-                             ORDER BY a.date_cloture < CURDATE(), a.date_cloture");
+                             ORDER BY a.date_cloture < CURDATE(), a.date_cloture, a.id");
     }
 
     public function appelsEnCours(): array
     {
         return $this->lignes('SELECT a.*, pr.nom AS programme FROM appel a JOIN programme pr ON pr.id = a.programme_id
-                               WHERE a.archive = 0 AND a.date_cloture >= CURDATE() ORDER BY a.date_cloture');
+                               WHERE a.archive = 0 AND a.date_cloture >= CURDATE() ORDER BY a.date_cloture, a.id');
     }
 
     public function appels(): array
     {
         return $this->lignes('SELECT a.*, pr.nom AS programme, (SELECT COUNT(*) FROM projet p WHERE p.appel_id = a.id) AS nb_projets
-                                FROM appel a JOIN programme pr ON pr.id = a.programme_id ORDER BY a.archive, a.date_cloture DESC');
+                                FROM appel a JOIN programme pr ON pr.id = a.programme_id ORDER BY a.archive, a.date_cloture DESC, a.id DESC');
     }
 
     public function creerProgramme(string $nom, string $organisme, string $description): int

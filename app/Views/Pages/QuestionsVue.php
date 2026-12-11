@@ -2,16 +2,13 @@
 namespace App\Views\Pages;
 
 use App\Core\View;
-use App\Models\{Partenaire, Referentiel, Statistiques};
 use App\Views\Composants;
 
 /** Les 7 questions du sujet, chacune avec sa réponse calculée en direct. */
 final class QuestionsVue extends View
 {
     public function __construct(
-        private Statistiques $s,
-        private Partenaire $partenaires,
-        private Referentiel $ref,
+        private array $d,         // réponses et listes préparées par AnalyseController
         private string $pays,
         private int $partenaire,
         private array $projets,
@@ -27,16 +24,16 @@ final class QuestionsVue extends View
 
     protected function contenu(): void
     {
-        $c = $this->s->compteurs();
-        $e = $this->s->entonnoir();
-        $etabs = array_slice($this->s->repartition('etablissement'), 0, 5);
-        $regions = $this->s->repartition('region');
-        $programmes = array_filter($this->s->repartition('programme'), fn($p) => $p['acceptes'] + $p['refuses'] > 0);
+        $c = $this->d['compteurs'];
+        $e = $this->d['entonnoir'];
+        $etabs = array_slice($this->d['parEtablissement'], 0, 5);
+        $regions = $this->d['parRegion'];
+        $programmes = array_filter($this->d['parProgramme'], fn($p) => $p['acceptes'] + $p['refuses'] > 0);
         usort($programmes, fn($a, $b) => $b['acceptes'] / ($b['acceptes'] + $b['refuses']) <=> $a['acceptes'] / ($a['acceptes'] + $a['refuses']));
-        $nonSoumis = $this->s->causes(['non_soumission', 'abandon']);
-        $refus = $this->s->causes(['refus']);
-        $pays = array_slice($this->partenaires->parPays(), 0, 5);
-        $actifs = array_slice($this->partenaires->lister(), 0, 5);
+        $nonSoumis = $this->d['causesNonSoumission'];
+        $refus = $this->d['causesRefus'];
+        $pays = array_slice($this->d['partenairesParPays'], 0, 5);
+        $actifs = array_slice($this->d['partenaires'], 0, 5);
         $phrase = fn(array $lignes, string $cle, string $val) => implode(', ', array_map(fn($l) => e($l[$cle]) . ' (' . (int) $l[$val] . ')', $lignes));
 
         echo '<p class="discret">' . t('Réponses calculées à partir des déclarations validées, au :d.', ['d' => date_fr(date('Y-m-d'))]) . '</p>';
@@ -68,8 +65,8 @@ final class QuestionsVue extends View
 
         ob_start(); ?>
 <form method="get" action="<?= url('/questions') ?>" class="filtres">
-  <?= Composants::champ('select', 'pays', t('Pays'), $this->pays, $this->ref->pays(), ['placeholder' => t('Tous')]) ?>
-  <?= Composants::champ('select', 'partenaire', t('ou partenaire'), $this->partenaire ?: '', array_column(array_map(fn($p) => ['id' => $p['id'], 'l' => $p['nom'] . ' (' . $p['pays'] . ')'], $this->partenaires->lister()), 'l', 'id'), ['placeholder' => t('Tous')]) ?>
+  <?= Composants::champ('select', 'pays', t('Pays'), $this->pays, $this->d['pays'], ['placeholder' => t('Tous')]) ?>
+  <?= Composants::champ('select', 'partenaire', t('ou partenaire'), $this->partenaire ?: '', array_column(array_map(fn($p) => ['id' => $p['id'], 'l' => $p['nom'] . ' (' . $p['pays'] . ')'], $this->d['partenaires']), 'l', 'id'), ['placeholder' => t('Tous')]) ?>
   <div class="actions-formulaire"><button class="bouton"><?= t('Afficher les projets') ?></button></div>
 </form>
 <?php if ($this->pays !== '' || $this->partenaire): ?>

@@ -57,6 +57,7 @@ Hébergement PHP 8 et MySQL, avec **Apache** : les `.htaccess` (`Require all den
        'url_site'         => 'https://domaine.dz',
        'forcer_https'     => true,   // seulement si le site répond déjà en https://
        'email_expediteur' => 'Suivi des projets <noreply@domaine.dz>',
+       'double_authentification' => ['admin', 'ministere'],
    ];
    ```
    Le mode en ligne active :
@@ -88,8 +89,16 @@ app/Views/Pages/         une classe par page
 app/Identite/            IdentityProvider : DzdsSimule (démo) ou Dzds (vrai portail, config 'identite')
 app/lang/                fr.php, ar.php (RTL), en.php
 assets/                  CSS (design system), jQuery, Leaflet, polices et contours des pays en local
-stockage/                documents joints aux projets et journal des emails de démo (non servis directement)
+stockage/                documents des projets, photos de profil, emails de démo (jamais servis directement)
 ```
+
+**Règles MVC suivies partout**
+- **Modèle** (`app/Models/`) : toutes les requêtes SQL, les règles métier (droits, transitions de statut, vérifications)
+  et le rangement des fichiers sur le disque (documents, photos).
+- **Contrôleur** (`app/Controllers/`) : lit la requête, vérifie les droits et les données envoyées, appelle les
+  modèles, prépare **toutes** les données de la page dans des tableaux, puis choisit la vue ou redirige.
+- **Vue** (`app/Views/`) : des classes qui affichent ce qu'on leur donne. Une vue ne reçoit aucun objet modèle et
+  n'exécute aucune requête ; elle peut seulement lire des listes constantes (ex. `Projet::STATUTS`).
 
 ## Modules
 
@@ -123,8 +132,8 @@ et les tuiles OpenStreetMap, ce qui demande une connexion internet pendant la d�
 - Première connexion : la clé est affichée (et un lien `otpauth://`) ; elle n'est enregistrée qu'après un code juste.
 - Un code ne sert qu'une fois (pas de rejeu) ; 5 codes faux en 15 minutes renvoient au mot de passe.
 - Téléphone perdu : l'administrateur réinitialise la double authentification du compte (pas la sienne).
-- Rôles concernés : `double_authentification` dans `config.php`. Pour une démonstration sans téléphone,
-  `app/config.local.php` peut contenir `'double_authentification' => []`.
+- Désactivée par défaut (évaluation sur XAMPP avec `admin`/`admin`, sans téléphone) ; activée en ligne par
+  `'double_authentification' => ['admin', 'ministere']` dans `app/config.local.php`.
 
 **Limitation du débit** (`app/Models/Tentative.php`, table `tentative`)
 - Connexion : 5 échecs par identifiant et 20 par adresse IP en 15 minutes, puis réponse 429
@@ -159,8 +168,15 @@ et les tuiles OpenStreetMap, ce qui demande une connexion internet pendant la d�
 - Un administrateur ne peut ni changer son propre rôle ni archiver son propre compte.
 - `app/`, `database/` et `stockage/` sont inaccessibles depuis le navigateur (Apache, `.htaccess`).
 
-**Mise à jour d'un site déjà en ligne** : importer `database/securite.sql` une fois (phpMyAdmin :
-table `tentative`, colonnes de double authentification, table `journal_connexion`), puis
+**Profils** (`ProfilController`, table `profil`)
+- Photo : vraie image vérifiée (JPEG, PNG, WebP, 3 Mo), recadrée en carré de 400 px et ré-encodée en JPEG :
+  métadonnées (position GPS) et contenu caché effacés. Stockée dans `stockage/profils/`, servie avec contrôle d'accès.
+- Qui voit quel profil : soi-même ; ministère et administrateur, tout le monde ; gestionnaire, les comptes de son
+  établissement ; porteur, ses interlocuteurs (gestionnaires de son établissement).
+- ORCID vérifié avec sa clé de contrôle (ISO 7064 11,2), comme sur orcid.org.
+
+**Mise à jour d'un site déjà en ligne** : importer une fois, dans l'ordre, `database/securite.sql` (table
+`tentative`, colonnes de double authentification, table `journal_connexion`) puis `database/profils.sql`, puis
 ajouter `url_site` (et `forcer_https` si le site répond en HTTPS) dans `app/config.local.php`.
 
 Plan du projet : [docs/PLAN.md](docs/PLAN.md). Design system : [docs/design-system.md](docs/design-system.md).

@@ -113,7 +113,7 @@ final class Projet extends Model
                     e.sigle AS etablissement, r.nom AS region, CONCAT(u.prenom, ' ', u.nom) AS porteur,
                     pr.nom AS programme, a.intitule AS appel, a.date_cloture
                " . self::DEPUIS . " WHERE $where
-           ORDER BY (a.date_cloture >= CURDATE()) DESC, CASE WHEN a.date_cloture >= CURDATE() THEN a.date_cloture END, p.maj_le DESC
+           ORDER BY (a.date_cloture >= CURDATE()) DESC, CASE WHEN a.date_cloture >= CURDATE() THEN a.date_cloture END, p.maj_le DESC, p.id DESC
              $limite",
             $params
         );
@@ -129,6 +129,19 @@ final class Projet extends Model
             $compte[$l['statut']] = (int) $l['n'];
         }
         return $compte;
+    }
+
+    /**
+     * Empreinte des données visibles par l'utilisateur : change dès qu'un projet de son périmètre est créé,
+     * modifié, change de statut ou de validation. Sert à la mise à jour automatique des pages ouvertes.
+     */
+    public function version(array $u): string
+    {
+        [$where, $params] = self::perimetre($u);
+        $l = $this->ligne("SELECT COUNT(*) AS n, MAX(p.maj_le) AS maj,
+                                  (SELECT MAX(h.id) FROM historique_projet h JOIN projet p ON p.id = h.projet_id WHERE $where) AS h
+                             FROM projet p WHERE $where", [...$params, ...$params]);
+        return substr(sha1(implode('|', $l)), 0, 16);
     }
 
     public function trouver(int $id): ?array
@@ -251,10 +264,28 @@ final class Projet extends Model
             [$projetId, $type, $auteur, $userId, $contenu]);
     }
 
-    public function ajouterDocument(int $projetId, string $nom, string $chemin, string $mime, int $taille, int $userId): void
+    /**
+     * Range un document déjà vérifié par le contrôleur : nom de fichier aléatoire dans stockage/projets/{id}/
+     * (le nom d'origine n'est gardé qu'en base, nettoyé), ligne en base et trace dans l'historique.
+     * Renvoie faux si le fichier ne peut pas être écrit (dossier stockage/ non accessible en écriture).
+     */
+    public function ajouterDocument(int $projetId, string $fichierEnvoye, string $nomOrigine, string $ext, string $mime, int $taille, int $userId): bool
     {
+        $chemin = 'projets/' . $projetId . '/' . bin2hex(random_bytes(8)) . '.' . $ext;
+        @mkdir(RACINE . '/stockage/projets/' . $projetId, 0775, true);
+        if (!move_uploaded_file($fichierEnvoye, RACINE . '/stockage/' . $chemin)) return false;
+        $nom = mb_substr(preg_replace('/[^\p{L}\p{N} ._()\'-]/u', '', basename($nomOrigine)), 0, 150);
+        if (pathinfo($nom, PATHINFO_FILENAME) === '') $nom = 'document.' . $ext;
         $this->executer('INSERT INTO document (projet_id, nom, chemin, type_mime, taille) VALUES (?, ?, ?, ?, ?)', [$projetId, $nom, $chemin, $mime, $taille]);
         $this->journal($projetId, $userId, 'document', t('Document ajouté : :nom', ['nom' => $nom]));
+        return true;
+    }
+
+    /** Emplacement du fichier d'un document sur le disque, ou null s'il a disparu. */
+    public function fichierDocument(array $doc): ?string
+    {
+        $fichier = RACINE . '/stockage/' . $doc['chemin'];
+        return is_file($fichier) ? $fichier : null;
     }
 
     // --- Lectures de la fiche ------------------------------------------------------------------
@@ -269,12 +300,12 @@ final class Projet extends Model
     {
         return $this->lignes('SELECT pa.*, pp.role, pp.ajoute_le, py.nom AS pays, py.continent FROM projet_partenaire pp
                                 JOIN partenaire pa ON pa.id = pp.partenaire_id JOIN pays py ON py.code = pa.pays_code
-                               WHERE pp.projet_id = ? ORDER BY pp.ajoute_le', [$id]);
+                               WHERE pp.projet_id = ? ORDER BY pp.ajoute_le, pp.partenaire_id', [$id]);
     }
 
     public function documents(int $id): array
     {
-        return $this->lignes('SELECT * FROM document WHERE projet_id = ? AND archive = 0 ORDER BY cree_le DESC', [$id]);
+        return $this->lignes('SELECT * FROM document WHERE projet_id = ? AND archive = 0 ORDER BY cree_le DESC, id DESC', [$id]);
     }
 
     public function document(int $id): ?array
@@ -284,7 +315,7 @@ final class Projet extends Model
 
     public function commentaires(int $id): array
     {
-        return $this->lignes('SELECT * FROM commentaire WHERE projet_id = ? ORDER BY cree_le DESC', [$id]);
+        return $this->lignes('SELECT * FROM commentaire WHERE projet_id = ? ORDER BY cree_le DESC, id DESC', [$id]);
     }
 
     public function causes(int $id): array
@@ -337,7 +368,7 @@ final class Projet extends Model
                              FROM projet p JOIN appel a ON a.id = p.appel_id WHERE a.programme_id = ? AND p.id <> ?", [$p['programme_id'], $p['id']]);
         $cause = $this->ligne("SELECT c.libelle, COUNT(*) AS n FROM projet_cause pc JOIN cause_echec c ON c.id = pc.cause_id
                                  JOIN projet p ON p.id = pc.projet_id JOIN appel a ON a.id = p.appel_id
-                                WHERE a.programme_id = ? AND pc.type = 'refus' GROUP BY c.id ORDER BY n DESC LIMIT 1", [$p['programme_id']]);
+                                WHERE a.programme_id = ? AND pc.type = 'refus' GROUP BY c.id ORDER BY n DESC, c.id LIMIT 1", [$p['programme_id']]);
         return ['refus' => (int) $r['refus'], 'decisions' => (int) $r['decisions'], 'cause' => $cause['libelle'] ?? null];
     }
 
@@ -348,7 +379,7 @@ final class Projet extends Model
         return $this->lignes("SELECT p.id, p.titre, p.statut, a.intitule AS appel, a.date_cloture " . self::DEPUIS . "
                                WHERE $where AND p.archive = 0 AND p.statut IN ('intention','draft','preparation')
                                  AND a.date_cloture BETWEEN CURDATE() AND CURDATE() + INTERVAL ? DAY
-                            ORDER BY a.date_cloture", [...$params, $jours]);
+                            ORDER BY a.date_cloture, p.id", [...$params, $jours]);
     }
 
     /**
@@ -366,6 +397,6 @@ final class Projet extends Model
                                WHERE $where AND p.archive = 0 AND (
                                      (p.statut = 'intention' AND p.accompagnement_contacte_le IS NULL)
                                   OR (p.statut IN ('intention','draft') AND p.maj_le < NOW() - INTERVAL 30 DAY))
-                            ORDER BY p.accompagnement_contacte_le IS NOT NULL, p.maj_le", $params);
+                            ORDER BY p.accompagnement_contacte_le IS NOT NULL, p.maj_le, p.id", $params);
     }
 }
