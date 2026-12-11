@@ -45,8 +45,21 @@ Hébergement PHP 8 et MySQL, avec **Apache** : les `.htaccess` (`Require all den
 2. Créer la base chez l'hébergeur, puis importer `database/TDW.sql`. Si l'hébergeur interdit
    `CREATE DATABASE`, retirer les lignes `CREATE DATABASE` et `USE` en tête du script et importer
    dans la base créée.
-3. Copier `app/config.local.exemple.php` en `app/config.local.php` et y mettre les identifiants
-   de la base. Ce fichier n'est pas versionné et active le mode en ligne :
+3. Créer `app/config.local.php` sur le serveur (jamais dans le dépôt : il est dans `.gitignore`).
+   Il ne contient que les réglages qui changent ; tout le reste vient de `app/config.php` :
+   ```php
+   <?php
+   return [
+       'db' => ['dsn' => 'mysql:host=localhost;dbname=compte_TDW;charset=utf8mb4',
+                'utilisateur' => 'compte_tdw', 'mot_de_passe' => '…'],
+       'en_ligne'         => true,
+       'emails_demo'      => false,
+       'url_site'         => 'https://domaine.dz',
+       'forcer_https'     => true,   // seulement si le site répond déjà en https://
+       'email_expediteur' => 'Suivi des projets <noreply@domaine.dz>',
+   ];
+   ```
+   Le mode en ligne active :
    - bandeau « projet universitaire, données fictives » ;
    - aucune indexation par les moteurs de recherche ;
    - portail DZDS simulé coupé, car il permet d'entrer dans n'importe quel compte de test ;

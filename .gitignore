@@ -2,3 +2,4 @@ stockage/emails.log
 .claude/
 app/config.local.php
 en-ligne/
+stockage/dernier-email.html

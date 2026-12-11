@@ -1,7 +1,7 @@
 <?php
 namespace App\Controllers;
 
-use App\Core\{Controller, Session, Totp};
+use App\Core\{Controller, Courriel, Session, Totp};
 use App\Identite\{Dzds, DzdsSimule, IdentityProvider};
 use App\Models\{JournalConnexion, Projet, Referentiel, Tentative, Utilisateur};
 use App\Views\Pages\{CodeVue, ConnexionVue, InscriptionVue, MessageVue};
@@ -226,12 +226,17 @@ final class AuthController extends Controller
         // L'adresse du site vient de la configuration et pas de l'en-tête Host envoyé par le navigateur :
         // sinon un attaquant pourrait faire pointer le lien de confirmation vers son propre domaine
         $lien = adresse_site() . url('/inscription/confirmer/' . $jeton);
-        $message = t('Bonjour :prenom,', ['prenom' => $d['prenom']]) . "\n\n" . t('Confirmez votre compte dans les 24 heures :') . "\n$lien\n";
-        $entetes = "MIME-Version: 1.0\r\nContent-Type: text/plain; charset=utf-8";
-        if (config('email_expediteur')) $entetes .= "\r\nFrom: " . config('email_expediteur');
-        @mail($d['email'], mb_encode_mimeheader(t('Confirmez votre compte'), 'UTF-8'), $message, $entetes);
-        // Journal des emails seulement en démonstration (XAMPP sans messagerie) : il contient des liens de confirmation
-        if (config('emails_demo')) file_put_contents(RACINE . '/stockage/emails.log', date('c') . " → {$d['email']}\n$message\n", FILE_APPEND);
+        // Email aux couleurs de la plateforme (HTML + version texte) ; expéditeur : 'email_expediteur' de la configuration
+        Courriel::envoyer($d['email'], t('Confirmez votre compte'), [
+            'titre' => t('Confirmez votre adresse email'),
+            'apercu' => t('Un dernier clic pour activer votre compte porteur de projet.'),
+            'salutation' => t('Bonjour :prenom,', ['prenom' => $d['prenom']]),
+            'paragraphe' => t('Votre compte porteur de projet a bien été créé. Confirmez votre adresse pour l\'activer : vous pourrez ensuite déclarer vos idées et vos projets, et suivre chaque décision.'),
+            'bouton_libelle' => t('Confirmer mon adresse'),
+            'bouton_lien' => $lien,
+            'duree' => t('Lien valable 24 heures'),
+            'note_securite' => t('Vous n\'avez pas créé de compte ? Ignorez ce message : sans confirmation, le compte est supprimé automatiquement.'),
+        ]);
 
         (new MessageVue(t('Confirmez votre adresse email'),
             t('Un lien de confirmation a été envoyé à :email. Sans confirmation dans les 24 heures, le compte est supprimé.', ['email' => $d['email']]),

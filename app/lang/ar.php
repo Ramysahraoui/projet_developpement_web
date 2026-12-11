@@ -547,4 +547,13 @@ return [
     'Étape expirée. Reconnectez-vous.' => 'انتهت المهلة. سجّل الدخول من جديد.',
     'Événement' => 'الحدث',
     'menu.connexions' => 'سجل الدخول',
+    'MESRS · Algérie' => 'وزارة التعليم العالي · الجزائر',
+    'Le bouton ne fonctionne pas ? Copiez ce lien dans votre navigateur :' => 'الزر لا يعمل؟ انسخ هذا الرابط في متصفحك:',
+    'Liens utiles' => 'روابط مفيدة',
+    'Message automatique envoyé par :a : merci de ne pas y répondre.' => 'رسالة آلية مرسلة من :a: يرجى عدم الرد عليها.',
+    'la plateforme' => 'المنصة',
+    'Un dernier clic pour activer votre compte porteur de projet.' => 'نقرة أخيرة لتفعيل حساب حامل المشروع.',
+    'Votre compte porteur de projet a bien été créé. Confirmez votre adresse pour l\'activer : vous pourrez ensuite déclarer vos idées et vos projets, et suivre chaque décision.' => 'تم إنشاء حساب حامل المشروع. أكّد عنوانك لتفعيله: ستتمكن بعدها من التصريح بأفكارك ومشاريعك ومتابعة كل قرار.',
+    'Lien valable 24 heures' => 'الرابط صالح 24 ساعة',
+    'Vous n\'avez pas créé de compte ? Ignorez ce message : sans confirmation, le compte est supprimé automatiquement.' => 'لم تنشئ حسابًا؟ تجاهل هذه الرسالة: دون تأكيد، يُحذف الحساب تلقائيًا.',
 ];

@@ -547,4 +547,13 @@ return [
     'Étape expirée. Reconnectez-vous.' => 'Step expired. Please sign in again.',
     'Événement' => 'Event',
     'menu.connexions' => 'Sign-in log',
+    'MESRS · Algérie' => 'MESRS · Algeria',
+    'Le bouton ne fonctionne pas ? Copiez ce lien dans votre navigateur :' => 'The button does not work? Copy this link into your browser:',
+    'Liens utiles' => 'Useful links',
+    'Message automatique envoyé par :a : merci de ne pas y répondre.' => 'Automatic message sent by :a: please do not reply.',
+    'la plateforme' => 'the platform',
+    'Un dernier clic pour activer votre compte porteur de projet.' => 'One last click to activate your project holder account.',
+    'Votre compte porteur de projet a bien été créé. Confirmez votre adresse pour l\'activer : vous pourrez ensuite déclarer vos idées et vos projets, et suivre chaque décision.' => 'Your project holder account has been created. Confirm your address to activate it: you will then be able to declare your ideas and projects, and follow every decision.',
+    'Lien valable 24 heures' => 'Link valid for 24 hours',
+    'Vous n\'avez pas créé de compte ? Ignorez ce message : sans confirmation, le compte est supprimé automatiquement.' => 'Did not create an account? Ignore this message: without confirmation, the account is deleted automatically.',
 ];
