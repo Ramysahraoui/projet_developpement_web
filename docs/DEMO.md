@@ -10,10 +10,9 @@ Durée visée : 15 minutes. Les données de démonstration sont datées au 06/12
 - [ ] Connexion internet active : les tuiles de la carte viennent d'OpenStreetMap
 - [ ] Deux onglets : un pour le porteur, un pour le ministère (navigation privée pour le second)
 
-> **Double authentification** : `admin` et `ministere` demandent un code à 6 chiffres après le mot de
-> passe. Avant la démonstration, connectez-vous une fois avec chacun et associez le compte à
-> Google Authenticator sur votre téléphone (clé affichée à la première connexion). Sans téléphone,
-> mettez `'double_authentification' => []` dans `app/config.local.php` pour la séance.
+> **Double authentification** : désactivée sur XAMPP (connexion directe avec `admin`/`admin`). En ligne, elle
+> est activée dans `app/config.local.php` : `admin` et `ministere` demandent alors un code à 6 chiffres
+> (Google Authenticator), la clé étant affichée à la première connexion.
 
 ## 1. Accueil public et comptes (2 min)
 
@@ -25,6 +24,14 @@ Durée visée : 15 minutes. Les données de démonstration sont datées au 06/12
 3. **Se connecter avec Dzair Digital Services** : choisir *Amine Kaci* sur le portail simulé.
    Il n'a pas de compte : l'inscription s'ouvre pré-remplie (nom, email, NIN), email déjà vérifié.
    Choisir *Samira Benali* à la place connecte directement au compte `user`.
+
+### Profils et interlocuteur (1 min)
+
+- `user` : sur l'accueil, la carte **« Votre interlocuteur »** (Karim Haddad, sa fonction, son téléphone).
+  En bas du menu, **Mon profil** : ce que la plateforme sait déjà, ce qu'il reste à compléter, taux de
+  complétion ; ajouter une photo (recadrée et nettoyée de ses métadonnées).
+- `gestionnaire` : sur la fiche d'un projet de Samira Benali, la carte **« Porteur du projet »** avec sa photo,
+  son grade et son laboratoire ; « Voir le profil ».
 
 ## 2. Porteur : un projet de bout en bout (4 min)
 

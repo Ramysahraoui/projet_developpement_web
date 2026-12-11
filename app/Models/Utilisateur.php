@@ -5,8 +5,8 @@ use App\Core\Model;
 
 final class Utilisateur extends Model
 {
-    private const CHAMPS = 'u.*, e.sigle AS etablissement';
-    private const DEPUIS = 'FROM utilisateur u LEFT JOIN etablissement e ON e.id = u.etablissement_id';
+    private const CHAMPS = 'u.*, e.sigle AS etablissement, pr.photo';
+    private const DEPUIS = 'FROM utilisateur u LEFT JOIN etablissement e ON e.id = u.etablissement_id LEFT JOIN profil pr ON pr.utilisateur_id = u.id';
 
     /** Recherche par identifiant ou par email (comparaison exacte : utf8mb4_bin). */
     public function parIdentifiant(string $identifiant): ?array

@@ -33,8 +33,10 @@ return [
     // et 3 échecs de connexion en 30 minutes au lieu de 5 en 15
     'roles_privilegies' => ['admin', 'ministere', 'gestionnaire'],
     'session_privilegiee' => ['inactivite' => 15 * 60, 'duree_max' => 4 * 3600],
-    // Double authentification (code à 6 chiffres d'une application comme Google Authenticator) obligatoire pour ces rôles
-    'double_authentification' => ['admin', 'ministere'],
+    // Double authentification (code à 6 chiffres d'une application comme Google Authenticator) pour ces rôles.
+    // Vide par défaut : l'évaluation sur XAMPP se fait avec admin/admin sans téléphone. En ligne, l'activer dans
+    // app/config.local.php : 'double_authentification' => ['admin', 'ministere'].
+    'double_authentification' => [],
 
     // Pièces jointes : stockage/ (inaccessible depuis le navigateur)
     'documents'     => [

@@ -29,6 +29,14 @@ if (dzds_disponible()) {
 $routeur->get('/espace', 'EspaceController@index');
 $routeur->get('/maj', 'EspaceController@version'); // mise à jour automatique des pages ouvertes
 
+// Profils
+$routeur->get('/profil', 'ProfilController@monProfil');
+$routeur->post('/profil', 'ProfilController@enregistrer');
+$routeur->post('/profil/photo', 'ProfilController@photo');
+$routeur->post('/profil/photo/supprimer', 'ProfilController@supprimerPhoto');
+$routeur->get('/profils/{id}', 'ProfilController@voir');
+$routeur->get('/profils/{id}/photo', 'ProfilController@image');
+
 // Projets (§1, §2) — la même liste sert au porteur, au gestionnaire et au ministère (§3)
 $routeur->get('/projets', 'ProjetController@index');
 $routeur->get('/etablissement/projets', 'ProjetController@index');

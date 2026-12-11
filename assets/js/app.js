@@ -161,6 +161,9 @@ $(function () {
 
   $(document).on('click', '.js-imprimer', function () { window.print(); });
 
+  // Photo de profil : envoyée dès qu'elle est choisie (sans JavaScript, un bouton « Envoyer » apparaît)
+  $(document).on('change', '.js-envoi-auto', function () { if (this.files.length) this.form.submit(); });
+
   // Bord de défilement : l'en-tête translucide ne se détache que lorsque du contenu passe dessous
   var defile = function () { document.body.classList.toggle('defile', window.scrollY > 0); };
   window.addEventListener('scroll', defile, { passive: true }); defile();

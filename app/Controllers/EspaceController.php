@@ -18,7 +18,8 @@ final class EspaceController extends Controller
 
         $vue = new EspaceVue($u, $projets->compterParStatut($u), $lignes, $total, $page, $filtres, $projets->echeancesProches($u),
             $u['role'] === 'gestionnaire' ? count($projets->lister($u, ['validation' => 'en_attente', 'clos' => '1'])[0]) : 0,
-            $u['role'] === 'gestionnaire' ? count($projets->aAccompagner($u)) : 0);
+            $u['role'] === 'gestionnaire' ? count($projets->aAccompagner($u)) : 0,
+            $u['role'] === 'porteur' && $u['etablissement_id'] ? (new \App\Models\Profil())->interlocuteurs((int) $u['etablissement_id']) : []);
         if ($this->estAjax()) {
             echo $vue->listeProjets(); // filtres et pagination rechargent seulement la liste
             return;

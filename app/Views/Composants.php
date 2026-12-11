@@ -29,6 +29,41 @@ final class Composants
         return '<div class="alerte alerte-' . e($type) . '" role="' . $role . '">' . e($message) . '</div>';
     }
 
+    /**
+     * Avatar : la photo du profil (servie par /profils/{id}/photo, avec contrôle d'accès) ou, à défaut, les initiales.
+     * $p : id, prenom, nom, photo. Texte alternatif vide : le nom est toujours écrit à côté.
+     */
+    public static function avatar(array $p, string $taille = 'moyen'): string
+    {
+        $initiales = mb_strtoupper(mb_substr((string) $p['prenom'], 0, 1) . mb_substr((string) $p['nom'], 0, 1));
+        return '<span class="avatar avatar-' . e($taille) . '" aria-hidden="true">'
+            . (!empty($p['photo'])
+                ? '<img src="' . e(url('/profils/' . (int) $p['id'] . '/photo') . '?v=' . substr(md5((string) $p['photo']), 0, 8)) . '" alt="" loading="lazy">'
+                : e($initiales))
+            . '</span>';
+    }
+
+    /**
+     * Carte d'une personne : « Votre interlocuteur » (gestionnaire, vu par le porteur) ou « Porteur du projet »
+     * (vu par l'établissement et le ministère). Photo, nom, fonction ou grade, début de la présentation, contacts.
+     */
+    public static function carteContact(array $p, string $titre, bool $lienProfil = true): string
+    {
+        $porteur = $p['role'] === 'porteur';
+        $sousTitre = $porteur ? ($p['grade'] ? t('grade.' . $p['grade']) : t('role.porteur')) . ($p['laboratoire'] ? ' · ' . $p['laboratoire'] : '')
+                              : ($p['fonction'] ?: t('role.' . $p['role']));
+        $presentation = (string) $p['presentation'];
+        if (mb_strlen($presentation) > 170) $presentation = rtrim(mb_substr($presentation, 0, 165)) . '…';
+        return '<section class="carte carte-contact"><h3>' . e($titre) . '</h3>'
+            . '<div class="contact-tete">' . self::avatar($p, 'moyen') . '<span><strong>' . e($p['prenom'] . ' ' . $p['nom']) . '</strong>'
+            . '<small>' . e($sousTitre) . '</small></span></div>'
+            . ($presentation !== '' ? '<p class="contact-presentation">' . e($presentation) . '</p>' : '')
+            . '<div class="contact-actions"><a class="bouton bouton-plein bouton-petit" href="mailto:' . e($p['email']) . '">' . e(t('Écrire')) . '</a>'
+            . ($p['telephone'] ? '<a class="bouton bouton-secondaire bouton-petit" dir="ltr" href="tel:' . e(preg_replace('/[^0-9+]/', '', $p['telephone'])) . '">' . e($p['telephone']) . '</a>' : '')
+            . ($lienProfil ? '<a class="bouton bouton-secondaire bouton-petit" href="' . e(url('/profils/' . (int) $p['id'])) . '">' . e(t('Voir le profil')) . '</a>' : '')
+            . '</div></section>';
+    }
+
     /** $focus : id d'une fenêtre de détail (voir focus()) ; l'indicateur devient alors un bouton qui l'ouvre. */
     public static function indicateur(string $libelle, string|int $valeur, string $detail = '', ?string $focus = null): string
     {

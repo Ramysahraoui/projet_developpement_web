@@ -49,6 +49,8 @@ final class FicheProjetVue extends View
       <?php $this->historique(); ?>
     </div>
     <aside class="fiche-laterale">
+      <?php foreach ($this->d['interlocuteurs'] as $i): ?><?= Composants::carteContact($i, t('Votre interlocuteur')) ?><?php endforeach; ?>
+      <?php if ($this->d['porteurProfil']): ?><?= Composants::carteContact($this->d['porteurProfil'], t('Porteur du projet')) ?><?php endif; ?>
       <?php $this->aideDecision($gerer); ?>
       <?php $this->besoinsEtCauses(); ?>
       <?php if ($this->u['role'] === 'gestionnaire' && $p['validation'] === 'en_attente'): ?>

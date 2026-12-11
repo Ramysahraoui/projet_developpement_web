@@ -187,7 +187,12 @@ final class ProjetController extends Controller
         $p = $this->projet((int) $id, $u);
         $partenaires = $this->projets->partenaires($p['id']);
         $annuaire = new Partenaire();
+        // Le porteur voit son interlocuteur ; l'établissement et le ministère voient le porteur
+        $profils = new \App\Models\Profil();
+        $porteurProfil = $u['role'] !== 'porteur' ? $profils->trouver((int) $p['porteur_id']) : null;
         (new FicheProjetVue($u, $p, [
+            'interlocuteurs' => $u['role'] === 'porteur' ? $profils->interlocuteurs((int) $p['etablissement_id']) : [],
+            'porteurProfil' => $porteurProfil && $profils->peutVoir($u, $porteurProfil) ? $porteurProfil : null,
             'peutGerer'     => $this->projets->peutGerer($u, $p),
             'partenaires'   => $partenaires,
             'historique'    => $this->projets->historique($p['id']),

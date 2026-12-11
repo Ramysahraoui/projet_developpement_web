@@ -71,6 +71,7 @@ final class Session
             'id' => (int) $u['id'], 'nom' => $u['nom'], 'prenom' => $u['prenom'],
             'role' => $u['role'], 'etablissement_id' => $u['etablissement_id'],
             'etablissement' => $u['etablissement'] ?? null,
+            'photo' => $u['photo'] ?? null,
         ];
     }
 

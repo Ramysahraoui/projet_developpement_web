@@ -73,6 +73,10 @@ final class Layout
         <a href="<?= url($chemin) ?>"<?= $chemin === $actif ? ' class="actif" aria-current="page"' : '' ?>><?= t($cle) ?></a>
       <?php endforeach; ?>
     </nav>
+    <a class="menu-profil<?= $courant === '/profil' ? ' actif' : '' ?>" href="<?= url('/profil') ?>"<?= $courant === '/profil' ? ' aria-current="page"' : '' ?>>
+      <?= Composants::avatar($u, 'petit') ?>
+      <span><strong><?= e($u['prenom'] . ' ' . $u['nom']) ?></strong><small><?= t('Mon profil') ?></small></span>
+    </a>
   </aside>
   <div class="principal">
     <header class="barre-haut">

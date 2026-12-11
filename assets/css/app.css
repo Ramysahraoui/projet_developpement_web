@@ -1055,3 +1055,63 @@ html:has(dialog.focus[open]) { overflow: hidden; }
   dialog.focus { background: #fff; backdrop-filter: none; } dialog.focus::backdrop { backdrop-filter: none; background: rgb(5 17 12 / .5); }
 }
 @media print { dialog.focus, .bouton-agrandir, .focus-indice { display: none !important; } }
+
+/* Profils et interlocuteur ------------------------------------------------------------------------- */
+.avatar { display: inline-grid; place-items: center; flex: none; overflow: hidden; border-radius: 50%;
+  background: linear-gradient(160deg, var(--vert-500), var(--accent-defaut)); color: #fff; font-weight: 800; letter-spacing: .02em;
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / .35), 0 0 0 3px #fff, 0 0 0 4px rgb(11 61 42 / .12); }
+.avatar img { inline-size: 100%; block-size: 100%; object-fit: cover; }
+.avatar-petit { inline-size: 36px; block-size: 36px; font-size: 13px; box-shadow: inset 0 1px 0 rgb(255 255 255 / .35), 0 0 0 2px rgb(255 255 255 / .25); }
+.avatar-moyen { inline-size: 56px; block-size: 56px; font-size: 19px; }
+.avatar-grand { inline-size: 128px; block-size: 128px; font-size: 42px; box-shadow: inset 0 1px 0 rgb(255 255 255 / .35), 0 0 0 6px #fff, 0 0 0 7px rgb(11 61 42 / .12), 0 12px 30px rgb(11 61 42 / .18); }
+
+.profil-grille { display: grid; grid-template-columns: minmax(260px, 340px) minmax(0, 1fr); gap: var(--espace-24); align-items: start; }
+.profil-identite { display: grid; justify-items: center; text-align: center; gap: var(--espace-8); padding-block: var(--espace-32); }
+.profil-identite h2 { margin: var(--espace-12) 0 0; font-size: 24px; font-weight: 800; letter-spacing: -0.02em; }
+.profil-titre { margin: 0; color: var(--accent-defaut); font-weight: 700; }
+.profil-etab { margin: 0; color: #000; font-size: 14px; }
+.profil-badges { display: flex; flex-wrap: wrap; justify-content: center; gap: var(--espace-8); margin-block: var(--espace-8); }
+.badge-verifie, .badge-neutre { display: inline-flex; align-items: center; gap: 6px; padding: 3px var(--espace-12); border-radius: var(--rayon-pilule); font-size: 13px; font-weight: 700; }
+.badge-verifie { background: var(--accent-subtil); color: var(--accent-defaut); }
+.badge-verifie::before { content: "✓"; }
+.badge-neutre { background: var(--fond-subtil); color: var(--texte-secondaire); font-weight: 600; }
+/* Anneau de complétion : un dégradé conique, sans bibliothèque */
+.completion { display: grid; grid-template-columns: auto 1fr; align-items: center; gap: var(--espace-12); text-align: start; margin-block: var(--espace-8);
+  padding: var(--espace-12); border-radius: 20px; background: var(--fond-page); font-size: 13px; color: var(--texte-secondaire); }
+.completion-anneau { display: grid; place-items: center; inline-size: 56px; block-size: 56px; border-radius: 50%;
+  background: radial-gradient(closest-side, #fff 76%, transparent 78%), conic-gradient(var(--accent-defaut) calc(var(--taux) * 1%), var(--fond-subtil) 0); }
+.completion-anneau strong { font-size: 13px; color: #000; }
+.profil-photo { display: grid; justify-items: center; gap: var(--espace-8); }
+.bouton-fichier { position: relative; overflow: hidden; cursor: pointer; }
+.bouton-fichier input { position: absolute; inset: 0; opacity: 0; cursor: pointer; font-size: 0; }
+.bouton-fichier:focus-within { outline: 2px solid var(--accent-vif); outline-offset: 2px; }
+.bouton-lien { border: 0; background: none; padding: var(--espace-4); color: var(--danger-defaut); font: inherit; font-size: 14px; font-weight: 600; cursor: pointer; text-decoration: underline; text-underline-offset: 3px; }
+.profil-aide { margin: 0; font-size: 12px; max-inline-size: 30ch; }
+.profil-sous-titre { margin-block-start: var(--espace-32); }
+.profil-presentation { margin: 0 0 var(--espace-24); font-size: 17px; line-height: 1.55; color: #000; }
+.profil-contact { display: flex; flex-wrap: wrap; justify-content: center; gap: var(--espace-8); margin-block-start: var(--espace-8); }
+.pastilles { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: var(--espace-8); }
+.pastilles li { padding: 6px var(--espace-16); border-radius: var(--rayon-pilule); background: var(--accent-subtil); color: var(--accent-defaut); font-weight: 700; font-size: 14px; }
+
+.interlocuteurs { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(360px, 100%), 1fr)); gap: var(--espace-16); }
+.carte-contact h3 { margin: 0 0 var(--espace-16); color: var(--accent-defaut) !important; font-size: 14px; font-weight: 700; }
+.contact-tete { display: flex; align-items: center; gap: var(--espace-16); }
+.contact-tete span { display: grid; }
+.contact-tete strong { font-size: 18px; color: #000; }
+.contact-tete small { color: var(--accent-defaut); font-weight: 600; font-size: 14px; }
+.contact-presentation { margin: var(--espace-16) 0 0; color: #000; font-size: 15px; line-height: 1.5; }
+.contact-actions { display: flex; flex-wrap: wrap; gap: var(--espace-8); margin-block-start: var(--espace-16); }
+
+/* Carte de profil en bas du menu latéral */
+.menu-profil { display: flex; align-items: center; gap: var(--espace-12); margin-block-start: var(--espace-24); padding: var(--espace-8) var(--espace-12);
+  border-radius: var(--rayon-pilule); color: #fff; text-decoration: none; background: rgb(255 255 255 / .06);
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / .1); transition: background-color 150ms; }
+.menu-profil:hover, .menu-profil.actif { background: rgb(255 255 255 / .14); }
+.menu-profil span { display: grid; min-inline-size: 0; }
+.menu-profil strong { font-size: 14px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.menu-profil small { color: var(--vert-100); font-size: 12px; }
+@media (min-width: 761px) {
+  .gabarit-app > .sidebar { display: flex; flex-direction: column; }
+  .gabarit-app > .sidebar .menu-profil { margin-block-start: auto; }
+}
+@media (max-width: 900px) { .profil-grille { grid-template-columns: 1fr; } }
