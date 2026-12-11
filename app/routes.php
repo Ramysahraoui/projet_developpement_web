@@ -27,6 +27,7 @@ if (dzds_disponible()) {
 
 // Espace connecté
 $routeur->get('/espace', 'EspaceController@index');
+$routeur->get('/maj', 'EspaceController@version'); // mise à jour automatique des pages ouvertes
 
 // Projets (§1, §2) — la même liste sert au porteur, au gestionnaire et au ministère (§3)
 $routeur->get('/projets', 'ProjetController@index');

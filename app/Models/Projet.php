@@ -131,6 +131,19 @@ final class Projet extends Model
         return $compte;
     }
 
+    /**
+     * Empreinte des données visibles par l'utilisateur : change dès qu'un projet de son périmètre est créé,
+     * modifié, change de statut ou de validation. Sert à la mise à jour automatique des pages ouvertes.
+     */
+    public function version(array $u): string
+    {
+        [$where, $params] = self::perimetre($u);
+        $l = $this->ligne("SELECT COUNT(*) AS n, MAX(p.maj_le) AS maj,
+                                  (SELECT MAX(h.id) FROM historique_projet h JOIN projet p ON p.id = h.projet_id WHERE $where) AS h
+                             FROM projet p WHERE $where", [...$params, ...$params]);
+        return substr(sha1(implode('|', $l)), 0, 16);
+    }
+
     public function trouver(int $id): ?array
     {
         return $this->ligne(

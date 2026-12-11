@@ -72,6 +72,7 @@ $(function () {
 
   // Menu latéral sur mobile : état annoncé aux lecteurs d'écran, Échap le referme
   $('[data-bascule]').on('click', function () {
+    if (!window.matchMedia('(max-width: 760px)').matches) return; // ordinateur : géré par data-replier
     var ouvert = $($(this).data('bascule')).toggleClass('ouvert').hasClass('ouvert');
     $(this).attr('aria-expanded', ouvert);
   });
@@ -114,19 +115,19 @@ $(function () {
 
   // Filtres : recharge la zone cible sans recharger la page, et garde l'adresse à jour.
   // Réponse rapide (< 150 ms) : rien ne bouge. Sinon : squelette à la place du contenu.
-  function charger($cible, adresse) {
+  function charger($cible, adresse, discret) {
     var precedente = $cible.data('requete');
     if (precedente) precedente.abort();
     clearTimeout($cible.data('minuteurSquelette'));
     $cible.addClass('chargement').attr('aria-busy', 'true');
-    $cible.data('minuteurSquelette', setTimeout(function () {
+    if (!discret) $cible.data('minuteurSquelette', setTimeout(function () {
       if ($cible.data('avant') === undefined) $cible.data('avant', $cible.html());
       $cible.html(squelette($cible) + '<span class="sr-only" role="status">' + CHARGEMENT + '</span>');
     }, 150));
     var requete = $.get(adresse).done(function (html) {
       $cible.html(html);
       history.replaceState(null, '', adresse);
-      Mouvement.rejouer($cible[0], 'apparition');
+      if (!discret) Mouvement.rejouer($cible[0], 'apparition');
       Mouvement.observer($cible[0]);
     }).fail(function (x, statut) {
       // Échec réseau : on remet ce qui était affiché plutôt que de laisser un squelette vide
@@ -179,72 +180,145 @@ $(function () {
 
   Mouvement.observer(document);
 
-  /* Sélecteur de langue : un curseur de verre qu'on peut attraper et faire glisser.
-     Survol : il grossit. Appui maintenu : il suit la souris (ou le doigt), avec une résistance aux bords.
-     Relâché : il se pose sur la langue la plus proche, puis la page change de langue. Clavier : liens normaux. */
-  document.querySelectorAll('.langues').forEach(function (nav) {
-    var curseur = nav.querySelector('.langues-curseur');
-    var liens = Array.prototype.slice.call(nav.querySelectorAll('a'));
+  /* Curseur de verre : une goutte translucide qu'on peut attraper et faire glisser (sélecteur de langue à
+     l'horizontale, menu latéral à la verticale). Survol : elle grossit. Appui maintenu : elle suit la souris
+     ou le doigt, avec une résistance aux bords. Relâchée : elle se pose sur l'entrée la plus proche, puis la
+     page s'ouvre. Clavier : les liens fonctionnent normalement. */
+  function curseurDeVerre(conteneur, curseur, vertical) {
+    var liens = Array.prototype.slice.call(conteneur.querySelectorAll('a'));
     if (!curseur || !liens.length) return;
-    var actif = liens.filter(function (a) { return a.hasAttribute('aria-current'); })[0] || liens[0];
-    var x = 0, depart = null, x0 = 0, glisse = false, annulerClic = false;
+    var actif = liens.filter(function (a) { return a.hasAttribute('aria-current'); })[0] || null;
+    var pos = 0, depart = null, pos0 = 0, glisse = false, annulerClic = false;
+    var debut = function (a) { return vertical ? a.offsetTop : a.offsetLeft; };
+    var taille = function (a) { return vertical ? a.offsetHeight : a.offsetWidth; };
+    var deplacer = function (p) { pos = p; curseur.style.transform = (vertical ? 'translateY(' : 'translateX(') + p + 'px)'; };
 
     function placer(a, anime) {
       curseur.classList.toggle('sans-transition', !anime);
-      curseur.style.inlineSize = a.offsetWidth + 'px';
-      x = a.offsetLeft;
-      curseur.style.transform = 'translateX(' + x + 'px)';
+      curseur.style[vertical ? 'blockSize' : 'inlineSize'] = taille(a) + 'px';
+      deplacer(debut(a));
     }
-    function plusProche(px) {
-      var centre = px + curseur.offsetWidth / 2;
-      return liens.reduce(function (m, a) { return Math.abs(a.offsetLeft + a.offsetWidth / 2 - centre) < Math.abs(m.offsetLeft + m.offsetWidth / 2 - centre) ? a : m; });
+    function plusProche(p) {
+      var centre = p + (vertical ? curseur.offsetHeight : curseur.offsetWidth) / 2;
+      return liens.reduce(function (m, a) { return Math.abs(debut(a) + taille(a) / 2 - centre) < Math.abs(debut(m) + taille(m) / 2 - centre) ? a : m; });
     }
     function choisir(a) {
       placer(a, true);
+      conteneur.classList.add('a-une-cible');
       if (a === actif) return;
       liens.forEach(function (l) { l.classList.toggle('cible', l === a); });
       setTimeout(function () { window.location.href = a.href; }, Mouvement.reduit ? 0 : 260);
     }
-    placer(actif, false);
-    requestAnimationFrame(function () { curseur.classList.remove('sans-transition'); nav.classList.add('pret'); });
-    window.addEventListener('resize', function () { placer(actif, false); });
+    // Sans entrée active (page hors menu), la goutte reste cachée jusqu'au premier choix
+    if (actif) { placer(actif, false); conteneur.classList.add('a-une-cible'); }
+    requestAnimationFrame(function () { curseur.classList.remove('sans-transition'); });
+    window.addEventListener('resize', function () { if (actif) placer(actif, false); });
+    // Menu fermé au chargement (téléphone) ou replié : mesures nulles ; on replace la goutte quand il réapparaît
+    if ('ResizeObserver' in window) new ResizeObserver(function () { if (actif && depart === null) placer(actif, false); }).observe(conteneur);
 
-    nav.addEventListener('pointerdown', function (e) {
+    conteneur.addEventListener('pointerdown', function (e) {
       if (e.button !== 0) return;
-      depart = e.clientX; x0 = x; glisse = false;
-      nav.setPointerCapture(e.pointerId);
-      nav.classList.add('saisi');
+      depart = vertical ? e.clientY : e.clientX; pos0 = pos; glisse = false;
+      if (!actif) { var a0 = e.target.closest('a'); if (a0) { placer(a0, false); pos0 = pos; conteneur.classList.add('a-une-cible'); } }
+      conteneur.setPointerCapture(e.pointerId);
+      conteneur.classList.add('saisi');
     });
-    nav.addEventListener('pointermove', function (e) {
+    conteneur.addEventListener('pointermove', function (e) {
       if (depart === null) return;
-      var dx = e.clientX - depart;
-      if (!glisse && Math.abs(dx) < 4) return;
+      var d = (vertical ? e.clientY : e.clientX) - depart;
+      if (!glisse && Math.abs(d) < 4) return;
       glisse = true;
-      var min = liens[0].offsetLeft, max = liens[liens.length - 1].offsetLeft + liens[liens.length - 1].offsetWidth - curseur.offsetWidth;
-      var nx = x0 + dx;
+      var dernier = liens[liens.length - 1];
+      var min = debut(liens[0]), max = debut(dernier) + taille(dernier) - (vertical ? curseur.offsetHeight : curseur.offsetWidth);
+      var p = pos0 + d;
       // Au-delà des bords, le verre résiste au lieu de s'arrêter net
-      if (nx < min) nx = min - Math.sqrt(min - nx) * 2;
-      if (nx > max) nx = max + Math.sqrt(nx - max) * 2;
+      if (p < min) p = min - Math.sqrt(min - p) * 2;
+      if (p > max) p = max + Math.sqrt(p - max) * 2;
       curseur.classList.add('sans-transition');
-      curseur.style.transform = 'translateX(' + nx + 'px)';
-      x = nx;
+      deplacer(p);
     });
-    function relacher(e) {
+    conteneur.addEventListener('pointerup', function (e) {
       if (depart === null) return;
-      nav.classList.remove('saisi');
+      conteneur.classList.remove('saisi');
       depart = null;
       annulerClic = true; // le choix est fait ici ; le clic natif qui suit est ignoré
-      if (glisse) { choisir(plusProche(x)); return; }
+      if (glisse) { choisir(plusProche(pos)); return; }
       var sous = document.elementFromPoint(e.clientX, e.clientY);
-      var a = sous && sous.closest('.langues a');
-      choisir(a && liens.indexOf(a) >= 0 ? a : actif);
-    }
-    nav.addEventListener('pointerup', relacher);
-    nav.addEventListener('pointercancel', function () { if (depart !== null) { depart = null; nav.classList.remove('saisi'); placer(actif, true); } });
-    nav.addEventListener('click', function (e) {
+      var a = sous && sous.closest('a');
+      if (a && liens.indexOf(a) >= 0) choisir(a); else if (actif) placer(actif, true);
+    });
+    conteneur.addEventListener('pointercancel', function () { if (depart !== null) { depart = null; conteneur.classList.remove('saisi'); if (actif) placer(actif, true); } });
+    conteneur.addEventListener('click', function (e) {
       // Clic à la souris déjà traité par pointerup ; un clic clavier (Entrée) garde le comportement normal
       if (annulerClic || e.detail > 0) { e.preventDefault(); annulerClic = false; }
     }, true);
+  }
+  document.querySelectorAll('.langues').forEach(function (nav) { curseurDeVerre(nav, nav.querySelector('.langues-curseur'), false); });
+  document.querySelectorAll('.sidebar nav').forEach(function (nav) { curseurDeVerre(nav, nav.querySelector('.menu-curseur'), true); });
+
+  /* Replier / déplier le menu latéral (bouton de la barre du haut). Sur ordinateur, le choix est mémorisé ;
+     sur téléphone, le même bouton ouvre le menu par-dessus la page. */
+  $('[data-replier]').on('click', function () {
+    if (window.matchMedia('(max-width: 760px)').matches) return; // téléphone : géré par data-bascule
+    var replie = document.documentElement.classList.toggle('menu-replie');
+    try { localStorage.setItem('menu-replie', replie ? '1' : '0'); } catch (e) { /* navigation privée */ }
+    $(this).attr('aria-expanded', !replie);
+  });
+  $('[data-replier]').attr('aria-expanded', !document.documentElement.classList.contains('menu-replie'));
+
+  /* Mise à jour automatique. Deux sources :
+     - une autre fenêtre du même navigateur vient d'enregistrer quelque chose (BroadcastChannel, instantané) ;
+     - un autre utilisateur a modifié des données : empreinte demandée au serveur toutes les 30 s, onglet visible.
+     Les listes filtrées se rechargent sur place ; ailleurs, un bandeau propose d'actualiser (un formulaire en
+     cours de saisie n'est jamais écrasé). */
+  var urlMaj = $('meta[name="url-maj"]').attr('content');
+  if (urlMaj) {
+    var canal = 'BroadcastChannel' in window ? new BroadcastChannel('tdw-maj') : null;
+    var version = null, bandeau = null;
+    var TEXTES = {
+      fr: ['Des informations ont changé.', 'Actualiser'], en: ['Information has changed.', 'Refresh'], ar: ['تغيّرت بعض المعلومات.', 'تحديث']
+    }[document.documentElement.lang] || ['Des informations ont changé.', 'Actualiser'];
+
+    var proposer = function () {
+      if (bandeau) return;
+      bandeau = $('<div class="bandeau-maj" role="status"><span></span><button type="button" class="bouton bouton-plein bouton-petit"></button></div>');
+      bandeau.find('span').text(TEXTES[0]); bandeau.find('button').text(TEXTES[1]).on('click', function () { location.reload(); });
+      $('body').append(bandeau);
+    };
+    var actualiser = function () {
+      var zones = $('.js-filtres').map(function () { return $($(this).data('cible'))[0]; });
+      zones.each(function () { charger($(this), location.pathname + location.search, true); });
+      // Sans liste rechargeable, ou avec des compteurs à côté de la liste : on propose d'actualiser la page
+      if (!zones.length || $('.indicateur, .chiffre').length) proposer();
+    };
+    var verifier = function () {
+      if (document.hidden) return;
+      $.ajax({ url: urlMaj, headers: { 'X-Sondage': '1' }, dataType: 'json', cache: false }).done(function (r) {
+        if (version !== null && r.v !== version) actualiser();
+        version = r.v;
+      }).fail(function (x) { if (x.status === 401) clearInterval(intervalle); });
+    };
+    var intervalle = setInterval(verifier, 30000);
+    verifier();
+    document.addEventListener('visibilitychange', function () { if (!document.hidden) verifier(); });
+    if (canal) {
+      canal.onmessage = function () { actualiser(); version = null; verifier(); };
+      // Cette page fait suite à un enregistrement réussi : on prévient les autres fenêtres
+      if ($('.alerte-succes').length) canal.postMessage('maj');
+    }
+  }
+
+  /* Fenêtres de détail des statistiques (<dialog>) : clic sur l'indicateur ou la carte, ou bouton « Agrandir ».
+     Fermeture : bouton ✕, Échap (natif) ou clic sur le fond flouté. */
+  $(document).on('click', '[data-focus]', function (e) {
+    if ($(e.target).closest('a, select, input, label, .js-auto').length) return; // les commandes de la carte gardent leur rôle
+    var d = document.getElementById($(this).data('focus'));
+    if (!d || d.open || !d.showModal) return;
+    e.stopPropagation();
+    d.showModal();
+  });
+  $(document).on('click', 'dialog.focus', function (e) {
+    if ($(e.target).is('dialog.focus') || $(e.target).closest('[data-fermer]').length) this.close();
   });
 
   // Pagination dans une zone rechargée par des filtres

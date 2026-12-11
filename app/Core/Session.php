@@ -43,7 +43,9 @@ final class Session
             self::flash('info', t('erreur.401'));
             return;
         }
-        $_SESSION['derniere_activite'] = $maintenant;
+        // La vérification automatique des mises à jour (toutes les 30 s) n'est pas une activité de l'utilisateur :
+        // sinon une page laissée ouverte ne serait jamais déconnectée pour inactivité
+        if (($_SERVER['HTTP_X_SONDAGE'] ?? '') !== '1') $_SESSION['derniere_activite'] = $maintenant;
     }
 
     /**

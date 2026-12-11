@@ -493,6 +493,18 @@ CREATE TABLE IF NOT EXISTS journal_connexion (
   INDEX idx_journal_utilisateur (utilisateur_id, moment)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin;
 
+-- Données de démonstration (le sujet exige au moins 3 lignes par table). Dates passées : elles ne bloquent personne
+-- (les tentatives de plus de 24 heures sont ignorées et purgées à la première connexion).
+INSERT INTO tentative (action, cle, moment) VALUES
+('connexion',   'id:admin',            '2026-11-28 22:14:05'),
+('connexion',   'ip:197.112.34.18',    '2026-11-28 22:14:05'),
+('inscription', 'ip:105.98.211.4',     '2026-12-02 09:31:40');
+
+INSERT INTO journal_connexion (utilisateur_id, identifiant, evenement, ip, navigateur, moment) VALUES
+((SELECT id FROM utilisateur WHERE login = 'ministere'), 'ministere', 'succes',      '41.111.20.7',    'Mozilla/5.0 (Windows NT 10.0; Win64; x64) Firefox/133.0', '2026-12-03 08:42:10'),
+((SELECT id FROM utilisateur WHERE login = 'admin'),     'admin',     'echec',       '197.112.34.18',  'Mozilla/5.0 (X11; Linux x86_64) Chrome/131.0',            '2026-11-28 22:14:05'),
+((SELECT id FROM utilisateur WHERE login = 'user'),      'user',      'deconnexion', '105.235.130.92', 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_1) Safari/604.1',   '2026-12-04 17:05:51');
+
 INSERT INTO document (projet_id, nom, chemin, type_mime, taille, cree_le) VALUES
 (1,  'Note de cadrage.pdf',        'projets/1/note-de-cadrage.pdf',        'application/pdf', 845, '2026-11-20 11:10:00'),
 (1,  'Budget prévisionnel.csv',    'projets/1/budget-previsionnel.csv',    'text/csv', 151, '2026-12-03 17:40:00'),

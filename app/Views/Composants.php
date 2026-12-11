@@ -29,11 +29,36 @@ final class Composants
         return '<div class="alerte alerte-' . e($type) . '" role="' . $role . '">' . e($message) . '</div>';
     }
 
-    public static function indicateur(string $libelle, string|int $valeur, string $detail = ''): string
+    /** $focus : id d'une fenêtre de détail (voir focus()) ; l'indicateur devient alors un bouton qui l'ouvre. */
+    public static function indicateur(string $libelle, string|int $valeur, string $detail = '', ?string $focus = null): string
     {
-        return '<div class="indicateur"><span class="indicateur-libelle">' . e($libelle) . '</span>'
+        $contenu = '<span class="indicateur-libelle">' . e($libelle) . '</span>'
             . '<strong class="indicateur-valeur" dir="ltr">' . e($valeur) . '</strong>'
-            . ($detail !== '' ? '<span class="indicateur-detail">' . e($detail) . '</span>' : '') . '</div>';
+            . ($detail !== '' ? '<span class="indicateur-detail">' . e($detail) . '</span>' : '');
+        return $focus
+            ? '<button type="button" class="indicateur indicateur-cliquable" data-focus="' . e($focus) . '" aria-haspopup="dialog">' . $contenu
+                . '<span class="focus-indice" aria-hidden="true">' . e(t('Détail')) . '</span></button>'
+            : '<div class="indicateur">' . $contenu . '</div>';
+    }
+
+    /**
+     * Fenêtre de détail d'une statistique : <dialog> natif (Échap, focus gardé dans la fenêtre, retour au bouton
+     * à la fermeture), en verre ; le reste de la page est flouté derrière. $contenu est du HTML déjà échappé.
+     */
+    public static function focus(string $id, string $titre, string $contenu): string
+    {
+        return '<dialog class="focus" id="' . e($id) . '" aria-labelledby="' . e($id) . '-titre">'
+            . '<div class="focus-entete"><h2 id="' . e($id) . '-titre">' . e($titre) . '</h2>'
+            . '<button type="button" class="focus-fermer" data-fermer aria-label="' . e(t('Fermer')) . '">'
+            . '<svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></button></div>'
+            . '<div class="focus-corps">' . $contenu . '</div></dialog>';
+    }
+
+    /** Bouton « Agrandir » d'une carte de statistique (le clic sur toute la carte l'ouvre aussi). */
+    public static function boutonFocus(string $focus): string
+    {
+        return '<button type="button" class="bouton-agrandir" data-focus="' . e($focus) . '" aria-haspopup="dialog" aria-label="' . e(t('Voir le détail')) . '" title="' . e(t('Voir le détail')) . '">'
+            . '<svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="M14 4h6v6M10 20H4v-6M20 4l-7 7M4 20l7-7" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></button>';
     }
 
     /**
