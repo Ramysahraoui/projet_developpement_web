@@ -21,7 +21,7 @@ return [
     'email_expediteur' => '', // ex. 'Suivi des projets <noreply@exemple.dz>' ; vide : réglage du serveur
 
     // Démo sur un hébergement public : bandeau « projet universitaire », pas d'indexation,
-    // portail DZDS simulé coupé. Activé dans app/config.local.php (voir config.local.exemple.php).
+    // portail DZDS simulé coupé. Activé dans app/config.local.php (exemple de contenu dans le README).
     'en_ligne'      => false,
     // Adresse publique du site (ex. 'https://mon-domaine.dz'), pour les liens envoyés par email. Vide : déduite de la requête.
     'url_site'      => '',
