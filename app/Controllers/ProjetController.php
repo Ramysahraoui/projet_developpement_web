@@ -33,7 +33,11 @@ final class ProjetController extends Controller
         $page = max(1, (int) ($_GET['page'] ?? 1));
         [$lignes, $total] = $this->projets->lister($u, $f, $page, config('par_page'));
 
-        $vue = new ListeProjetsVue($u, $lignes, $total, $page, $f, new Referentiel());
+        $ref = new Referentiel();
+        $vue = new ListeProjetsVue($u, $lignes, $total, $page, $f, [
+            'programmes' => $ref->programmes(), 'annees' => $ref->annees(), 'regions' => $ref->regions(),
+            'etablissements' => $ref->etablissements(), 'pays' => $ref->pays(),
+        ]);
         if ($this->estAjax()) {
             echo $vue->liste();
             return;
@@ -63,6 +67,12 @@ final class ProjetController extends Controller
     }
 
     // --- Déclaration et modification ---------------------------------------------------------------
+
+    /** Listes du formulaire de projet (appels ouverts, besoins d'accompagnement), préparées pour la vue. */
+    private function listesFormulaire(Referentiel $ref): array
+    {
+        return ['appelsOptions' => $ref->appelsOptions(), 'besoins' => $ref->besoins()];
+    }
 
     /** Lit et valide le formulaire du projet. @return array{0: array, 1: array} données, erreurs */
     private function lireFormulaire(Referentiel $ref, bool $creation): array
@@ -105,7 +115,7 @@ final class ProjetController extends Controller
         $u = $this->exigerRole('porteur', 'gestionnaire');
         $ref = new Referentiel();
         $porteurs = $u['role'] === 'gestionnaire' ? (new Utilisateur())->porteursDe((int) $u['etablissement_id']) : [];
-        (new FormulaireProjetVue($u, $ref, null, ['statut' => $_GET['statut'] ?? 'intention', 'portee' => 'international'], [], $porteurs))->afficher();
+        (new FormulaireProjetVue($u, $this->listesFormulaire($ref), null, ['statut' => $_GET['statut'] ?? 'intention', 'portee' => 'international'], [], $porteurs))->afficher();
     }
 
     public function enregistrer(): void
@@ -121,7 +131,7 @@ final class ProjetController extends Controller
             if (!isset($porteurs[$porteurId])) $erreurs['porteur_id'] = t('Choisissez le porteur');
         }
         if ($erreurs) {
-            (new FormulaireProjetVue($u, $ref, null, $d + ['porteur_id' => $porteurId], $erreurs, $porteurs))->afficher();
+            (new FormulaireProjetVue($u, $this->listesFormulaire($ref), null, $d + ['porteur_id' => $porteurId], $erreurs, $porteurs))->afficher();
             return;
         }
         $etab = $ref->etablissement((int) $u['etablissement_id']);
@@ -151,7 +161,7 @@ final class ProjetController extends Controller
         $p = $this->projet((int) $id, $u, true);
         $this->exigerModifiable($p);
         $p['besoins'] = array_keys($this->projets->besoins($p['id']));
-        (new FormulaireProjetVue($u, new Referentiel(), $p, $p))->afficher();
+        (new FormulaireProjetVue($u, $this->listesFormulaire(new Referentiel()), $p, $p))->afficher();
     }
 
     public function mettreAJour(string $id): void
@@ -162,7 +172,7 @@ final class ProjetController extends Controller
         $ref = new Referentiel();
         [$d, $erreurs] = $this->lireFormulaire($ref, false);
         if ($erreurs) {
-            (new FormulaireProjetVue($u, $ref, $p, $d, $erreurs))->afficher();
+            (new FormulaireProjetVue($u, $this->listesFormulaire($ref), $p, $d, $erreurs))->afficher();
             return;
         }
         $this->projets->modifier($p['id'], $d, $u);
@@ -187,6 +197,7 @@ final class ProjetController extends Controller
         $p = $this->projet((int) $id, $u);
         $partenaires = $this->projets->partenaires($p['id']);
         $annuaire = new Partenaire();
+        $ref = new Referentiel();
         // Le porteur voit son interlocuteur ; l'établissement et le ministère voient le porteur
         $profils = new \App\Models\Profil();
         $porteurProfil = $u['role'] !== 'porteur' ? $profils->trouver((int) $p['porteur_id']) : null;
@@ -204,7 +215,7 @@ final class ProjetController extends Controller
             'risque'        => $this->projets->risque($p),
             'suggestions'   => $annuaire->suggestions($p),
             'annuaire'      => array_column($annuaire->lister(), null, 'id'),
-        ], new Referentiel()))->afficher();
+        ], ['causes' => $ref->causes(), 'pays' => $ref->pays()]))->afficher();
     }
 
     // --- Cycle de vie -----------------------------------------------------------------------------
@@ -327,16 +338,11 @@ final class ProjetController extends Controller
             Session::flash('erreur', $erreur);
             $this->rediriger('/projets/' . $p['id'] . '#documents');
         }
-        // Nom de fichier aléatoire : le nom d'origine n'est gardé qu'en base
-        $chemin = 'projets/' . $p['id'] . '/' . bin2hex(random_bytes(8)) . '.' . $ext;
-        @mkdir(RACINE . '/stockage/projets/' . $p['id'], 0775, true);
-        if (!move_uploaded_file($f['tmp_name'], RACINE . '/stockage/' . $chemin)) {
+        // Le contrôleur a vérifié l'envoi ; le modèle range le fichier (nom aléatoire) et l'enregistre
+        if (!$this->projets->ajouterDocument($p['id'], $f['tmp_name'], (string) $f['name'], $ext, $types[$ext], (int) $f['size'], $u['id'])) {
             Session::flash('erreur', t('Le dossier stockage/ n\'est pas accessible en écriture.'));
             $this->rediriger('/projets/' . $p['id'] . '#documents');
         }
-        $nom = mb_substr(preg_replace('/[^\p{L}\p{N} ._()\'-]/u', '', basename($f['name'])), 0, 150);
-        if (pathinfo($nom, PATHINFO_FILENAME) === '') $nom = 'document.' . $ext;
-        $this->projets->ajouterDocument($p['id'], $nom, $chemin, $types[$ext], (int) $f['size'], $u['id']);
         Session::flash('succes', t('Document ajouté.'));
         $this->rediriger('/projets/' . $p['id'] . '#documents');
     }
@@ -359,8 +365,8 @@ final class ProjetController extends Controller
     {
         $u = $this->exigerRole();
         $doc = $this->projets->document((int) $id);
-        $fichier = $doc ? RACINE . '/stockage/' . $doc['chemin'] : '';
-        if (!$doc || !is_file($fichier)) {
+        $fichier = $doc ? $this->projets->fichierDocument($doc) : null;
+        if (!$fichier) {
             http_response_code(404);
             (new ErreurVue(404))->afficher();
             return;

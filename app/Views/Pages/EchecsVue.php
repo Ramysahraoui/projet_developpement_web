@@ -2,30 +2,30 @@
 namespace App\Views\Pages;
 
 use App\Core\View;
-use App\Models\{Referentiel, Statistiques};
 use App\Views\Composants;
 
 /** §5 Analyse des causes d'échec et des besoins d'accompagnement. */
 final class EchecsVue extends View
 {
-    public function __construct(private array $u, private ?int $etab, private Statistiques $s, private Referentiel $ref)
+    /** $d : analyses préparées par AnalyseController (la vue n'interroge pas le modèle). */
+    public function __construct(private array $u, private ?int $etab, private array $d)
     {
         $this->titre = t('menu.echecs');
     }
 
     protected function contenu(): void
     {
-        $causes = $this->s->causes();
-        $refus = $this->s->causes(['refus']);
-        $nonSoumis = $this->s->causes(['non_soumission', 'abandon']);
-        $besoins = $this->s->besoins();
+        $causes = $this->d['causes'];
+        $refus = $this->d['causesRefus'];
+        $nonSoumis = $this->d['causesNonSoumission'];
+        $besoins = $this->d['besoins'];
         $types = ['abandon' => t('Abandon'), 'non_soumission' => t('Non soumis'), 'refus' => t('Refus')];
         ?>
 <div class="entete-page">
   <p class="discret"><?= t('Causes enregistrées à l\'abandon, à la non-soumission et au refus des projets.') ?></p>
   <?php if ($this->u['role'] !== 'gestionnaire'): ?>
     <form method="get" action="<?= url('/echecs') ?>" class="js-auto">
-      <?= Composants::champ('select', 'etablissement', t('Établissement'), $this->etab, $this->ref->etablissements(), ['placeholder' => t('Tous (national)')]) ?>
+      <?= Composants::champ('select', 'etablissement', t('Établissement'), $this->etab, $this->d['etablissements'], ['placeholder' => t('Tous (national)')]) ?>
     </form>
   <?php endif; ?>
 </div>
@@ -48,7 +48,7 @@ final class EchecsVue extends View
     <section class="carte">
       <h2><?= e($titre) ?></h2>
       <?= Composants::tableau(['libelle' => '', 'total' => t('Projets'), 'refuses' => t('Refusés'), 'abandons' => t('Abandonnés'), 'taux' => t('Taux de refus'), 'cause_principale' => t('Cause principale')],
-          $this->s->echecsPar($par), [
+          $this->d['echecsPar'][$par], [
             'taux' => fn($l) => pourcentage((int) $l['refuses'], (int) $l['acceptes'] + (int) $l['refuses']),
             'cause_principale' => fn($l) => e($l['cause_principale'] ?? '—'),
           ]) ?>
@@ -62,7 +62,7 @@ final class EchecsVue extends View
   </section>
   <section class="carte">
     <h2><?= t('Intentions et drafts jamais soumis') ?></h2>
-    <?= Composants::tableau(['titre' => t('projet.titre'), 'statut' => t('projet.statut'), 'causes' => t('Raisons')], $this->s->nonConcretises(), [
+    <?= Composants::tableau(['titre' => t('projet.titre'), 'statut' => t('projet.statut'), 'causes' => t('Raisons')], $this->d['nonConcretises'], [
           'titre' => fn($p) => '<span>' . Composants::lienProjet($p) . '<small>' . e($p['etablissement']) . ' · ' . ($p['archive'] ? t('archivé') : t('sans suite depuis :n jours', ['n' => $p['jours']])) . '</small></span>',
           'statut' => fn($p) => Composants::badge($p['statut']),
           'causes' => fn($p) => e($p['causes'] ?? t('non renseignées')),
@@ -71,7 +71,7 @@ final class EchecsVue extends View
 </div>
 <section class="carte">
   <h2><?= t('Commentaires des évaluateurs et recommandations') ?></h2>
-  <?php foreach ($this->s->commentaires() as $c): ?>
+  <?php foreach ($this->d['commentaires'] as $c): ?>
     <blockquote class="commentaire commentaire-<?= e($c['type']) ?>">
       <p><?= nl2br(e($c['contenu'])) ?></p>
       <footer><?= Composants::lienProjet(['id' => $c['projet_id'], 'titre' => $c['titre']]) ?> · <?= e($c['programme'] ?? '') ?> · <?= e($c['auteur']) ?> · <?= date_fr($c['cree_le']) ?></footer>

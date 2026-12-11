@@ -84,7 +84,7 @@ final class Statistiques extends Model
                            FROM projet p JOIN projet_partenaire pp ON pp.projet_id = p.id JOIN partenaire pa ON pa.id = pp.partenaire_id
                            JOIN pays py ON py.code = pa.pays_code JOIN etablissement e ON e.id = p.etablissement_id
                            JOIN wilaya w ON w.code = e.wilaya_code JOIN region r ON r.id = w.region_id
-                          WHERE {W} GROUP BY libelle ORDER BY partenaires DESC, projets DESC");
+                          WHERE {W} GROUP BY libelle ORDER BY partenaires DESC, projets DESC, libelle");
     }
 
     /** Causes d'échec : total et répartition par type (abandon, non-soumission, refus) ; $types limite aux types donnés */
@@ -107,10 +107,10 @@ final class Statistiques extends Model
                                       LEFT JOIN appel a2 ON a2.id = p2.appel_id LEFT JOIN programme pr2 ON pr2.id = a2.programme_id
                                       JOIN etablissement e2 ON e2.id = p2.etablissement_id
                                      WHERE " . ($par === 'programme' ? "COALESCE(pr2.nom, '" . addslashes(t('Sans appel')) . "')" : 'e2.sigle') . " = $cle
-                                  GROUP BY c.id ORDER BY COUNT(*) DESC LIMIT 1) AS cause_principale
+                                  GROUP BY c.id ORDER BY COUNT(*) DESC, c.id LIMIT 1) AS cause_principale
                               FROM projet p JOIN etablissement e ON e.id = p.etablissement_id
                          LEFT JOIN appel a ON a.id = p.appel_id LEFT JOIN programme pr ON pr.id = a.programme_id
-                             WHERE {W} GROUP BY libelle ORDER BY refuses DESC, total DESC");
+                             WHERE {W} GROUP BY libelle ORDER BY refuses DESC, total DESC, libelle");
         return $lignes;
     }
 
@@ -119,7 +119,7 @@ final class Statistiques extends Model
     {
         return $this->q("SELECT b.libelle, COUNT(*) AS total, SUM(p.statut = 'intention') AS intentions
                            FROM projet_besoin pb JOIN besoin b ON b.id = pb.besoin_id JOIN projet p ON p.id = pb.projet_id
-                          WHERE {W} GROUP BY b.id ORDER BY total DESC");
+                          WHERE {W} GROUP BY b.id ORDER BY total DESC, b.id");
     }
 
     /** Intentions jamais concrétisées et drafts jamais soumis (archivés ou sans suite depuis 30 jours) */
@@ -129,7 +129,7 @@ final class Statistiques extends Model
                                 (SELECT GROUP_CONCAT(c.libelle SEPARATOR ', ') FROM projet_cause pc JOIN cause_echec c ON c.id = pc.cause_id WHERE pc.projet_id = p.id) AS causes
                            FROM projet p JOIN etablissement e ON e.id = p.etablissement_id
                           WHERE {W} AND p.statut IN ('intention','draft','preparation') AND (p.archive = 1 OR p.maj_le < NOW() - INTERVAL 30 DAY)
-                       ORDER BY p.archive DESC, p.maj_le");
+                       ORDER BY p.archive DESC, p.maj_le, p.id");
     }
 
     /** Commentaires des évaluateurs et recommandations */
@@ -138,6 +138,6 @@ final class Statistiques extends Model
         return $this->q("SELECT c.*, p.titre, p.id AS projet_id, p.statut, pr.nom AS programme
                            FROM commentaire c JOIN projet p ON p.id = c.projet_id
                       LEFT JOIN appel a ON a.id = p.appel_id LEFT JOIN programme pr ON pr.id = a.programme_id
-                          WHERE {W} AND c.type IN ('evaluation','recommandation') ORDER BY c.cree_le DESC");
+                          WHERE {W} AND c.type IN ('evaluation','recommandation') ORDER BY c.cree_le DESC, c.id DESC");
     }
 }

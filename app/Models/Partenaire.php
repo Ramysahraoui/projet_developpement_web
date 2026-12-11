@@ -68,7 +68,7 @@ final class Partenaire extends Model
                                 FROM projet_partenaire pp JOIN projet p ON p.id = pp.projet_id
                                 JOIN etablissement e ON e.id = p.etablissement_id
                            LEFT JOIN appel a ON a.id = p.appel_id LEFT JOIN programme pr ON pr.id = a.programme_id
-                               WHERE pp.partenaire_id = ? AND " . self::PROJET_VISIBLE . " ORDER BY p.maj_le DESC", [$id]);
+                               WHERE pp.partenaire_id = ? AND " . self::PROJET_VISIBLE . " ORDER BY p.maj_le DESC, p.id DESC", [$id]);
     }
 
     /**
@@ -108,7 +108,7 @@ final class Partenaire extends Model
                                 JOIN etablissement e ON e.id = p2.etablissement_id
                                WHERE p2.etablissement_id <> ? AND pa.archive = 0
                                  AND pa.id NOT IN (SELECT partenaire_id FROM projet_partenaire WHERE projet_id = ?)
-                            GROUP BY pa.id ORDER BY nb_acceptes DESC LIMIT 5", [$p['programme_id'], $p['etablissement_id'], $p['id']]);
+                            GROUP BY pa.id ORDER BY nb_acceptes DESC, pa.nom, pa.id LIMIT 5", [$p['programme_id'], $p['etablissement_id'], $p['id']]);
     }
 
     /** Nombre de partenaires et de projets communs par pays (ou par continent) */
@@ -120,7 +120,7 @@ final class Partenaire extends Model
                                 FROM partenaire pa JOIN pays py ON py.code = pa.pays_code
                            LEFT JOIN projet_partenaire pp ON pp.partenaire_id = pa.id
                            LEFT JOIN projet p ON p.id = pp.projet_id AND " . self::PROJET_VISIBLE . "
-                               WHERE pa.archive = 0 AND $where GROUP BY $cle ORDER BY projets DESC, partenaires DESC", $params);
+                               WHERE pa.archive = 0 AND $where GROUP BY $cle ORDER BY projets DESC, partenaires DESC, libelle", $params);
     }
 
     /** Page publique : pays partenaires (agrégés, sans détail des projets) et position de l'Algérie. */
@@ -128,7 +128,7 @@ final class Partenaire extends Model
     {
         $pays = $this->lignes("SELECT py.code, py.latitude AS lat, py.longitude AS lng, COUNT(DISTINCT pa.id) AS partenaires
                                  FROM pays py JOIN partenaire pa ON pa.pays_code = py.code AND pa.archive = 0
-                                WHERE py.code <> 'DZ' AND py.latitude IS NOT NULL GROUP BY py.code ORDER BY partenaires DESC");
+                                WHERE py.code <> 'DZ' AND py.latitude IS NOT NULL GROUP BY py.code ORDER BY partenaires DESC, py.code");
         $dz = $this->ligne("SELECT latitude AS lat, longitude AS lng FROM pays WHERE code = 'DZ'");
         return ['dz' => $dz ?: ['lat' => 36.75, 'lng' => 3.06], 'pays' => $pays];
     }

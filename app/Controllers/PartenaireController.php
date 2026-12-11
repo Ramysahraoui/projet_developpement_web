@@ -14,7 +14,11 @@ final class PartenaireController extends Controller
         $cles = ['q', 'pays', 'continent', 'programme', 'etablissement', 'annee'];
         $f = array_map(fn($c) => is_string($_GET[$c] ?? null) ? trim($_GET[$c]) : '', array_combine($cles, $cles));
         $partenaires = new Partenaire();
-        $vue = new PartenairesVue($partenaires->lister($f), $partenaires->parPays($f), $partenaires->parPays($f, 'continent'), $f, new Referentiel());
+        $ref = new Referentiel();
+        $vue = new PartenairesVue($partenaires->lister($f), $partenaires->parPays($f), $partenaires->parPays($f, 'continent'), $f, [
+            'continents' => $ref->continents(), 'pays' => $ref->pays(), 'programmes' => $ref->programmes(),
+            'etablissements' => $ref->etablissements(), 'annees' => $ref->annees(),
+        ]);
         if ($this->estAjax()) {
             echo $vue->resultats();
             return;

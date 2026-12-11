@@ -89,8 +89,16 @@ app/Views/Pages/         une classe par page
 app/Identite/            IdentityProvider : DzdsSimule (démo) ou Dzds (vrai portail, config 'identite')
 app/lang/                fr.php, ar.php (RTL), en.php
 assets/                  CSS (design system), jQuery, Leaflet, polices et contours des pays en local
-stockage/                documents joints aux projets et journal des emails de démo (non servis directement)
+stockage/                documents des projets, photos de profil, emails de démo (jamais servis directement)
 ```
+
+**Règles MVC suivies partout**
+- **Modèle** (`app/Models/`) : toutes les requêtes SQL, les règles métier (droits, transitions de statut, vérifications)
+  et le rangement des fichiers sur le disque (documents, photos).
+- **Contrôleur** (`app/Controllers/`) : lit la requête, vérifie les droits et les données envoyées, appelle les
+  modèles, prépare **toutes** les données de la page dans des tableaux, puis choisit la vue ou redirige.
+- **Vue** (`app/Views/`) : des classes qui affichent ce qu'on leur donne. Une vue ne reçoit aucun objet modèle et
+  n'exécute aucune requête ; elle peut seulement lire des listes constantes (ex. `Projet::STATUTS`).
 
 ## Modules
 

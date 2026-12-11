@@ -2,13 +2,13 @@
 namespace App\Views\Pages;
 
 use App\Core\View;
-use App\Models\{Projet, Referentiel};
+use App\Models\Projet;
 use App\Views\Composants;
 
 /** Fiche détaillée d'un projet : informations, cycle de vie, partenaires, documents, commentaires, aide à la décision. */
 final class FicheProjetVue extends View
 {
-    public function __construct(private array $u, private array $p, private array $d, private Referentiel $ref)
+    public function __construct(private array $u, private array $p, private array $d, private array $ref)
     {
         $this->titre = t('Fiche projet');
     }
@@ -107,7 +107,7 @@ final class FicheProjetVue extends View
     <?= Composants::champ('select', 'statut', t('Nouveau statut'), '', array_combine($suivants, array_map(fn($s) => t('statut.' . $s), $suivants)), ['required' => true]) ?>
     <?= Composants::champ('date', 'date', t('Date'), date('Y-m-d'), [], ['max' => date('Y-m-d')]) ?>
     <div class="pleine-largeur" data-si-champ="statut" data-si-valeurs="refuse">
-      <?= Composants::champ('cases', 'causes', t('Causes du refus'), [], $this->ref->causes()) ?>
+      <?= Composants::champ('cases', 'causes', t('Causes du refus'), [], $this->ref['causes']) ?>
       <?= Composants::champ('text', 'precision', t('Précision (retour du programme)'), '', [], ['maxlength' => 255]) ?>
     </div>
     <div class="actions-formulaire pleine-largeur"><button class="bouton bouton-plein"><?= t('Enregistrer') ?></button></div>
@@ -140,7 +140,7 @@ final class FicheProjetVue extends View
         <div class="pleine-largeur grille-formulaire" data-si-champ="partenaire_id" data-si-valeurs="">
           <?= Composants::champ('text', 'nom', t('Nom de l\'institution'), '', [], ['maxlength' => 150]) ?>
           <?= Composants::champ('text', 'ville', t('Ville'), '', [], ['maxlength' => 80]) ?>
-          <?= Composants::champ('select', 'pays', t('Pays'), '', $this->ref->pays()) ?>
+          <?= Composants::champ('select', 'pays', t('Pays'), '', $this->ref['pays']) ?>
           <p class="discret aide"><?= t('Si ce partenaire existe déjà (même nom, ville et pays), il est réutilisé : pas de doublon.') ?></p>
         </div>
         <?= Composants::champ('select', 'role', t('Rôle'), 'partenaire', $roles) ?>
@@ -304,7 +304,7 @@ final class FicheProjetVue extends View
       <?= Composants::csrf() ?>
       <?php if ($avant): ?>
         <?= Composants::champ('select', 'type', t('Situation'), 'abandon', ['abandon' => t('Projet abandonné'), 'non_soumission' => t('Préparé mais non soumis')]) ?>
-        <?= Composants::champ('cases', 'causes', t('Raisons'), [], $this->ref->causes()) ?>
+        <?= Composants::champ('cases', 'causes', t('Raisons'), [], $this->ref['causes']) ?>
         <?= Composants::champ('text', 'precision', t('Précision'), '', [], ['maxlength' => 255]) ?>
       <?php endif; ?>
       <p class="discret"><?= t('Le projet est archivé, jamais supprimé.') ?></p>

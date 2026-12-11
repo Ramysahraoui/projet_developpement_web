@@ -35,7 +35,7 @@ final class Profil extends Model
     public function interlocuteurs(int $etablissementId): array
     {
         return $this->lignes('SELECT ' . self::CHAMPS . ' ' . self::DEPUIS . " WHERE u.role = 'gestionnaire' AND u.archive = 0
-                               AND u.etablissement_id = ? ORDER BY u.nom", [$etablissementId]);
+                               AND u.etablissement_id = ? ORDER BY u.nom, u.id", [$etablissementId]);
     }
 
     /**
@@ -88,6 +88,13 @@ final class Profil extends Model
         if (!self::recadrer($fichierEnvoye, $type, RACINE . '/stockage/' . $chemin)) return false;
         $this->remplacerPhoto($id, $chemin);
         return true;
+    }
+
+    /** Emplacement de la photo d'un profil sur le disque, ou null. */
+    public function fichierPhoto(array $p): ?string
+    {
+        $fichier = $p['photo'] ? RACINE . '/stockage/profils/' . basename($p['photo']) : '';
+        return $fichier !== '' && is_file($fichier) ? $fichier : null;
     }
 
     public function retirerPhoto(int $id): void

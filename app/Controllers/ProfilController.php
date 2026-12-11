@@ -95,8 +95,8 @@ final class ProfilController extends Controller
     {
         $u = $this->exigerRole();
         $cible = $this->cible((int) $id, $u);
-        $fichier = $cible['photo'] ? RACINE . '/stockage/profils/' . basename($cible['photo']) : '';
-        if (!$fichier || !is_file($fichier)) {
+        $fichier = (new Profil())->fichierPhoto($cible);
+        if (!$fichier) {
             http_response_code(404);
             exit;
         }

@@ -18,14 +18,25 @@ final class AnalyseController extends Controller
 
     public function tableauDeBord(): void
     {
-        [$u, $etab, $stats] = $this->contexte();
-        (new TableauBordVue($u, $etab, $stats, new Referentiel()))->afficher();
+        [$u, $etab, $s] = $this->contexte();
+        (new TableauBordVue($u, $etab, [
+            'compteurs' => $s->compteurs(), 'entonnoir' => $s->entonnoir(),
+            'parAnnee' => $s->repartition('annee'), 'parNature' => $s->repartition('nature'), 'parProgramme' => $s->repartition('programme'),
+            'parEtablissement' => $s->repartition('etablissement'), 'parRegion' => $s->repartition('region'),
+            'partenairesParRegion' => $s->partenairesPar('region'), 'partenairesParPays' => $s->partenairesPar('pays'),
+            'causesRefus' => $s->causes(['refus']), 'etablissements' => (new Referentiel())->etablissements(),
+        ]))->afficher();
     }
 
     public function echecs(): void
     {
-        [$u, $etab, $stats] = $this->contexte();
-        (new EchecsVue($u, $etab, $stats, new Referentiel()))->afficher();
+        [$u, $etab, $s] = $this->contexte();
+        (new EchecsVue($u, $etab, [
+            'causes' => $s->causes(), 'causesRefus' => $s->causes(['refus']), 'causesNonSoumission' => $s->causes(['non_soumission', 'abandon']),
+            'besoins' => $s->besoins(), 'commentaires' => $s->commentaires(), 'nonConcretises' => $s->nonConcretises(),
+            'echecsPar' => ['programme' => $s->echecsPar('programme'), 'etablissement' => $s->echecsPar('etablissement')],
+            'etablissements' => (new Referentiel())->etablissements(),
+        ]))->afficher();
     }
 
     public function questions(): void
@@ -37,6 +48,13 @@ final class AnalyseController extends Controller
         if ($pays !== '' || $partenaire) {
             [$projets] = (new Projet())->lister($u, ['pays' => $pays, 'partenaire' => $partenaire ?: '', 'clos' => '1', 'archives' => '1']);
         }
-        (new QuestionsVue(new Statistiques($u), new Partenaire(), new Referentiel(), $pays, $partenaire, $projets))->afficher();
+        $s = new Statistiques($u);
+        $annuaire = new Partenaire();
+        (new QuestionsVue([
+            'compteurs' => $s->compteurs(), 'entonnoir' => $s->entonnoir(),
+            'parEtablissement' => $s->repartition('etablissement'), 'parRegion' => $s->repartition('region'), 'parProgramme' => $s->repartition('programme'),
+            'causesNonSoumission' => $s->causes(['non_soumission', 'abandon']), 'causesRefus' => $s->causes(['refus']),
+            'partenairesParPays' => $annuaire->parPays(), 'partenaires' => $annuaire->lister(), 'pays' => (new Referentiel())->pays(),
+        ], $pays, $partenaire, $projets))->afficher();
     }
 }

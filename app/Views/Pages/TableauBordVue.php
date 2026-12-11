@@ -2,23 +2,23 @@
 namespace App\Views\Pages;
 
 use App\Core\View;
-use App\Models\{Referentiel, Statistiques};
 use App\Views\Composants;
 
 /** §4 Tableau de bord national (ou d'un établissement). */
 final class TableauBordVue extends View
 {
-    public function __construct(private array $u, private ?int $etab, private Statistiques $s, private Referentiel $ref)
+    /** $d : statistiques et listes préparées par AnalyseController (la vue n'interroge pas le modèle). */
+    public function __construct(private array $u, private ?int $etab, private array $d)
     {
         $this->titre = t('menu.tableau_de_bord');
     }
 
     protected function contenu(): void
     {
-        $c = $this->s->compteurs();
-        $e = $this->s->entonnoir();
-        $annees = $this->s->repartition('annee');
-        $natures = $this->s->repartition('nature');
+        $c = $this->d['compteurs'];
+        $e = $this->d['entonnoir'];
+        $annees = $this->d['parAnnee'];
+        $natures = $this->d['parNature'];
         $couleursNature = ['recherche' => 'var(--accent-defaut)', 'cooperation' => 'var(--statut-soumis)', 'mobilite' => 'var(--alerte-defaut)', 'formation' => 'var(--statut-evaluation)'];
         ?>
 <div class="entete-page">
@@ -26,7 +26,7 @@ final class TableauBordVue extends View
   <div class="actions">
     <?php if ($this->u['role'] !== 'gestionnaire'): ?>
       <form method="get" action="<?= url('/tableau-de-bord') ?>" class="js-auto">
-        <?= Composants::champ('select', 'etablissement', t('Établissement'), $this->etab, $this->ref->etablissements(), ['placeholder' => t('Tous (national)')]) ?>
+        <?= Composants::champ('select', 'etablissement', t('Établissement'), $this->etab, $this->d['etablissements'], ['placeholder' => t('Tous (national)')]) ?>
       </form>
     <?php endif; ?>
     <button type="button" class="bouton bouton-secondaire js-imprimer"><?= t('Imprimer') ?></button>
@@ -60,15 +60,15 @@ final class TableauBordVue extends View
       ]) ?>
 </section>
 <div class="pile">
-  <?php $this->tableauResultats(t('Résultats par programme'), $this->s->repartition('programme')); ?>
+  <?php $this->tableauResultats(t('Résultats par programme'), $this->d['parProgramme']); ?>
   <?php $this->tableauResultats($this->u['role'] === 'gestionnaire' ? t('Résultats par année') : t('Résultats par établissement'),
-        $this->u['role'] === 'gestionnaire' ? $annees : $this->s->repartition('etablissement')); ?>
-  <?php $this->tableauResultats(t('Résultats par région (conférence régionale)'), $this->s->repartition('region')); ?>
+        $this->u['role'] === 'gestionnaire' ? $annees : $this->d['parEtablissement']); ?>
+  <?php $this->tableauResultats(t('Résultats par région (conférence régionale)'), $this->d['parRegion']); ?>
   <section class="carte">
     <h2><?= t('Partenaires par région et par pays') ?></h2>
     <div class="deux-listes">
-      <div><h3><?= t('Par région') ?></h3><?= Composants::barres(array_map(fn($r) => [$r['libelle'], (int) $r['partenaires']], $this->s->partenairesPar('region'))) ?></div>
-      <div><h3><?= t('Par pays') ?></h3><?= Composants::barres(array_map(fn($r) => [$r['libelle'], (int) $r['partenaires']], $this->s->partenairesPar('pays'))) ?></div>
+      <div><h3><?= t('Par région') ?></h3><?= Composants::barres(array_map(fn($r) => [$r['libelle'], (int) $r['partenaires']], $this->d['partenairesParRegion'])) ?></div>
+      <div><h3><?= t('Par pays') ?></h3><?= Composants::barres(array_map(fn($r) => [$r['libelle'], (int) $r['partenaires']], $this->d['partenairesParPays'])) ?></div>
     </div>
   </section>
 </div>
@@ -85,11 +85,11 @@ final class TableauBordVue extends View
     private function fenetresDeDetail(array $c, array $e, array $annees, array $natures): string
     {
         $taux = fn($a, $r) => ($a + $r) ? round($a * 100 / ($a + $r)) : null;
-        $programmes = $this->s->repartition('programme');
+        $programmes = $this->d['parProgramme'];
 
         // Acceptation : la formule, le taux par programme, et les causes de refus
         $decides = array_values(array_filter($programmes, fn($p) => $p['acceptes'] + $p['refuses'] > 0));
-        $refus = $this->s->causes(['refus']);
+        $refus = $this->d['causesRefus'];
         $acceptation = '<p class="focus-formule">' . e(t('Taux d\'acceptation = acceptés ÷ (acceptés + refusés). Les projets encore en attente ne comptent pas.')) . '</p>'
             . '<div class="focus-chiffres">' . Composants::indicateur(t('Acceptés'), $c['acceptes']) . Composants::indicateur(t('Refusés'), $c['refuses'])
             . Composants::indicateur(t('En attente de décision'), $c['en_attente']) . Composants::indicateur(t('Taux d\'acceptation'), $c['taux_acceptation'] === null ? '—' : $c['taux_acceptation'] . ' %') . '</div>'

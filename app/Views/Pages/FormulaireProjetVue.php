@@ -2,7 +2,6 @@
 namespace App\Views\Pages;
 
 use App\Core\View;
-use App\Models\Referentiel;
 use App\Views\Composants;
 
 /** Déclaration (création) ou modification d'un projet. */
@@ -10,7 +9,7 @@ final class FormulaireProjetVue extends View
 {
     public function __construct(
         private array $u,
-        private Referentiel $ref,
+        private array $ref,
         private ?array $projet,   // null : création
         private array $d,
         private array $e = [],
@@ -43,7 +42,7 @@ final class FormulaireProjetVue extends View
   <div class="pleine-largeur"><?= Composants::champ('text', 'titre', t('Titre du projet'), $d['titre'], [], ['required' => true, 'maxlength' => 255], $e('titre')) ?></div>
   <?= Composants::champ('select', 'nature', t('Type'), $d['nature'], ListeProjetsVue::libellesNatures(), ['required' => true], $e('nature')) ?>
   <?= Composants::champ('select', 'portee', t('Portée'), $d['portee'], ['national' => t('portee.national'), 'international' => t('portee.international')], ['required' => true], $e('portee')) ?>
-  <?= Composants::champ('select', 'appel_id', t('Appel visé'), $d['appel_id'], $this->ref->appelsOptions(), ['placeholder' => t('Pas encore choisi')], $e('appel_id')) ?>
+  <?= Composants::champ('select', 'appel_id', t('Appel visé'), $d['appel_id'], $this->ref['appelsOptions'], ['placeholder' => t('Pas encore choisi')], $e('appel_id')) ?>
   <?= Composants::champ('number', 'duree_mois', t('Durée prévue (mois)'), $d['duree_mois'], [], ['min' => 1, 'max' => 120], $e('duree_mois')) ?>
   <div data-si-champ="nature" data-si-pas="mobilite">
     <?= Composants::champ('text', 'budget_estime', t('Budget estimé (DA)'), $d['budget_estime'] === null ? '' : $d['budget_estime'], [], ['inputmode' => 'numeric', 'placeholder' => t('Estimation, ex. 12 500 000')], $e('budget_estime')) ?>
@@ -52,7 +51,7 @@ final class FormulaireProjetVue extends View
   <div class="pleine-largeur"><?= Composants::champ('textarea', 'resume', t('Résumé'), $d['resume'], [], ['rows' => 4]) ?></div>
   <fieldset class="pleine-largeur bloc-besoins">
     <legend><?= t('Besoin d\'accompagnement') ?></legend>
-    <?= Composants::champ('cases', 'besoins', t('Sur quoi avez-vous besoin d\'aide ?'), $d['besoins'], $this->ref->besoins()) ?>
+    <?= Composants::champ('cases', 'besoins', t('Sur quoi avez-vous besoin d\'aide ?'), $d['besoins'], $this->ref['besoins']) ?>
     <?= Composants::champ('textarea', 'besoin_precision', t('Précisions'), $d['besoin_precision'], [], ['rows' => 2]) ?>
   </fieldset>
   <div class="actions-formulaire pleine-largeur">
