@@ -96,7 +96,8 @@ stockage/                documents des projets, photos de profil, emails de dém
 
 **Règles MVC suivies partout**
 - **Modèle** (`app/Models/`) : toutes les requêtes SQL, les règles métier (droits, transitions de statut, vérifications)
-  et le rangement des fichiers sur le disque (documents, photos).
+  et le rangement des fichiers sur le disque (documents, photos). Un modèle ne traduit rien : il renvoie et
+  enregistre des données (codes de statut, critères, noms), jamais une phrase dans la langue de l'utilisateur.
 - **Contrôleur** (`app/Controllers/`) : lit la requête, vérifie les droits et les données envoyées, appelle les
   modèles, prépare **toutes** les données de la page dans des tableaux, puis choisit la vue ou redirige.
 - **Vue** (`app/Views/`) : des classes qui affichent ce qu'on leur donne. Une vue ne reçoit aucun objet modèle et
@@ -178,7 +179,7 @@ et les tuiles OpenStreetMap, ce qui demande une connexion internet pendant la d�
 - ORCID vérifié avec sa clé de contrôle (ISO 7064 11,2), comme sur orcid.org.
 
 **Mise à jour d'un site déjà en ligne** : importer une fois, dans l'ordre, `database/securite.sql` (table
-`tentative`, colonnes de double authentification, table `journal_connexion`) puis `database/profils.sql`, puis
-ajouter `url_site` (et `forcer_https` si le site répond en HTTPS) dans `app/config.local.php`.
+`tentative`, colonnes de double authentification, table `journal_connexion`), `database/profils.sql`, puis
+`database/historique.sql` (historique des projets indépendant de la langue), puis ajouter `url_site` (et `forcer_https` si le site répond en HTTPS) dans `app/config.local.php`.
 
 Plan du projet : [docs/PLAN.md](docs/PLAN.md). Design system : [docs/design-system.md](docs/design-system.md).

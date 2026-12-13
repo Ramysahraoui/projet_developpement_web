@@ -1,5 +1,6 @@
 -- Mise à jour « profils » (décembre 2026) : à importer UNE FOIS dans une base déjà en place
 -- (phpMyAdmin > base > Importer), après database/securite.sql. Une installation neuve avec TDW.sql la contient déjà.
+SET NAMES utf8mb4 COLLATE utf8mb4_bin;
 CREATE TABLE IF NOT EXISTS profil (
   utilisateur_id  INT UNSIGNED PRIMARY KEY,
   photo           VARCHAR(120) NULL,                   -- fichier dans stockage/profils/ (carré 400 px, ré-encodé)

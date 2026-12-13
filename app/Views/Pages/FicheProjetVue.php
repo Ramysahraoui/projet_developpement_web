@@ -213,13 +213,43 @@ final class FicheProjetVue extends View
     <?php foreach ($this->d['historique'] as $h): ?>
       <li class="<?= $h['nouveau_statut'] ? 'frise-statut fond-' . e($h['nouveau_statut']) : '' ?>">
         <time datetime="<?= e($h['cree_le']) ?>"><?= date_fr($h['cree_le']) ?></time>
-        <p><?= e($h['description']) ?></p>
+        <p><?= e($this->evenement($h)) ?></p>
         <small><?= e($h['auteur']) ?></small>
       </li>
     <?php endforeach; ?>
   </ol>
 </section>
 <?php
+    }
+
+    /** Phrase d'une ligne d'historique, dans la langue de celui qui lit (le modèle n'enregistre que des données). */
+    private function evenement(array $h): string
+    {
+        $statut = ['statut' => $h['nouveau_statut'] ? t('statut.' . $h['nouveau_statut']) : ''];
+        $texte = match ($h['action']) {
+            'creation'   => t('Déclaré au statut « :statut »', $statut),
+            'statut'     => t('Passage au statut « :statut »', $statut),
+            'decision'   => t('Décision déclarée : :statut', $statut),
+            'document'   => t('Document ajouté : :nom', ['nom' => $h['description']]),
+            'partenaire' => t('Partenaire ajouté : :nom', ['nom' => $h['description']]),
+            default      => t($h['description']),
+        };
+        $parGestionnaire = $h['role_auteur'] === 'gestionnaire' && in_array($h['action'], ['statut', 'decision', 'budget'], true);
+        return $texte . ($parGestionnaire ? ' ' . t('(saisi par le gestionnaire)') : '');
+    }
+
+    /** Texte d'un critère de vérification : [libellé, détail]. */
+    private function critere(array $c): array
+    {
+        ['seuil' => $seuil, 'valeur' => $valeur] = $c;
+        return match ($c['critere']) {
+            'sans_budget'     => [t('Pas de budget pour la mobilité (ICM)'), ''],
+            'budget_max'      => [t('Budget ≤ :max', ['max' => montant($seuil)]), $valeur === null ? t('budget non renseigné') : montant($valeur)],
+            'partenaires_min' => [t('Au moins :n partenaire(s)', ['n' => $seuil]), (string) $valeur],
+            'pays_min'        => [t('Partenaires dans au moins :n pays', ['n' => $seuil]), (string) $valeur],
+            'duree_max'       => [t('Durée ≤ :n mois', ['n' => $seuil]), $valeur === null ? t('durée non renseignée') : $valeur . ' ' . t('mois')],
+            'appel_ouvert'    => [t('Appel encore ouvert'), $valeur >= 0 ? 'J-' . $valeur : t('clos le :date', ['date' => date_fr($seuil)])],
+        };
     }
 
     /** Innovation : vérifications avant soumission, risque d'échec, suggestions de partenaires. */
@@ -232,7 +262,7 @@ final class FicheProjetVue extends View
   <h3><?= t('Vérifications avant soumission') ?></h3>
   <p class="discret"><?= t('Critères de l\'appel :appel.', ['appel' => $this->p['appel']]) ?></p>
   <ul class="verifications">
-    <?php foreach ($v as [$libelle, $ok, $detail]): ?>
+    <?php foreach ($v as $c): [$libelle, $detail] = $this->critere($c); $ok = $c['ok']; ?>
       <li class="<?= $ok ? 'ok' : 'manque' ?>"><span class="marque" aria-hidden="true"><?= $ok ? '✓' : '!' ?></span>
         <span><?= e($libelle) ?><?= $detail !== '' ? '<small>' . e($detail) . '</small>' : '' ?></span>
         <span class="sr-only"><?= $ok ? t('respecté') : t('à corriger') ?></span></li>

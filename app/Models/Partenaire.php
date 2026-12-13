@@ -50,7 +50,7 @@ final class Partenaire extends Model
           LEFT JOIN projet p ON p.id = pp.projet_id AND " . self::PROJET_VISIBLE . "
           LEFT JOIN etablissement e ON e.id = p.etablissement_id
               WHERE pa.archive = 0 AND $where
-           GROUP BY pa.id
+           GROUP BY pa.id, pa.nom, pa.ville, pa.pays_code, py.nom, py.continent, pa.latitude, pa.longitude
            ORDER BY nb_projets DESC, nb_acceptes DESC, pa.nom",
             $params
         );
@@ -64,7 +64,7 @@ final class Partenaire extends Model
 
     public function projets(int $id): array
     {
-        return $this->lignes("SELECT p.id, p.titre, p.statut, p.archive, pp.role, e.sigle AS etablissement, pr.nom AS programme
+        return $this->lignes("SELECT p.id, p.titre, p.statut, p.archive, p.porteur_id, p.etablissement_id, pp.role, e.sigle AS etablissement, pr.nom AS programme
                                 FROM projet_partenaire pp JOIN projet p ON p.id = pp.projet_id
                                 JOIN etablissement e ON e.id = p.etablissement_id
                            LEFT JOIN appel a ON a.id = p.appel_id LEFT JOIN programme pr ON pr.id = a.programme_id
@@ -108,7 +108,7 @@ final class Partenaire extends Model
                                 JOIN etablissement e ON e.id = p2.etablissement_id
                                WHERE p2.etablissement_id <> ? AND pa.archive = 0
                                  AND pa.id NOT IN (SELECT partenaire_id FROM projet_partenaire WHERE projet_id = ?)
-                            GROUP BY pa.id ORDER BY nb_acceptes DESC, pa.nom, pa.id LIMIT 5", [$p['programme_id'], $p['etablissement_id'], $p['id']]);
+                            GROUP BY pa.id, pa.nom, pa.ville, py.nom ORDER BY nb_acceptes DESC, pa.nom, pa.id LIMIT 5", [$p['programme_id'], $p['etablissement_id'], $p['id']]);
     }
 
     /** Nombre de partenaires et de projets communs par pays (ou par continent) */
@@ -128,7 +128,7 @@ final class Partenaire extends Model
     {
         $pays = $this->lignes("SELECT py.code, py.latitude AS lat, py.longitude AS lng, COUNT(DISTINCT pa.id) AS partenaires
                                  FROM pays py JOIN partenaire pa ON pa.pays_code = py.code AND pa.archive = 0
-                                WHERE py.code <> 'DZ' AND py.latitude IS NOT NULL GROUP BY py.code ORDER BY partenaires DESC, py.code");
+                                WHERE py.code <> 'DZ' AND py.latitude IS NOT NULL GROUP BY py.code, py.latitude, py.longitude ORDER BY partenaires DESC, py.code");
         $dz = $this->ligne("SELECT latitude AS lat, longitude AS lng FROM pays WHERE code = 'DZ'");
         return ['dz' => $dz ?: ['lat' => 36.75, 'lng' => 3.06], 'pays' => $pays];
     }
@@ -141,7 +141,7 @@ final class Partenaire extends Model
                                  FROM pays py JOIN partenaire pa ON pa.pays_code = py.code AND pa.archive = 0
                             LEFT JOIN projet_partenaire pp ON pp.partenaire_id = pa.id
                             LEFT JOIN projet p ON p.id = pp.projet_id AND " . self::PROJET_VISIBLE . "
-                                WHERE py.code <> 'DZ' GROUP BY py.code");
+                                WHERE py.code <> 'DZ' GROUP BY py.code, py.nom, py.continent, py.latitude, py.longitude");
         $partenaires = $this->lignes("SELECT pa.id, pa.nom, pa.ville, pa.pays_code, pa.latitude, pa.longitude FROM partenaire pa WHERE pa.archive = 0 AND pa.latitude IS NOT NULL");
         $liens = $this->lignes("SELECT pp.partenaire_id, p.id, p.titre, p.statut, e.sigle AS etablissement
                                   FROM projet_partenaire pp JOIN projet p ON p.id = pp.projet_id AND " . self::PROJET_VISIBLE . "

@@ -161,7 +161,12 @@ final class Projet extends Model
     // --- Écritures --------------------------------------------------------------------------
 
     /** Ligne d'historique (fiche projet : frise d'avancement). */
-    public function journal(int $projetId, int $userId, string $action, string $description, ?string $ancien = null, ?string $nouveau = null): void
+    /**
+     * Historique indépendant de la langue : la vue compose la phrase dans la langue de celui qui lit.
+     * $description : pour un changement de statut, rien (les statuts sont dans leurs colonnes) ; pour un document ou un
+     * partenaire, son nom ; sinon le texte français de référence, qui est aussi la clé de traduction.
+     */
+    public function journal(int $projetId, int $userId, string $action, string $description = '', ?string $ancien = null, ?string $nouveau = null): void
     {
         $this->executer('INSERT INTO historique_projet (projet_id, utilisateur_id, action, ancien_statut, nouveau_statut, description) VALUES (?, ?, ?, ?, ?, ?)',
             [$projetId, $userId, $action, $ancien, $nouveau, mb_substr($description, 0, 255)]);
@@ -181,7 +186,7 @@ final class Projet extends Model
              in_array($statut, ['soumis', 'evaluation'], true) ? ($d['date_soumission'] ?: date('Y-m-d')) : null]
         );
         $this->enregistrerBesoins($id, $d['besoins']);
-        $this->journal($id, $u['id'], 'creation', t('Déclaré au statut « :statut »', ['statut' => t('statut.' . $statut)]), null, $statut);
+        $this->journal($id, $u['id'], 'creation', '', null, $statut);
         $this->db->commit();
         return $id;
     }
@@ -192,7 +197,7 @@ final class Projet extends Model
             [$d['titre'], $d['resume'], $d['nature'], $d['portee'], $d['appel_id'], $d['budget_estime'], $d['duree_mois'], $d['besoin_precision'], $id]);
         $this->executer('DELETE FROM projet_besoin WHERE projet_id = ?', [$id]); // table de liaison : pas un projet
         $this->enregistrerBesoins($id, $d['besoins']);
-        $this->journal($id, $u['id'], 'budget', t('Informations du projet modifiées') . ($u['role'] === 'gestionnaire' ? ' ' . t('par le gestionnaire') : ''));
+        $this->journal($id, $u['id'], 'budget', 'Informations du projet modifiées');
     }
 
     private function enregistrerBesoins(int $id, array $besoins): void
@@ -215,9 +220,7 @@ final class Projet extends Model
             [$nouveau, $nouveau, $date, (int) $decision, $date, (int) $decision, $u['id'], $p['id']]
         );
         if ($nouveau === 'refuse') $this->enregistrerCauses($p['id'], 'refus', $causes, $precision);
-        $texte = $decision ? t('Décision déclarée : :statut', ['statut' => t('statut.' . $nouveau)]) : t('Passage au statut « :statut »', ['statut' => t('statut.' . $nouveau)]);
-        if ($u['role'] === 'gestionnaire') $texte .= ' ' . t('(saisi par le gestionnaire)');
-        $this->journal($p['id'], $u['id'], $decision ? 'decision' : 'statut', $texte, $p['statut'], $nouveau);
+        $this->journal($p['id'], $u['id'], $decision ? 'decision' : 'statut', '', $p['statut'], $nouveau);
         $this->db->commit();
     }
 
@@ -227,14 +230,14 @@ final class Projet extends Model
         $this->db->beginTransaction();
         $this->executer('UPDATE projet SET archive = 1 WHERE id = ?', [$p['id']]);
         if ($causes) $this->enregistrerCauses($p['id'], $type, $causes, $precision);
-        $this->journal($p['id'], $u['id'], 'archivage', t('Projet archivé') . ($causes ? ' : ' . t($type === 'abandon' ? 'abandon' : 'non soumis') : ''));
+        $this->journal($p['id'], $u['id'], 'archivage', !$causes ? 'Projet archivé' : ($type === 'abandon' ? 'Projet archivé : abandon' : 'Projet archivé : non soumis'));
         $this->db->commit();
     }
 
     public function desarchiver(array $p, array $u): void
     {
         $this->executer('UPDATE projet SET archive = 0 WHERE id = ?', [$p['id']]);
-        $this->journal($p['id'], $u['id'], 'archivage', t('Projet sorti des archives'));
+        $this->journal($p['id'], $u['id'], 'archivage', 'Projet sorti des archives');
     }
 
     private function enregistrerCauses(int $id, string $type, array $causes, string $precision): void
@@ -249,13 +252,13 @@ final class Projet extends Model
     public function valider(array $p, array $u, bool $accepte): void
     {
         $this->executer('UPDATE projet SET validation = ? WHERE id = ?', [$accepte ? 'validee' : 'rejetee', $p['id']]);
-        $this->journal($p['id'], $u['id'], 'validation', $accepte ? t('Déclaration validée par le gestionnaire') : t('Déclaration rejetée par le gestionnaire'));
+        $this->journal($p['id'], $u['id'], 'validation', $accepte ? 'Déclaration validée par le gestionnaire' : 'Déclaration rejetée par le gestionnaire');
     }
 
     public function marquerContacte(array $p, array $u): void
     {
         $this->executer('UPDATE projet SET accompagnement_contacte_le = CURDATE() WHERE id = ?', [$p['id']]);
-        $this->journal($p['id'], $u['id'], 'accompagnement', t('Porteur contacté par le service de coopération'));
+        $this->journal($p['id'], $u['id'], 'accompagnement', 'Porteur contacté par le service de coopération');
     }
 
     public function ajouterCommentaire(int $projetId, string $type, string $auteur, ?int $userId, string $contenu): void
@@ -277,7 +280,7 @@ final class Projet extends Model
         $nom = mb_substr(preg_replace('/[^\p{L}\p{N} ._()\'-]/u', '', basename($nomOrigine)), 0, 150);
         if (pathinfo($nom, PATHINFO_FILENAME) === '') $nom = 'document.' . $ext;
         $this->executer('INSERT INTO document (projet_id, nom, chemin, type_mime, taille) VALUES (?, ?, ?, ?, ?)', [$projetId, $nom, $chemin, $mime, $taille]);
-        $this->journal($projetId, $userId, 'document', t('Document ajouté : :nom', ['nom' => $nom]));
+        $this->journal($projetId, $userId, 'document', $nom);
         return true;
     }
 
@@ -292,7 +295,7 @@ final class Projet extends Model
 
     public function historique(int $id): array
     {
-        return $this->lignes("SELECT h.*, CONCAT(u.prenom, ' ', u.nom) AS auteur FROM historique_projet h JOIN utilisateur u ON u.id = h.utilisateur_id
+        return $this->lignes("SELECT h.*, CONCAT(u.prenom, ' ', u.nom) AS auteur, u.role AS role_auteur FROM historique_projet h JOIN utilisateur u ON u.id = h.utilisateur_id
                                WHERE h.projet_id = ? ORDER BY h.cree_le DESC, h.id DESC", [$id]);
     }
 
@@ -331,32 +334,27 @@ final class Projet extends Model
     // --- Aide à la décision (innovation) --------------------------------------------------
 
     /**
-     * Vérifications avant soumission : critères de l'appel visé comparés au projet.
-     * @return list<array{0: string, 1: bool, 2: string}> libellé, respecté, détail
+     * Vérifications avant soumission : critères de l'appel visé comparés au projet. La vue en écrit le texte.
+     * @return list<array{critere: string, ok: bool, seuil: mixed, valeur: mixed}>
      */
     public function verifications(array $p, array $partenaires): array
     {
         if (!$p['appel_id']) return [];
         $v = [];
+        $critere = fn(string $c, bool $ok, mixed $seuil = null, mixed $valeur = null) => ['critere' => $c, 'ok' => $ok, 'seuil' => $seuil, 'valeur' => $valeur];
         $nbPays = count(array_unique(array_column($partenaires, 'pays_code')));
         if (!$p['budget_requis']) {
-            $v[] = [t('Pas de budget pour la mobilité (ICM)'), $p['budget_estime'] === null, ''];
+            $v[] = $critere('sans_budget', $p['budget_estime'] === null);
         } elseif ($p['budget_max'] !== null) {
-            $v[] = [t('Budget ≤ :max', ['max' => montant($p['budget_max'])]), $p['budget_estime'] !== null && $p['budget_estime'] <= $p['budget_max'],
-                    $p['budget_estime'] === null ? t('budget non renseigné') : montant($p['budget_estime'])];
+            $v[] = $critere('budget_max', $p['budget_estime'] !== null && $p['budget_estime'] <= $p['budget_max'], $p['budget_max'], $p['budget_estime']);
         }
-        if ($p['partenaires_min'] > 0) {
-            $v[] = [t('Au moins :n partenaire(s)', ['n' => $p['partenaires_min']]), count($partenaires) >= $p['partenaires_min'], (string) count($partenaires)];
-        }
-        if ($p['pays_min'] > 0) {
-            $v[] = [t('Partenaires dans au moins :n pays', ['n' => $p['pays_min']]), $nbPays >= $p['pays_min'], (string) $nbPays];
-        }
+        if ($p['partenaires_min'] > 0) $v[] = $critere('partenaires_min', count($partenaires) >= $p['partenaires_min'], $p['partenaires_min'], count($partenaires));
+        if ($p['pays_min'] > 0) $v[] = $critere('pays_min', $nbPays >= $p['pays_min'], $p['pays_min'], $nbPays);
         if ($p['duree_max_mois']) {
-            $v[] = [t('Durée ≤ :n mois', ['n' => $p['duree_max_mois']]), $p['duree_mois'] !== null && $p['duree_mois'] <= $p['duree_max_mois'],
-                    $p['duree_mois'] === null ? t('durée non renseignée') : $p['duree_mois'] . ' ' . t('mois')];
+            $v[] = $critere('duree_max', $p['duree_mois'] !== null && $p['duree_mois'] <= $p['duree_max_mois'], $p['duree_max_mois'], $p['duree_mois']);
         }
         $jours = jours_restants($p['date_cloture']);
-        $v[] = [t('Appel encore ouvert'), $jours >= 0, $jours >= 0 ? 'J-' . $jours : t('clos le :date', ['date' => date_fr($p['date_cloture'])])];
+        $v[] = $critere('appel_ouvert', $jours >= 0, $p['date_cloture'], $jours);
         return $v;
     }
 
@@ -368,7 +366,7 @@ final class Projet extends Model
                              FROM projet p JOIN appel a ON a.id = p.appel_id WHERE a.programme_id = ? AND p.id <> ?", [$p['programme_id'], $p['id']]);
         $cause = $this->ligne("SELECT c.libelle, COUNT(*) AS n FROM projet_cause pc JOIN cause_echec c ON c.id = pc.cause_id
                                  JOIN projet p ON p.id = pc.projet_id JOIN appel a ON a.id = p.appel_id
-                                WHERE a.programme_id = ? AND pc.type = 'refus' GROUP BY c.id ORDER BY n DESC, c.id LIMIT 1", [$p['programme_id']]);
+                                WHERE a.programme_id = ? AND pc.type = 'refus' GROUP BY c.id, c.libelle ORDER BY n DESC, c.id LIMIT 1", [$p['programme_id']]);
         return ['refus' => (int) $r['refus'], 'decisions' => (int) $r['decisions'], 'cause' => $cause['libelle'] ?? null];
     }
 

@@ -21,7 +21,7 @@ final class AnalyseController extends Controller
         [$u, $etab, $s] = $this->contexte();
         (new TableauBordVue($u, $etab, [
             'compteurs' => $s->compteurs(), 'entonnoir' => $s->entonnoir(),
-            'parAnnee' => $s->repartition('annee'), 'parNature' => $s->repartition('nature'), 'parProgramme' => $s->repartition('programme'),
+            'parAnnee' => $s->repartition('annee'), 'parNature' => $s->repartition('nature'), 'parProgramme' => $this->sansAppel($s->repartition('programme')),
             'parEtablissement' => $s->repartition('etablissement'), 'parRegion' => $s->repartition('region'),
             'partenairesParRegion' => $s->partenairesPar('region'), 'partenairesParPays' => $s->partenairesPar('pays'),
             'causesRefus' => $s->causes(['refus']), 'etablissements' => (new Referentiel())->etablissements(),
@@ -34,7 +34,7 @@ final class AnalyseController extends Controller
         (new EchecsVue($u, $etab, [
             'causes' => $s->causes(), 'causesRefus' => $s->causes(['refus']), 'causesNonSoumission' => $s->causes(['non_soumission', 'abandon']),
             'besoins' => $s->besoins(), 'commentaires' => $s->commentaires(), 'nonConcretises' => $s->nonConcretises(),
-            'echecsPar' => ['programme' => $s->echecsPar('programme'), 'etablissement' => $s->echecsPar('etablissement')],
+            'echecsPar' => ['programme' => $this->sansAppel($s->echecsPar('programme')), 'etablissement' => $s->echecsPar('etablissement')],
             'etablissements' => (new Referentiel())->etablissements(),
         ]))->afficher();
     }
@@ -52,9 +52,15 @@ final class AnalyseController extends Controller
         $annuaire = new Partenaire();
         (new QuestionsVue([
             'compteurs' => $s->compteurs(), 'entonnoir' => $s->entonnoir(),
-            'parEtablissement' => $s->repartition('etablissement'), 'parRegion' => $s->repartition('region'), 'parProgramme' => $s->repartition('programme'),
+            'parEtablissement' => $s->repartition('etablissement'), 'parRegion' => $s->repartition('region'), 'parProgramme' => $this->sansAppel($s->repartition('programme')),
             'causesNonSoumission' => $s->causes(['non_soumission', 'abandon']), 'causesRefus' => $s->causes(['refus']),
             'partenairesParPays' => $annuaire->parPays(), 'partenaires' => $annuaire->lister(), 'pays' => (new Referentiel())->pays(),
         ], $pays, $partenaire, $projets))->afficher();
+    }
+
+    /** Le modèle renvoie un libellé vide pour les projets déclarés sans appel : on l'écrit dans la langue de l'interface. */
+    private function sansAppel(array $lignes): array
+    {
+        return array_map(fn($l) => ['libelle' => $l['libelle'] ?? t('Sans appel')] + $l, $lignes);
     }
 }

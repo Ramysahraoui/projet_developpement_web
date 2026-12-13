@@ -28,7 +28,7 @@ final class FichePartenaireVue extends View
 <section class="carte">
   <h2><?= t('Projets communs') ?> <span class="compte-titre"><?= count($this->projets) ?></span></h2>
   <?= Composants::tableau(['titre' => t('projet.titre'), 'statut' => t('projet.statut'), 'etablissement' => t('projet.etablissement'), 'programme' => t('projet.programme')], $this->projets, [
-        'titre' => fn($p) => Composants::lienProjet($p),
+        'titre' => fn($p) => $p['ouvrable'] ? Composants::lienProjet($p) : e($p['titre']),
         'statut' => fn($p) => Composants::badge($p['statut'], (bool) $p['archive']),
         'programme' => fn($p) => e($p['programme'] ?? '—'),
       ], t('Aucun projet.')) ?>

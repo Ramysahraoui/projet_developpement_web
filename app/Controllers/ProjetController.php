@@ -312,7 +312,7 @@ final class ProjetController extends Controller
         }
         $pa = $annuaire->trouver($partenaireId);
         if ($pa && $annuaire->associer($p['id'], $partenaireId, $role)) {
-            $this->projets->journal($p['id'], $u['id'], 'partenaire', t('Partenaire ajouté : :nom (:pays)', ['nom' => $pa['nom'], 'pays' => $pa['pays']]));
+            $this->projets->journal($p['id'], $u['id'], 'partenaire', $pa['nom'] . ' (' . $pa['pays'] . ')');
             Session::flash('succes', t('Partenaire ajouté.'));
         } else {
             Session::flash('info', t('Ce partenaire est déjà associé au projet.'));

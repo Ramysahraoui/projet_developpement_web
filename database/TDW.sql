@@ -463,22 +463,24 @@ INSERT INTO projet_cause (projet_id, cause_id, type, precision_cause) VALUES
 (22, 4, 'non_soumission', 'Budget au-dessus du plafond, impossible à réduire sans perdre un partenaire'),
 (22, 2, 'non_soumission', 'Le troisième partenaire s''est retiré');
 
+-- La description ne contient pas de phrase traduite : la page compose le texte dans la langue du lecteur
+-- (statuts : colonnes dédiées ; document ou partenaire : son nom ; sinon le texte français de référence)
 INSERT INTO historique_projet (projet_id, utilisateur_id, action, ancien_statut, nouveau_statut, description, cree_le) VALUES
-(1, 2, 'creation',       NULL, 'intention', 'Intention déclarée · besoin : partenaires européens, montage du budget', '2026-11-12 09:20:00'),
-(1, 3, 'accompagnement', NULL, NULL, 'Premier contact du service de coopération', '2026-11-18 10:00:00'),
-(1, 2, 'statut', 'intention', 'draft', 'Passage de l''intention au draft', '2026-11-20 11:00:00'),
-(1, 2, 'partenaire',     NULL, NULL, 'Partenaire ajouté : Université de Valence (Espagne), suggéré par la plateforme', '2026-11-24 15:00:00'),
-(1, 2, 'partenaire',     NULL, NULL, 'Partenaire ajouté : CIHEAM Bari (Italie)', '2026-11-28 09:30:00'),
-(1, 2, 'budget',         NULL, NULL, 'Budget estimé mis à jour : 12 500 000 DA', '2026-12-03 17:45:00'),
-(3, 2, 'statut', 'preparation', 'soumis', 'Projet déclaré soumis au PNR 2026', '2026-06-20 16:00:00'),
+(1, 2, 'creation',       NULL, 'intention', '', '2026-11-12 09:20:00'),
+(1, 3, 'accompagnement', NULL, NULL, 'Porteur contacté par le service de coopération', '2026-11-18 10:00:00'),
+(1, 2, 'statut', 'intention', 'draft', '', '2026-11-20 11:00:00'),
+(1, 2, 'partenaire',     NULL, NULL, 'Université de Valence (Espagne)', '2026-11-24 15:00:00'),
+(1, 2, 'partenaire',     NULL, NULL, 'CIHEAM Bari (Italie)', '2026-11-28 09:30:00'),
+(1, 2, 'budget',         NULL, NULL, 'Informations du projet modifiées', '2026-12-03 17:45:00'),
+(3, 2, 'statut', 'preparation', 'soumis', '', '2026-06-20 16:00:00'),
 (3, 3, 'validation',     NULL, NULL, 'Déclaration validée par le gestionnaire', '2026-06-22 09:00:00'),
-(3, 2, 'statut', 'soumis', 'evaluation', 'Projet en évaluation', '2026-10-14 09:00:00'),
-(4, 2, 'decision', 'evaluation', 'refuse', 'Décision déclarée : refusé (manque de partenaires, budget)', '2026-02-03 10:00:00'),
-(5, 2, 'decision', 'evaluation', 'accepte', 'Décision déclarée : accepté', '2026-05-28 10:00:00'),
-(11, 9, 'statut', 'preparation', 'soumis', 'Projet déclaré soumis à PRIMA 2027', '2026-12-05 18:00:00'),
-(12, 6, 'statut', 'preparation', 'soumis', 'Projet déclaré soumis, en attente de validation', '2026-12-01 11:00:00'),
-(21, 14, 'archivage', NULL, NULL, 'Projet archivé : abandon, délais trop courts', '2026-01-20 10:00:00'),
-(22, 13, 'archivage', NULL, NULL, 'Projet archivé : jamais soumis, budget non conforme', '2025-09-20 10:00:00');
+(3, 2, 'statut', 'soumis', 'evaluation', '', '2026-10-14 09:00:00'),
+(4, 2, 'decision', 'evaluation', 'refuse', '', '2026-02-03 10:00:00'),
+(5, 2, 'decision', 'evaluation', 'accepte', '', '2026-05-28 10:00:00'),
+(11, 9, 'statut', 'preparation', 'soumis', '', '2026-12-05 18:00:00'),
+(12, 6, 'statut', 'preparation', 'soumis', '', '2026-12-01 11:00:00'),
+(21, 14, 'archivage', NULL, NULL, 'Projet archivé : abandon', '2026-01-20 10:00:00'),
+(22, 13, 'archivage', NULL, NULL, 'Projet archivé : non soumis', '2025-09-20 10:00:00');
 
 INSERT INTO commentaire (projet_id, type, auteur, utilisateur_id, contenu, cree_le) VALUES
 (1,  'accompagnement', 'Karim Haddad, service de coopération USTHB', 3, 'Associer un partenaire du sud de la Méditerranée renforcerait l''éligibilité PRIMA.', '2026-11-18 10:05:00'),

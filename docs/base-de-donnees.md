@@ -62,6 +62,9 @@ Les clés primaires sont soulignées et les clés étrangères marquées #.
 - **appel** (<u>id</u>, #programme_id, intitule, annee, date_ouverture, date_cloture, budget_requis, budget_max, partenaires_min, pays_min, duree_max_mois, archive)
 - **projet** (<u>id</u>, titre, resume, nature, portee, statut, archive, validation, #etablissement_id, #porteur_id, #appel_id, budget_estime, duree_mois, besoin_precision, accompagnement_contacte_le, date_soumission, date_decision, #decision_saisie_par, cree_le, maj_le)
 - **historique_projet** (<u>id</u>, #projet_id, #utilisateur_id, action, ancien_statut, nouveau_statut, description, cree_le)
+  - `description` ne contient pas de phrase traduite : rien pour un changement de statut (statuts dans leurs
+    colonnes), le nom pour un document ou un partenaire, sinon le texte français de référence (clé de traduction).
+    La fiche projet compose la phrase dans la langue du lecteur.
 - **commentaire** (<u>id</u>, #projet_id, type, auteur, #utilisateur_id, contenu, cree_le)
 - **document** (<u>id</u>, #projet_id, nom, chemin, type_mime, taille, archive, cree_le)
 - **cause_echec** (<u>id</u>, libelle)

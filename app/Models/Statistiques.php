@@ -62,7 +62,7 @@ final class Statistiques extends Model
     public function repartition(string $par): array
     {
         $cle = [
-            'programme'     => "COALESCE(pr.nom, '" . addslashes(t('Sans appel')) . "')",
+            'programme'     => 'pr.nom', // null : projets déclarés sans appel
             'etablissement' => 'e.sigle',
             'region'        => 'r.nom',
             'annee'         => 'COALESCE(a.annee, YEAR(p.cree_le))',
@@ -94,24 +94,23 @@ final class Statistiques extends Model
         return $this->q("SELECT c.libelle, COUNT(*) AS total, SUM(pc.type = 'abandon') AS abandon,
                                 SUM(pc.type = 'non_soumission') AS non_soumission, SUM(pc.type = 'refus') AS refus
                            FROM projet_cause pc JOIN cause_echec c ON c.id = pc.cause_id JOIN projet p ON p.id = pc.projet_id
-                          WHERE {W}$filtre GROUP BY c.id ORDER BY total DESC, c.id", $types);
+                          WHERE {W}$filtre GROUP BY c.id, c.libelle ORDER BY total DESC, c.id", $types);
     }
 
-    /** Comparaison par programme ou établissement : taux de refus et cause principale */
+    /** Comparaison par programme ou établissement : taux de refus et cause principale (libellé null : projets sans appel) */
     public function echecsPar(string $par): array
     {
-        $cle = $par === 'programme' ? "COALESCE(pr.nom, '" . addslashes(t('Sans appel')) . "')" : 'e.sigle';
-        $lignes = $this->q("SELECT $cle AS libelle, COUNT(*) AS total, SUM(p.statut = 'accepte') AS acceptes, SUM(p.statut = 'refuse') AS refuses,
-                                   SUM(p.archive = 1 AND p.statut NOT IN " . Projet::SOUMIS . ") AS abandons,
-                                   (SELECT c.libelle FROM projet_cause pc JOIN cause_echec c ON c.id = pc.cause_id JOIN projet p2 ON p2.id = pc.projet_id
-                                      LEFT JOIN appel a2 ON a2.id = p2.appel_id LEFT JOIN programme pr2 ON pr2.id = a2.programme_id
-                                      JOIN etablissement e2 ON e2.id = p2.etablissement_id
-                                     WHERE " . ($par === 'programme' ? "COALESCE(pr2.nom, '" . addslashes(t('Sans appel')) . "')" : 'e2.sigle') . " = $cle
-                                  GROUP BY c.id ORDER BY COUNT(*) DESC, c.id LIMIT 1) AS cause_principale
-                              FROM projet p JOIN etablissement e ON e.id = p.etablissement_id
-                         LEFT JOIN appel a ON a.id = p.appel_id LEFT JOIN programme pr ON pr.id = a.programme_id
-                             WHERE {W} GROUP BY libelle ORDER BY refuses DESC, total DESC, libelle");
-        return $lignes;
+        [$id, $libelle, $id2] = $par === 'programme' ? ['pr.id', 'pr.nom', 'pr2.id'] : ['e.id', 'e.sigle', 'e2.id'];
+        return $this->q("SELECT $libelle AS libelle, COUNT(*) AS total, SUM(p.statut = 'accepte') AS acceptes, SUM(p.statut = 'refuse') AS refuses,
+                                SUM(p.archive = 1 AND p.statut NOT IN " . Projet::SOUMIS . ") AS abandons,
+                                (SELECT c.libelle FROM projet_cause pc JOIN cause_echec c ON c.id = pc.cause_id JOIN projet p2 ON p2.id = pc.projet_id
+                                   LEFT JOIN appel a2 ON a2.id = p2.appel_id LEFT JOIN programme pr2 ON pr2.id = a2.programme_id
+                                   JOIN etablissement e2 ON e2.id = p2.etablissement_id
+                                  WHERE $id2 <=> $id
+                               GROUP BY c.id, c.libelle ORDER BY COUNT(*) DESC, c.id LIMIT 1) AS cause_principale
+                           FROM projet p JOIN etablissement e ON e.id = p.etablissement_id
+                      LEFT JOIN appel a ON a.id = p.appel_id LEFT JOIN programme pr ON pr.id = a.programme_id
+                          WHERE {W} GROUP BY $id, $libelle ORDER BY refuses DESC, total DESC, libelle");
     }
 
     /** Besoins d'accompagnement exprimés par les porteurs */
@@ -119,7 +118,7 @@ final class Statistiques extends Model
     {
         return $this->q("SELECT b.libelle, COUNT(*) AS total, SUM(p.statut = 'intention') AS intentions
                            FROM projet_besoin pb JOIN besoin b ON b.id = pb.besoin_id JOIN projet p ON p.id = pb.projet_id
-                          WHERE {W} GROUP BY b.id ORDER BY total DESC, b.id");
+                          WHERE {W} GROUP BY b.id, b.libelle ORDER BY total DESC, b.id");
     }
 
     /** Intentions jamais concrétisées et drafts jamais soumis (archivés ou sans suite depuis 30 jours) */
