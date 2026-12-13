@@ -125,7 +125,6 @@ final class Profil extends Model
         imagefill($carre, 0, 0, imagecolorallocate($carre, 255, 255, 255)); // fond blanc sous la transparence d'un PNG
         imagecopyresampled($carre, $img, 0, 0, intdiv($l - $cote, 2), intdiv($h - $cote, 2), self::PHOTO_COTE, self::PHOTO_COTE, $cote, $cote);
         $ok = imagejpeg($carre, $destination, 86);
-        imagedestroy($img); imagedestroy($carre);
         return $ok;
     }
 

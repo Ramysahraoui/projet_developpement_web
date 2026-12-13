@@ -4,6 +4,8 @@ PHP orienté objet (MVC en classes), MySQL, HTML/CSS, jQuery et Ajax.
 
 ## Installation (XAMPP ou WAMP)
 
+PHP 8.1 au minimum (types `never`, `array_is_list`) et compatible avec PHP 8.5, avec les extensions PDO MySQL et GD.
+
 1. Copier le dossier dans `htdocs` (XAMPP) ou `www` (WAMP).
 2. Importer `database/TDW.sql` dans phpMyAdmin. Le script crée la base `TDW` (utilisateur `root`, mot de passe vide).
 3. Ouvrir `http://localhost/projet_developpement_web/`.
@@ -38,7 +40,7 @@ dans `.github/workflows/` une fois la facturation GitHub débloquée).
 
 ## Mise en ligne pour tester
 
-Hébergement PHP 8 et MySQL, avec **Apache** : les `.htaccess` (`Require all denied`) protègent
+Hébergement PHP 8.1 ou plus récent et MySQL, avec **Apache** : les `.htaccess` (`Require all denied`) protègent
 `app/`, `database/` et `stockage/`. Sous Nginx, il faut bloquer ces dossiers dans sa configuration.
 
 1. Envoyer les fichiers du projet (sans `.git`), par FTP ou par le gestionnaire de fichiers.
