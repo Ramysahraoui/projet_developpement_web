@@ -65,7 +65,9 @@ $routeur->post('/projets/{id}/valider', 'ProjetController@valider');
 $routeur->post('/projets/{id}/redemander-validation', 'ProjetController@redemanderValidation');
 $routeur->post('/projets/{id}/contacte', 'ProjetController@contacter');
 $routeur->post('/projets/{id}/partenaires', 'ProjetController@partenaire');
+$routeur->post('/projets/{id}/partenaires/{partenaire}/retirer', 'ProjetController@retirerPartenaire');
 $routeur->post('/projets/{id}/documents', 'ProjetController@document');
+$routeur->post('/projets/{id}/documents/{document}/retirer', 'ProjetController@retirerDocument');
 $routeur->post('/projets/{id}/commentaires', 'ProjetController@commentaire');
 $routeur->get('/documents/{id}', 'ProjetController@telecharger');
 
@@ -94,4 +96,5 @@ $routeur->get('/admin/connexions', 'AdminController@connexions');
 $routeur->get('/admin/referentiels', 'AdminController@referentiels');
 $routeur->post('/admin/programmes', 'AdminController@programme');
 $routeur->post('/admin/appels', 'AdminController@appel');
+$routeur->post('/admin/appels/{id}/cloture', 'AdminController@cloture');
 $routeur->post('/admin/appels/{id}/archiver', 'AdminController@archiverAppel');

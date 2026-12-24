@@ -193,11 +193,17 @@ et les tuiles OpenStreetMap, ce qui demande une connexion internet pendant la d�
   laboratoire, établissement et email ; la photo et le profil complet gardent leurs droits.
 - Motif d'un rejet : lu par le porteur et son établissement, jamais par le ministère. Chacun ne reçoit que les notifications
   des projets qu'il peut encore ouvrir (`Projet::perimetre`).
+- Un projet soumis est figé : ni ses informations ni ses partenaires ne changent. On peut encore y joindre un document (accusé,
+  notification) et un avis d'évaluateur. Seul un projet déclaré alors qu'il était déjà soumis accepte encore ses partenaires.
+- La date de soumission doit tomber pendant l'ouverture de l'appel. Si le programme reporte sa clôture, l'administrateur la
+  change dans *Référentiels*.
+- Rien n'est effacé : un projet ou un document retiré est archivé, et le retrait d'un partenaire reste dans l'historique.
 - ORCID vérifié avec sa clé de contrôle (ISO 7064 11,2), comme sur orcid.org.
 
 **Mise à jour d'un site déjà en ligne** : importer une fois, dans l'ordre, `database/securite.sql` (table
 `tentative`, colonnes de double authentification, table `journal_connexion`), `database/profils.sql`, puis
 `database/historique.sql` (historique des projets indépendant de la langue) et `database/notifications.sql`
-(motif de rejet, notifications, annuaire) et `database/mot-de-passe.sql` (lien de réinitialisation), puis ajouter `url_site` (et `forcer_https` si le site répond en HTTPS) dans `app/config.local.php`.
+(motif de rejet, notifications, annuaire) `database/mot-de-passe.sql` (lien de réinitialisation) et `database/projets.sql`
+(partenaire ou document retiré, dans l'historique), puis ajouter `url_site` (et `forcer_https` si le site répond en HTTPS) dans `app/config.local.php`.
 
 Plan du projet : [docs/PLAN.md](docs/PLAN.md). Design system : [docs/design-system.md](docs/design-system.md).

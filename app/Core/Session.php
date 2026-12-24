@@ -158,6 +158,12 @@ final class Session
 
     public static function verifierCsrf(): void
     {
+        // Envoi plus lourd que post_max_size : PHP vide $_POST, donc le jeton manque sans que le formulaire ait expiré
+        if (!$_POST && (int) ($_SERVER['CONTENT_LENGTH'] ?? 0) > octets((string) ini_get('post_max_size'))) {
+            http_response_code(413);
+            (new ErreurVue(413))->afficher();
+            exit;
+        }
         $jeton = $_POST['csrf'] ?? $_SERVER['HTTP_X_CSRF_TOKEN'] ?? '';
         if (!is_string($jeton) || !hash_equals(self::csrf(), $jeton)) {
             http_response_code(419);

@@ -155,7 +155,7 @@ final class Projet extends Model
         return $this->ligne(
             "SELECT p.*, e.nom AS etablissement_nom, e.sigle AS etablissement, e.validation_requise, r.nom AS region,
                     " . self::PORTEUR . ", u.email AS porteur_email,
-                    a.intitule AS appel, a.date_cloture, a.budget_requis, a.budget_max, a.partenaires_min, a.pays_min, a.duree_max_mois,
+                    a.intitule AS appel, a.date_ouverture, a.date_cloture, a.budget_requis, a.budget_max, a.partenaires_min, a.pays_min, a.duree_max_mois,
                     pr.id AS programme_id, pr.nom AS programme,
                     CONCAT(d.prenom, ' ', d.nom) AS decision_par
                " . self::DEPUIS . " LEFT JOIN utilisateur d ON d.id = p.decision_saisie_par
@@ -164,18 +164,45 @@ final class Projet extends Model
         );
     }
 
+    // --- Règles de gestion -------------------------------------------------------------------
+
+    /** Même porteur, même titre (sans tenir compte des majuscules et des accents), même appel : c'est le même projet, déclaré deux fois. */
+    public function dejaDeclare(int $porteurId, string $titre, ?int $appelId): bool
+    {
+        return (bool) $this->valeur('SELECT COUNT(*) FROM projet WHERE porteur_id = ? AND titre COLLATE utf8mb4_unicode_ci = ? AND appel_id <=> ? AND archive = 0',
+            [$porteurId, $titre, $appelId]);
+    }
+
+    /**
+     * Le consortium se compose avant la soumission, puis il est figé comme le reste du dossier. Exception : un projet
+     * déclaré alors qu'il était déjà soumis, dont on n'a pas encore pu dire avec quels partenaires il est parti.
+     */
+    public function partenairesModifiables(array $p): bool
+    {
+        if ($p['archive']) return false;
+        return in_array($p['statut'], self::MODIFIABLES, true)
+            || $this->valeur("SELECT COUNT(*) FROM historique_projet WHERE projet_id = ? AND action = 'creation' AND nouveau_statut IN ('soumis','evaluation')", [$p['id']]) > 0;
+    }
+
     // --- Écritures --------------------------------------------------------------------------
 
     /**
      * Ligne d'historique (fiche projet : frise d'avancement).
      * Historique indépendant de la langue : la vue compose la phrase dans la langue de celui qui lit.
      * $description : pour un changement de statut, rien (les statuts sont dans leurs colonnes) ; pour un document ou un
-     * partenaire, son nom ; sinon le texte français de référence, qui est aussi la clé de traduction.
+     * partenaire (ajout ou retrait), son nom ; sinon le texte français de référence, qui est aussi la clé de traduction.
+     * Toute action datée ici compte comme activité du projet (maj_le) : il n'apparaît plus parmi les projets sans suite.
      */
     public function journal(int $projetId, int $userId, string $action, string $description = '', ?string $ancien = null, ?string $nouveau = null): void
     {
         $this->executer('INSERT INTO historique_projet (projet_id, utilisateur_id, action, ancien_statut, nouveau_statut, description) VALUES (?, ?, ?, ?, ?, ?)',
             [$projetId, $userId, $action, $ancien, $nouveau, mb_substr($description, 0, 500)]);
+        $this->marquerActivite($projetId);
+    }
+
+    private function marquerActivite(int $projetId): void
+    {
+        $this->executer('UPDATE projet SET maj_le = NOW() WHERE id = ?', [$projetId]);
     }
 
     /** $d : champs validés par le contrôleur. Le porteur est l'utilisateur, sauf saisie par le gestionnaire. */
@@ -200,11 +227,13 @@ final class Projet extends Model
 
     public function modifier(int $id, array $d, array $u): void
     {
+        $this->db->beginTransaction();
         $this->executer('UPDATE projet SET titre = ?, resume = ?, nature = ?, portee = ?, appel_id = ?, budget_estime = ?, duree_mois = ?, besoin_precision = ? WHERE id = ?',
             [$d['titre'], $d['resume'], $d['nature'], $d['portee'], $d['appel_id'], $d['budget_estime'], $d['duree_mois'], $d['besoin_precision'], $id]);
         $this->executer('DELETE FROM projet_besoin WHERE projet_id = ?', [$id]); // table de liaison : pas un projet
         $this->enregistrerBesoins($id, $d['besoins']);
         $this->journal($id, $u['id'], 'budget', 'Informations du projet modifiées');
+        $this->db->commit();
     }
 
     private function enregistrerBesoins(int $id, array $besoins): void
@@ -247,10 +276,12 @@ final class Projet extends Model
 
     public function desarchiver(array $p, array $u): void
     {
+        $this->db->beginTransaction();
         $this->executer('UPDATE projet SET archive = 0 WHERE id = ?', [$p['id']]);
         // Le projet repart : ses causes d'abandon ne comptent plus dans l'analyse des échecs (un refus, lui, reste)
         $this->executer("DELETE FROM projet_cause WHERE projet_id = ? AND type <> 'refus'", [$p['id']]);
         $this->journal($p['id'], $u['id'], 'archivage', 'Projet sorti des archives');
+        $this->db->commit();
     }
 
     private function enregistrerCauses(int $id, string $type, array $causes, string $precision): void
@@ -308,6 +339,7 @@ final class Projet extends Model
     {
         $this->executer('INSERT INTO commentaire (projet_id, type, auteur, utilisateur_id, contenu) VALUES (?, ?, ?, ?, ?)',
             [$projetId, $type, $auteur, $userId, $contenu]);
+        $this->marquerActivite($projetId);
     }
 
     /**
@@ -324,6 +356,18 @@ final class Projet extends Model
         if (pathinfo($nom, PATHINFO_FILENAME) === '') $nom = 'document.' . $ext;
         $this->executer('INSERT INTO document (projet_id, nom, chemin, type_mime, taille) VALUES (?, ?, ?, ?, ?)', [$projetId, $nom, $chemin, $mime, $taille]);
         $this->journal($projetId, $userId, 'document', $nom);
+        return true;
+    }
+
+    /** Document joint par erreur : retiré de la fiche, archivé et jamais supprimé. Faux s'il n'est pas (ou plus) dans ce projet. */
+    public function retirerDocument(int $projetId, int $documentId, int $userId): bool
+    {
+        $doc = $this->document($documentId);
+        if (!$doc || (int) $doc['projet_id'] !== $projetId) return false;
+        $this->db->beginTransaction();
+        $this->executer('UPDATE document SET archive = 1 WHERE id = ?', [$documentId]);
+        $this->journal($projetId, $userId, 'retrait', $doc['nom']);
+        $this->db->commit();
         return true;
     }
 
@@ -356,7 +400,7 @@ final class Projet extends Model
 
     public function document(int $id): ?array
     {
-        return $this->ligne('SELECT * FROM document WHERE id = ?', [$id]);
+        return $this->ligne('SELECT * FROM document WHERE id = ? AND archive = 0', [$id]);
     }
 
     public function commentaires(int $id): array

@@ -20,7 +20,10 @@ final class ReferentielsVue extends View
   <?= Composants::tableau(['intitule' => t('Appel'), 'periode' => t('Ouverture et clôture'), 'budget' => t('Budget max.'), 'criteres' => t('Partenaires min. · pays min. · durée max.'),
       'nb_projets' => t('Projets'), 'actions' => ''], $this->appels, [
         'intitule' => fn($a) => '<span><strong>' . e($a['intitule']) . '</strong><small>' . e($a['programme']) . ($a['archive'] ? ' · ' . t('archivé') : '') . '</small></span>',
-        'periode' => fn($a) => date_fr($a['date_ouverture']) . ' → ' . date_fr($a['date_cloture']) . '<small>' . Composants::echeance($a['date_cloture']) . '</small>',
+        'periode' => fn($a) => date_fr($a['date_ouverture']) . ' → ' . date_fr($a['date_cloture']) . '<small>' . Composants::echeance($a['date_cloture']) . '</small>'
+            . '<details class="ajout ajout-compact"><summary>' . t('Changer la clôture') . '</summary><form method="post" action="' . e(url('/admin/appels/' . $a['id'] . '/cloture')) . '" class="formulaire">'
+            . Composants::csrf() . Composants::champ('date', 'date_cloture', t('Nouvelle clôture'), $a['date_cloture'], [], ['id' => 'cloture-' . $a['id'], 'required' => true, 'min' => $a['date_ouverture']])
+            . '<button class="bouton bouton-petit">' . t('Enregistrer') . '</button></form></details>',
         'budget' => fn($a) => $a['budget_requis'] ? montant($a['budget_max']) : t('Sans budget (ICM)'),
         'criteres' => fn($a) => (int) $a['partenaires_min'] . ' · ' . (int) $a['pays_min'] . ' · ' . ($a['duree_max_mois'] ? $a['duree_max_mois'] . ' ' . t('mois') : '—'),
         'actions' => fn($a) => Composants::action('/admin/appels/' . $a['id'] . '/archiver', $a['archive'] ? t('Réactiver') : t('Archiver'), 'bouton bouton-petit bouton-secondaire'),

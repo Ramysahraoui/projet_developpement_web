@@ -73,11 +73,12 @@ final class Partenaire extends Model
 
     /**
      * N'ajoute le partenaire que s'il n'existe pas encore (même nom, même ville, même pays,
-     * sans tenir compte des majuscules). Renvoie son identifiant.
+     * sans tenir compte des majuscules, des accents ni des espaces en trop). Renvoie son identifiant.
      */
     public function trouverOuCreer(string $nom, string $ville, string $pays, ?int $etablissementId): int
     {
-        $id = $this->valeur('SELECT id FROM partenaire WHERE LOWER(nom) = LOWER(?) AND LOWER(ville) = LOWER(?) AND pays_code = ?', [$nom, $ville, $pays]);
+        [$nom, $ville] = preg_replace('/\s+/u', ' ', [$nom, $ville]);
+        $id = $this->valeur('SELECT id FROM partenaire WHERE nom COLLATE utf8mb4_unicode_ci = ? AND ville COLLATE utf8mb4_unicode_ci = ? AND pays_code = ? ORDER BY archive, id LIMIT 1', [$nom, $ville, $pays]);
         if ($id) return (int) $id;
         // Sans géocodage en ligne : le marqueur est placé au centre du pays
         $centre = $this->ligne('SELECT latitude, longitude FROM pays WHERE code = ?', [$pays]);
@@ -90,6 +91,12 @@ final class Partenaire extends Model
     {
         return $this->executer('INSERT IGNORE INTO projet_partenaire (projet_id, partenaire_id, role, ajoute_le) VALUES (?, ?, ?, CURDATE())',
             [$projetId, $partenaireId, $role]) > 0;
+    }
+
+    /** Partenaire associé par erreur : l'association est retirée (le partenaire reste dans l'annuaire). */
+    public function dissocier(int $projetId, int $partenaireId): bool
+    {
+        return $this->executer('DELETE FROM projet_partenaire WHERE projet_id = ? AND partenaire_id = ?', [$projetId, $partenaireId]) > 0;
     }
 
     /**

@@ -81,8 +81,8 @@ final class ProfilController extends Controller
         $f = $_FILES['photo'] ?? null;
         $infos = $f && $f['error'] === UPLOAD_ERR_OK && is_uploaded_file($f['tmp_name']) ? @getimagesize($f['tmp_name']) : false;
         $erreur = match (true) {
+            ($f['error'] ?? null) === UPLOAD_ERR_INI_SIZE || ($f['size'] ?? 0) > self::PHOTO_MAX => t('Photo trop lourde (:n Mo au plus).', ['n' => en_mo(taille_envoi_max(self::PHOTO_MAX))]),
             !$f || $f['error'] !== UPLOAD_ERR_OK => t('Photo non reçue.'),
-            $f['size'] > self::PHOTO_MAX => t('Photo trop lourde (3 Mo au plus).'),
             !$infos || !in_array($infos[2], [IMAGETYPE_JPEG, IMAGETYPE_PNG, IMAGETYPE_WEBP], true) => t('Format accepté : JPEG, PNG ou WebP.'),
             $infos[0] * $infos[1] > 40_000_000 => t('Image trop grande.'), // protège la mémoire du serveur (bombe de décompression)
             default => null,

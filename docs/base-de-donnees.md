@@ -116,7 +116,7 @@ son dernier statut une fois archivé.
 - `utf8mb4_bin` distingue les majuscules et les accents. Une recherche textuelle doit donc
   utiliser `LOWER(titre) LIKE LOWER(?)`, ou `COLLATE utf8mb4_unicode_ci` dans la requête,
   sans toucher au classement des tables.
-- Les données sont datées au 06/12/2026. Ainsi l'appel PRIMA 2027 clôt à J-5 et le
-  PNR 2026 est clos.
+- Les données sont écrites au 06/12/2026, puis décalées au jour de l'import par la fin du script. Ainsi l'appel
+  PRIMA 2027 clôt à J-5 et le PNR 2026 est clos, quel que soit le jour.
 - Le script a été testé sur MariaDB : import sans erreur, classement `utf8mb4_bin` partout, au
   moins 3 lignes par table, et mots de passe vérifiés avec `password_verify`.

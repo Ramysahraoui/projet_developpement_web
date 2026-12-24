@@ -239,12 +239,15 @@ h3 { font-size: 16px; line-height: 22px; letter-spacing: -0.005em; }
 .informations dd { margin: 0; font-weight: 500; }
 .resume { margin: var(--espace-16) 0 0; color: var(--texte-secondaire); }
 details.ajout { margin-block-start: var(--espace-16); }
+details.ajout-compact { margin-block-start: var(--espace-8); font-size: 13px; }
+.liste-documents + form { margin-block-start: var(--espace-16); }
 details > summary { cursor: pointer; color: var(--accent-defaut); font-weight: 500; }
 details[open] > summary { margin-block-end: var(--espace-16); }
 .liste-documents, .suggestions, .causes, .echeances, .liste-pays, .projets-carte { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--espace-8); }
-.liste-documents li, .causes li { display: grid; }
+.causes li { display: grid; }
+.liste-documents li { display: flex; justify-content: space-between; align-items: center; gap: var(--espace-12); }
 .suggestions li { display: flex; justify-content: space-between; align-items: center; gap: var(--espace-12); padding-block: var(--espace-8); border-block-end: 1px solid var(--bordure-defaut); }
-.suggestions li > span { display: grid; }
+:is(.suggestions, .liste-documents) li > span { display: grid; min-inline-size: 0; overflow-wrap: anywhere; }
 .echeances li { display: flex; flex-wrap: wrap; gap: var(--espace-8); align-items: baseline; }
 .ligne-formulaire .champ { flex: 1 1 240px; }
 .frise { list-style: none; margin: 0; padding: 0; border-inline-start: 2px solid var(--bordure-defaut); display: grid; gap: var(--espace-16); }

@@ -43,13 +43,13 @@ final class FicheProjetVue extends View
     <div class="fiche-principale">
       <?php $this->informations(); ?>
       <?php if ($gerer && Projet::TRANSITIONS[$p['statut']]) $this->cycleDeVie(); ?>
-      <?php $this->partenaires($gerer); ?>
+      <?php $this->partenaires($gerer && $this->d['partenairesModifiables']); ?>
       <?php $this->documents($gerer); ?>
-      <?php $this->commentaires(); ?>
+      <?php $this->commentaires($gerer); ?>
       <?php $this->historique(); ?>
     </div>
     <aside class="fiche-laterale">
-      <?php if ($this->u['role'] === 'gestionnaire' && $p['validation'] === 'en_attente'): ?>
+      <?php if ($this->u['role'] === 'gestionnaire' && $p['validation'] === 'en_attente' && !$p['archive']): ?>
         <section class="carte" id="validation">
           <h3><?= t('Validation de la déclaration') ?></h3>
           <p class="discret"><?= t('Votre établissement demande de valider les déclarations avant qu\'elles soient visibles au niveau national.') ?></p>
@@ -119,7 +119,9 @@ final class FicheProjetVue extends View
   <form method="post" action="<?= url('/projets/' . $p['id'] . '/statut') ?>" class="formulaire grille-formulaire">
     <?= Composants::csrf() ?>
     <?= Composants::champ('select', 'statut', t('Nouveau statut'), '', array_combine($suivants, array_map(fn($s) => t('statut.' . $s), $suivants)), ['required' => true]) ?>
-    <?= Composants::champ('date', 'date', t('Date'), date('Y-m-d'), [], ['max' => date('Y-m-d')]) ?>
+    <div data-si-champ="statut" data-si-valeurs="soumis accepte refuse">
+      <?= Composants::champ('date', 'date', t('Date'), date('Y-m-d'), [], ['max' => date('Y-m-d')]) ?>
+    </div>
     <div class="pleine-largeur" data-si-champ="statut" data-si-valeurs="refuse">
       <?= Composants::champ('cases', 'causes', t('Causes du refus'), [], $this->ref['causes']) ?>
       <?= Composants::champ('text', 'precision', t('Précision (retour du programme)'), '', [], ['maxlength' => 255]) ?>
@@ -130,20 +132,21 @@ final class FicheProjetVue extends View
 <?php
     }
 
-    private function partenaires(bool $gerer): void
+    private function partenaires(bool $modifiables): void
     {
         $liste = $this->d['partenaires'];
         $roles = ['partenaire' => t('Partenaire'), 'coordinateur' => t('Coordinateur'), 'accueil' => t('Établissement d\'accueil')];
         ?>
 <section class="carte" id="partenaires">
   <h3><?= t('Partenaires') ?> <span class="compte-titre"><?= count($liste) ?></span></h3>
-  <?= Composants::tableau(['nom' => t('Partenaire'), 'pays' => t('Pays'), 'role' => t('Rôle'), 'ajoute_le' => t('Ajouté le')], $liste, [
+  <?= Composants::tableau(['nom' => t('Partenaire'), 'pays' => t('Pays'), 'role' => t('Rôle'), 'ajoute_le' => t('Ajouté le')] + ($modifiables ? ['actions' => ''] : []), $liste, [
         'nom' => fn($pa) => '<a href="' . e(url('/partenaires/' . $pa['id'])) . '">' . e($pa['nom']) . '</a><small>' . e($pa['ville']) . '</small>',
         'pays' => fn($pa) => e($pa['pays']) . '<small>' . e($pa['continent']) . '</small>',
         'role' => fn($pa) => e($roles[$pa['role']]),
         'ajoute_le' => fn($pa) => date_fr($pa['ajoute_le']),
+        'actions' => fn($pa) => Composants::action('/projets/' . $this->p['id'] . '/partenaires/' . $pa['id'] . '/retirer', t('Retirer'), 'bouton bouton-petit bouton-secondaire', [], t('Retirer :nom', ['nom' => $pa['nom']])),
       ], t('Aucun partenaire pour l\'instant.')) ?>
-  <?php if ($gerer): ?>
+  <?php if ($modifiables): ?>
     <details class="ajout">
       <summary><?= t('Ajouter un partenaire') ?></summary>
       <form method="post" action="<?= url('/projets/' . $this->p['id'] . '/partenaires') ?>" class="formulaire grille-formulaire">
@@ -168,20 +171,24 @@ final class FicheProjetVue extends View
 
     private function documents(bool $gerer): void
     {
+        $retirables = $gerer && in_array($this->p['statut'], Projet::MODIFIABLES, true);
+        $max = en_mo($this->d['documentMax']);
         ?>
 <section class="carte" id="documents">
   <h3><?= t('Documents') ?></h3>
   <?php if (!$this->d['documents']): ?><p class="vide"><?= t('Aucun document.') ?></p><?php endif; ?>
   <ul class="liste-documents">
     <?php foreach ($this->d['documents'] as $doc): ?>
-      <li><a href="<?= url('/documents/' . $doc['id']) ?>"><?= e($doc['nom']) ?></a>
-        <small><?= max(1, (int) round($doc['taille'] / 1024)) ?> <?= t('Ko') ?> · <?= date_fr($doc['cree_le']) ?></small></li>
+      <li><span><a href="<?= url('/documents/' . $doc['id']) ?>"><?= e($doc['nom']) ?></a>
+        <small><?= max(1, (int) round($doc['taille'] / 1024)) ?> <?= t('Ko') ?> · <?= date_fr($doc['cree_le']) ?></small></span>
+        <?= $retirables ? Composants::action('/projets/' . $this->p['id'] . '/documents/' . $doc['id'] . '/retirer', t('Retirer'), 'bouton bouton-petit bouton-secondaire', [], t('Retirer :nom', ['nom' => $doc['nom']])) : '' ?></li>
     <?php endforeach; ?>
   </ul>
   <?php if ($gerer): ?>
     <form method="post" action="<?= url('/projets/' . $this->p['id'] . '/documents') ?>" enctype="multipart/form-data" class="formulaire ligne-formulaire">
       <?= Composants::csrf() ?>
-      <?= Composants::champ('file', 'fichier', t('Ajouter un document (PDF, Word, Excel, CSV, image · 10 Mo)'), '', [], ['required' => true, 'accept' => '.' . implode(',.', array_keys(config('documents')['types']))]) ?>
+      <?= Composants::champ('file', 'fichier', t('Ajouter un document (PDF, Word, Excel, CSV, image · :n Mo)', ['n' => $max]), '', [], ['required' => true,
+        'data-taille-max' => $this->d['documentMax'], 'data-trop-lourd' => t('Fichier trop lourd (:n Mo au plus).', ['n' => $max]), 'accept' => '.' . implode(',.', array_keys(config('documents')['types']))]) ?>
       <button class="bouton"><?= t('Envoyer') ?></button>
     </form>
   <?php endif; ?>
@@ -189,7 +196,7 @@ final class FicheProjetVue extends View
 <?php
     }
 
-    private function commentaires(): void
+    private function commentaires(bool $gerer): void
     {
         $types = ['evaluation' => t('Commentaire d\'évaluateur'), 'recommandation' => t('Recommandation'), 'accompagnement' => t('Note d\'accompagnement')];
         ?>
@@ -199,14 +206,14 @@ final class FicheProjetVue extends View
   <?php foreach ($this->d['commentaires'] as $c): ?>
     <?= Composants::commentaire($c, $types[$c['type']]) ?>
   <?php endforeach; ?>
-  <?php if ($this->d['peutGerer']): ?>
+  <?php if ($gerer): ?>
     <details class="ajout">
       <summary><?= t('Enregistrer un commentaire reçu') ?></summary>
       <form method="post" action="<?= url('/projets/' . $this->p['id'] . '/commentaires') ?>" class="formulaire grille-formulaire">
         <?= Composants::csrf() ?>
         <?= Composants::champ('select', 'type', t('Type'), 'evaluation', $types, ['required' => true]) ?>
         <div data-si-champ="type" data-si-pas="accompagnement"><?= Composants::champ('text', 'auteur', t('Auteur (panel, évaluateur)'), '', [], ['maxlength' => 150]) ?></div>
-        <div class="pleine-largeur"><?= Composants::champ('textarea', 'contenu', t('Commentaire'), '', [], ['required' => true, 'rows' => 3]) ?></div>
+        <div class="pleine-largeur"><?= Composants::champ('textarea', 'contenu', t('Commentaire'), '', [], ['required' => true, 'rows' => 3, 'maxlength' => 5000]) ?></div>
         <div class="actions-formulaire"><button class="bouton bouton-plein"><?= t('Enregistrer') ?></button></div>
       </form>
     </details>
@@ -243,6 +250,7 @@ final class FicheProjetVue extends View
             'decision'   => t('Décision déclarée : :statut', $statut),
             'document'   => t('Document ajouté : :nom', ['nom' => $h['description']]),
             'partenaire' => t('Partenaire ajouté : :nom', ['nom' => $h['description']]),
+            'retrait'    => t('Retiré du projet : :nom', ['nom' => $h['description']]),
             'rejet'      => $h['description'] !== '' ? t('Déclaration rejetée par l\'établissement : :motif', ['motif' => $h['description']]) : t('Déclaration rejetée par l\'établissement'),
             default      => t($h['description']),
         };

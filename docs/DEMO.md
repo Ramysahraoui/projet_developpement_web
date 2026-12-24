@@ -1,7 +1,7 @@
 # Scénario de démonstration (17/01/2027)
 
-Durée visée : 15 minutes. Les données de démonstration sont datées au 06/12/2026. Réimporter
-`database/TDW.sql` juste avant la démonstration pour repartir d'un état propre.
+Durée visée : 15 minutes. Réimporter `database/TDW.sql` **le jour même** : les dates se calent
+sur le jour de l'import (l'appel PRIMA 2027 clôt à J-5) et l'on repart d'un état propre.
 
 ## Avant de commencer
 
@@ -47,9 +47,10 @@ Compte `user` / `user` (Samira Benali, USTHB).
      passent au vert (3 partenaires, 3 pays).
    - Ajouter un partenaire déjà enregistré en le retapant avec d'autres majuscules : il est
      reconnu, pas de doublon.
+   - Retirer un partenaire ajouté par erreur : il quitte la fiche, le retrait reste dans l'historique.
    - Joindre un document, montrer l'historique (frise).
-3. **Faire avancer le projet** : passer à *Soumis*. Le bouton *Modifier* disparaît : un projet
-   soumis n'est plus modifiable.
+3. **Faire avancer le projet** : passer à *Soumis*. Le bouton *Modifier* et les boutons *Retirer* disparaissent :
+   un projet soumis est figé. Une date hors de la période de l'appel est refusée.
 4. Montrer qu'un refus exige au moins une cause.
 5. **Déclarer** : nouvelle intention, nature *Mobilité* : le champ budget disparaît (ICM).
 

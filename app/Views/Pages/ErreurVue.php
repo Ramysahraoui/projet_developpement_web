@@ -3,7 +3,7 @@ namespace App\Views\Pages;
 
 use App\Core\{Session, View};
 
-/** 403, 404, 419 (jeton CSRF expiré). */
+/** 403, 404, 413 (envoi trop lourd), 419 (jeton CSRF expiré). */
 final class ErreurVue extends View
 {
     public function __construct(private int $code)

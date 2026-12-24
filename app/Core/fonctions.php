@@ -114,3 +114,21 @@ function pourcentage(int|float $partie, int|float $total): string
 {
     return $total > 0 ? round($partie * 100 / $total) . ' %' : '—';
 }
+
+/** Taille écrite comme dans php.ini (« 8M », « 512K ») en octets ; 0 signifie sans limite. */
+function octets(string $taille): int
+{
+    $n = (int) $taille * (['K' => 1024, 'M' => 1024 ** 2, 'G' => 1024 ** 3][strtoupper(substr(trim($taille), -1))] ?? 1);
+    return $n > 0 ? $n : PHP_INT_MAX;
+}
+
+/** Plus gros fichier qu'on peut vraiment envoyer : la limite voulue, ou celle du serveur si elle est plus basse. */
+function taille_envoi_max(int $voulue): int
+{
+    return min($voulue, octets((string) ini_get('upload_max_filesize')), octets((string) ini_get('post_max_size')));
+}
+
+function en_mo(int $octets): int
+{
+    return max(1, intdiv($octets, 1024 ** 2));
+}

@@ -122,6 +122,18 @@ final class AdminController extends Controller
         $this->rediriger('/admin/referentiels');
     }
 
+    public function cloture(string $id): void
+    {
+        $this->exigerRole('admin');
+        $date = $this->post('date_cloture');
+        if (date_valide($date) && (new Referentiel())->changerCloture((int) $id, $date)) {
+            Session::flash('succes', t('Clôture de l\'appel mise à jour.'));
+        } else {
+            Session::flash('erreur', t('La clôture ne peut pas précéder l\'ouverture de l\'appel ni une soumission déjà déclarée.'));
+        }
+        $this->rediriger('/admin/referentiels');
+    }
+
     public function archiverAppel(string $id): void
     {
         $this->exigerRole('admin');

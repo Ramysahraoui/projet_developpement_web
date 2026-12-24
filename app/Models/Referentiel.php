@@ -26,11 +26,14 @@ final class Referentiel extends Model
         return array_combine(array_column($a, 'id'), array_column($a, 'id'));
     }
 
-    /** Appels ouverts (pour déclarer un projet) : en cours d'abord, puis les autres de l'année */
-    public function appelsDeclarables(): array
+    /**
+     * Appels proposés pour déclarer un projet : en cours d'abord, puis les autres de l'année et de la précédente.
+     * $actuel : appel déjà visé par le projet qu'on modifie, gardé dans la liste même s'il est ancien ou archivé.
+     */
+    public function appelsDeclarables(?int $actuel = null): array
     {
-        return $this->lignes('SELECT a.id, a.intitule, a.date_cloture FROM appel a WHERE a.archive = 0 AND a.annee >= YEAR(CURDATE()) - 1
-                             ORDER BY a.date_cloture < CURDATE(), a.date_cloture, a.id');
+        return $this->lignes('SELECT a.id, a.intitule, a.date_ouverture, a.date_cloture FROM appel a WHERE (a.archive = 0 AND a.annee >= YEAR(CURDATE()) - 1) OR a.id = ?
+                             ORDER BY a.date_cloture < CURDATE(), a.date_cloture, a.id', [$actuel ?? 0]);
     }
 
     public function appelsEnCours(): array
@@ -58,6 +61,15 @@ final class Referentiel extends Model
             [$d['programme_id'], $d['intitule'], (int) substr($d['date_cloture'], 0, 4), $d['date_ouverture'], $d['date_cloture'],
              $d['budget_requis'], $d['budget_max'], $d['partenaires_min'], $d['pays_min'], $d['duree_max_mois']]
         );
+    }
+
+    /** Un programme reporte souvent sa clôture. Faux si la date précède l'ouverture ou une soumission déjà déclarée. */
+    public function changerCloture(int $id, string $date): bool
+    {
+        $possible = $this->valeur('SELECT COUNT(*) FROM appel a WHERE a.id = ? AND a.date_ouverture <= ?
+                                      AND NOT EXISTS (SELECT 1 FROM projet p WHERE p.appel_id = a.id AND p.date_soumission > ?)', [$id, $date, $date]);
+        if ($possible) $this->executer('UPDATE appel SET date_cloture = ? WHERE id = ?', [$date, $id]);
+        return (bool) $possible;
     }
 
     public function basculerArchiveAppel(int $id): void

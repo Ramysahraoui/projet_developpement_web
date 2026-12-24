@@ -200,7 +200,7 @@ CREATE TABLE historique_projet (
   id              INT UNSIGNED PRIMARY KEY AUTO_INCREMENT,
   projet_id       INT UNSIGNED NOT NULL,
   utilisateur_id  INT UNSIGNED NOT NULL,
-  action          ENUM('creation','statut','partenaire','budget','document','accompagnement','validation','rejet','decision','archivage') NOT NULL,
+  action          ENUM('creation','statut','partenaire','budget','document','retrait','accompagnement','validation','rejet','decision','archivage') NOT NULL,
   ancien_statut   ENUM('intention','draft','preparation','soumis','evaluation','accepte','refuse') NULL,
   nouveau_statut  ENUM('intention','draft','preparation','soumis','evaluation','accepte','refuse') NULL,
   description     VARCHAR(500) NOT NULL,                -- pour un rejet : le motif écrit par l'établissement
@@ -448,10 +448,10 @@ INSERT INTO projet (id, titre, resume, nature, portee, statut, archive, validati
 (24, 'Banque de semences des zones arides', 'Collecte et conservation de variétés locales résistantes à la sécheresse.', 'recherche', 'international', 'draft', 0, 'rejetee', 1, 2, 3, 3200000.00, NULL, NULL, NULL, NULL, NULL, '2026-11-25 10:30:00', '2026-11-30 09:10:00');
 
 -- Durées prévues (mois)
-UPDATE projet SET duree_mois = 36 WHERE id IN (1, 4, 9, 12, 14, 16);
-UPDATE projet SET duree_mois = 24 WHERE id IN (3, 5, 11, 13, 15, 17, 19, 21, 22);
-UPDATE projet SET duree_mois = 6  WHERE id IN (2, 18);
-UPDATE projet SET duree_mois = 30 WHERE id = 10;
+UPDATE projet SET maj_le = maj_le, duree_mois = 36 WHERE id IN (1, 4, 9, 12, 14, 16);
+UPDATE projet SET maj_le = maj_le, duree_mois = 24 WHERE id IN (3, 5, 11, 13, 15, 17, 19, 21, 22);
+UPDATE projet SET maj_le = maj_le, duree_mois = 6  WHERE id IN (2, 18);
+UPDATE projet SET maj_le = maj_le, duree_mois = 30 WHERE id = 10;
 
 INSERT INTO projet_partenaire (projet_id, partenaire_id, role, ajoute_le) VALUES
 (1, 1, 'partenaire', '2026-11-24'), (1, 3, 'partenaire', '2026-11-28'),
@@ -491,15 +491,66 @@ INSERT INTO historique_projet (projet_id, utilisateur_id, action, ancien_statut,
 (1, 2, 'partenaire',     NULL, NULL, 'Université de Valence (Espagne)', '2026-11-24 15:00:00'),
 (1, 2, 'partenaire',     NULL, NULL, 'CIHEAM Bari (Italie)', '2026-11-28 09:30:00'),
 (1, 2, 'budget',         NULL, NULL, 'Informations du projet modifiées', '2026-12-03 17:45:00'),
+(2, 2, 'creation', NULL, 'draft', '', '2026-10-30 11:00:00'),
+(2, 2, 'statut', 'draft', 'preparation', '', '2026-11-28 15:10:00'),
+(3, 2, 'creation', NULL, 'preparation', '', '2026-03-12 10:00:00'),
 (3, 2, 'statut', 'preparation', 'soumis', '', '2026-06-20 16:00:00'),
 (3, 3, 'validation',     NULL, NULL, 'Déclaration validée par le gestionnaire', '2026-06-22 09:00:00'),
 (3, 2, 'statut', 'soumis', 'evaluation', '', '2026-10-14 09:00:00'),
+(4, 2, 'creation', NULL, 'preparation', '', '2025-05-20 10:00:00'),
+(4, 2, 'statut', 'preparation', 'soumis', '', '2025-09-15 16:20:00'),
+(4, 2, 'statut', 'soumis', 'evaluation', '', '2025-10-06 09:00:00'),
 (4, 2, 'decision', 'evaluation', 'refuse', '', '2026-02-03 10:00:00'),
+(5, 2, 'creation', NULL, 'preparation', '', '2025-10-20 10:00:00'),
+(5, 2, 'statut', 'preparation', 'soumis', '', '2026-01-12 14:00:00'),
+(5, 2, 'statut', 'soumis', 'evaluation', '', '2026-02-09 09:30:00'),
 (5, 2, 'decision', 'evaluation', 'accepte', '', '2026-05-28 10:00:00'),
+(6, 2, 'creation', NULL, 'intention', '', '2026-11-12 08:30:00'),
+(6, 3, 'accompagnement', NULL, NULL, 'Porteur contacté par le service de coopération', '2026-11-18 14:00:00'),
+(7, 5, 'creation', NULL, 'intention', '', '2026-10-26 10:00:00'),
+(8, 6, 'creation', NULL, 'intention', '', '2026-11-03 09:00:00'),
+(9, 7, 'creation', NULL, 'intention', '', '2026-11-10 10:00:00'),
+(9, 7, 'statut', 'intention', 'draft', '', '2026-11-17 16:00:00'),
+(10, 8, 'creation', NULL, 'preparation', '', '2026-06-01 10:00:00'),
+(10, 8, 'statut', 'preparation', 'soumis', '', '2026-09-20 17:30:00'),
+(10, 8, 'statut', 'soumis', 'evaluation', '', '2026-11-27 10:00:00'),
+(11, 9, 'creation', NULL, 'preparation', '', '2026-10-05 09:00:00'),
 (11, 9, 'statut', 'preparation', 'soumis', '', '2026-12-05 18:00:00'),
+(12, 6, 'creation', NULL, 'preparation', '', '2026-10-10 10:00:00'),
 (12, 6, 'statut', 'preparation', 'soumis', '', '2026-12-01 11:00:00'),
+(13, 10, 'creation', NULL, 'preparation', '', '2026-02-20 10:00:00'),
+(13, 10, 'statut', 'preparation', 'soumis', '', '2026-06-28 11:00:00'),
+(13, 10, 'statut', 'soumis', 'evaluation', '', '2026-11-20 10:00:00'),
+(14, 11, 'creation', NULL, 'preparation', '', '2025-11-03 13:40:00'),
+(14, 11, 'statut', 'preparation', 'soumis', '', '2025-12-08 15:00:00'),
+(14, 11, 'statut', 'soumis', 'evaluation', '', '2026-01-19 09:00:00'),
+(14, 11, 'decision', 'evaluation', 'accepte', '', '2026-04-22 10:00:00'),
+(15, 8, 'creation', NULL, 'intention', '', '2025-03-11 10:00:00'),
+(15, 8, 'statut', 'intention', 'preparation', '', '2025-05-14 10:00:00'),
+(15, 8, 'statut', 'preparation', 'soumis', '', '2025-09-10 18:00:00'),
+(15, 8, 'statut', 'soumis', 'evaluation', '', '2025-10-08 09:00:00'),
+(15, 8, 'decision', 'evaluation', 'accepte', '', '2026-01-28 10:00:00'),
+(16, 12, 'creation', NULL, 'preparation', '', '2025-12-01 09:50:00'),
+(16, 12, 'statut', 'preparation', 'soumis', '', '2025-12-05 16:40:00'),
+(16, 12, 'statut', 'soumis', 'evaluation', '', '2026-01-19 09:00:00'),
+(16, 12, 'decision', 'evaluation', 'accepte', '', '2026-10-02 10:00:00'),
+(17, 13, 'creation', NULL, 'preparation', '', '2026-03-05 10:00:00'),
+(17, 13, 'statut', 'preparation', 'soumis', '', '2026-06-25 12:00:00'),
+(17, 13, 'statut', 'soumis', 'evaluation', '', '2026-09-14 09:00:00'),
+(17, 13, 'decision', 'evaluation', 'refuse', '', '2026-10-30 10:00:00'),
+(18, 14, 'creation', NULL, 'preparation', '', '2025-12-10 11:10:00'),
+(18, 14, 'statut', 'preparation', 'soumis', '', '2026-02-03 15:00:00'),
+(18, 14, 'statut', 'soumis', 'evaluation', '', '2026-09-15 10:00:00'),
+(19, 11, 'creation', NULL, 'intention', '', '2026-11-20 10:00:00'),
+(19, 11, 'statut', 'intention', 'draft', '', '2026-11-25 10:00:00'),
+(20, 5, 'creation', NULL, 'intention', '', '2026-12-02 10:00:00'),
+(21, 14, 'creation', NULL, 'draft', '', '2025-11-02 10:00:00'),
 (21, 14, 'archivage', NULL, NULL, 'Projet archivé : abandon', '2026-01-20 10:00:00'),
+(22, 13, 'creation', NULL, 'draft', '', '2025-05-25 10:00:00'),
+(22, 13, 'statut', 'draft', 'preparation', '', '2025-07-08 10:00:00'),
 (22, 13, 'archivage', NULL, NULL, 'Projet archivé : non soumis', '2025-09-20 10:00:00'),
+(23, 7, 'creation', NULL, 'intention', '', '2026-11-14 10:00:00'),
+(23, 3, 'accompagnement', NULL, NULL, 'Porteur contacté par le service de coopération', '2026-11-20 10:00:00'),
 (24, 2, 'creation',      NULL, 'draft', '', '2026-11-25 10:30:00'),
 (24, 3, 'rejet',         NULL, NULL, 'Le budget ne précise pas la part de l''USTHB, et la convention avec le partenaire étranger manque. Joignez les deux, puis renvoyez la déclaration.', '2026-11-30 09:10:00');
 
@@ -584,3 +635,19 @@ INSERT INTO document (projet_id, nom, chemin, type_mime, taille, cree_le) VALUES
 (1,  'Budget prévisionnel.csv',    'projets/1/budget-previsionnel.csv',    'text/csv', 151, '2026-12-03 17:40:00'),
 (3,  'Accusé de soumission.pdf',   'projets/3/accuse-de-soumission.pdf',   'application/pdf', 748, '2026-06-20 16:05:00'),
 (16, 'Notification d''acceptation.pdf', 'projets/16/notification-acceptation.pdf', 'application/pdf', 776, '2026-10-02 10:05:00');
+
+-- Dates de démonstration : le scénario est écrit au 06/12/2026, puis tout est décalé au jour de l'import. Le jour où le
+-- script est importé, l'appel PRIMA 2027 clôt toujours à J-5, les autres échéances et l'historique suivent.
+SET @j = DATEDIFF(CURDATE(), '2026-12-06');
+UPDATE appel SET date_cloture = date_cloture + INTERVAL @j DAY, date_ouverture = date_ouverture + INTERVAL @j DAY;
+UPDATE utilisateur SET cree_le = cree_le + INTERVAL @j DAY;
+UPDATE partenaire SET cree_le = cree_le + INTERVAL @j DAY;
+UPDATE projet SET cree_le = cree_le + INTERVAL @j DAY, maj_le = maj_le + INTERVAL @j DAY, date_soumission = date_soumission + INTERVAL @j DAY,
+  date_decision = date_decision + INTERVAL @j DAY, accompagnement_contacte_le = accompagnement_contacte_le + INTERVAL @j DAY;
+UPDATE projet_partenaire SET ajoute_le = ajoute_le + INTERVAL @j DAY;
+UPDATE historique_projet SET cree_le = cree_le + INTERVAL @j DAY;
+UPDATE commentaire SET cree_le = cree_le + INTERVAL @j DAY;
+UPDATE document SET cree_le = cree_le + INTERVAL @j DAY;
+UPDATE notification SET cree_le = cree_le + INTERVAL @j DAY, lue_le = lue_le + INTERVAL @j DAY, echeance = echeance + INTERVAL @j DAY;
+UPDATE tentative SET moment = moment + INTERVAL @j DAY;
+UPDATE journal_connexion SET moment = moment + INTERVAL @j DAY;

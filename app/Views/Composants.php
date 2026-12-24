@@ -217,12 +217,12 @@ final class Composants
         return $h;
     }
 
-    /** Bouton dans un petit formulaire POST (actions : valider, archiver…) */
-    public static function action(string $chemin, string $libelle, string $classe = 'bouton', array $champs = []): string
+    /** Bouton dans un petit formulaire POST (actions : valider, archiver…). $precision : libellé complet lu par les lecteurs d'écran. */
+    public static function action(string $chemin, string $libelle, string $classe = 'bouton', array $champs = [], string $precision = ''): string
     {
         $h = '<form method="post" action="' . e(url($chemin)) . '" class="form-action">' . self::csrf();
         foreach ($champs as $k => $v) $h .= '<input type="hidden" name="' . e($k) . '" value="' . e($v) . '">';
-        return $h . '<button class="' . e($classe) . '">' . e($libelle) . '</button></form>';
+        return $h . '<button class="' . e($classe) . '"' . ($precision !== '' ? ' aria-label="' . e($precision) . '"' : '') . '>' . e($libelle) . '</button></form>';
     }
 
     /**

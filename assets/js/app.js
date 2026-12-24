@@ -164,6 +164,20 @@ $(function () {
   // Photo de profil : envoyée dès qu'elle est choisie (sans JavaScript, un bouton « Envoyer » apparaît)
   $(document).on('change', '.js-envoi-auto', function () { if (this.files.length) this.form.submit(); });
 
+  // Fichier trop lourd : signalé dès le choix, avant un envoi inutile (le serveur vérifie de toute façon)
+  $(document).on('change', 'input[data-taille-max]', function () {
+    var trop = this.files.length && this.files[0].size > Number(this.getAttribute('data-taille-max'));
+    this.setCustomValidity(trop ? this.getAttribute('data-trop-lourd') : '');
+    if (trop) this.reportValidity();
+  });
+
+  // Double clic sur un bouton d'envoi : un formulaire déjà parti ne repart pas (retour arrière : il est de nouveau utilisable)
+  $(document).on('submit', 'form[method="post"]', function (e) {
+    if ($(this).data('envoye')) { e.preventDefault(); return; }
+    if (!e.isDefaultPrevented()) $(this).data('envoye', true);
+  });
+  window.addEventListener('pageshow', function () { $('form[method="post"]').removeData('envoye'); });
+
   // Bord de défilement : l'en-tête translucide ne se détache que lorsque du contenu passe dessous
   var defile = function () { document.body.classList.toggle('defile', window.scrollY > 0); };
   window.addEventListener('scroll', defile, { passive: true }); defile();
