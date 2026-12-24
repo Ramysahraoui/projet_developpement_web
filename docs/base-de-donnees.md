@@ -15,6 +15,7 @@ On peut aussi lancer `mysql -u root < database/TDW.sql`.
 | `admin` | `admin` | Administrateur |
 | `user` | `user` | Porteuse de projet, USTHB (Samira Benali) |
 | `gestionnaire` | `gestionnaire` | Gestionnaire, USTHB (Karim Haddad) |
+| `farida.hamdi`, `omar.cherif` | `gestionnaire` | Gestionnaires, UMMTO et UFMC1 |
 | `ministere` | `ministere` | Ministère (Yacine Mansouri) |
 | autres porteurs (`lyes.amrani`…) | `porteur` | Porteurs de projet |
 
@@ -105,7 +106,7 @@ son dernier statut une fois archivé.
 |---|---|
 | Suggestion de partenaires | partenaires de `projet_partenaire` dont le projet est `accepte` dans le même programme et dans un autre établissement |
 | Alertes d'échéance | `DATEDIFF(appel.date_cloture, CURDATE())` |
-| Projets à accompagner | intentions dont `maj_le` date de plus de 30 jours, ou dont `accompagnement_contacte_le` est vide |
+| Projets à accompagner | projets non soumis : jamais contactés (`accompagnement_contacte_le` vide) alors que c'est une intention ou qu'un besoin est exprimé (`projet_besoin`), ou `maj_le` de plus de 30 jours |
 | Vérifications avant soumission | `appel.budget_max`, `partenaires_min`, `pays_min`, `duree_max_mois` comparés au projet |
 | Notifications | créées par `Projet` avec l'événement ; rappels d'échéance ajoutés à la première page ouverte dans la journée (`INSERT … SELECT … ON DUPLICATE KEY`) |
 | Annuaire des chercheurs | `profil.domaines` comparé avec `COLLATE utf8mb4_unicode_ci` (ni casse ni accents) |

@@ -82,6 +82,16 @@ final class Referentiel extends Model
         return $this->ligne('SELECT * FROM etablissement WHERE id = ?', [$id]);
     }
 
+    /**
+     * Une déclaration de l'établissement attend-elle une validation ? Il faut que l'établissement l'ait choisi et qu'il ait
+     * un gestionnaire pour la faire : sinon la déclaration resterait invisible au niveau national, sans personne pour la traiter.
+     */
+    public function validationActive(int $etablissementId): bool
+    {
+        return (bool) $this->valeur("SELECT COUNT(*) FROM etablissement e JOIN utilisateur u ON u.etablissement_id = e.id
+                                      WHERE e.id = ? AND e.validation_requise = 1 AND u.role = 'gestionnaire' AND u.archive = 0 AND u.email_verifie = 1", [$etablissementId]);
+    }
+
     public function reglerValidation(int $etablissementId, bool $requise): void
     {
         $this->executer('UPDATE etablissement SET validation_requise = ? WHERE id = ?', [(int) $requise, $etablissementId]);

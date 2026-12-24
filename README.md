@@ -197,6 +197,10 @@ et les tuiles OpenStreetMap, ce qui demande une connexion internet pendant la d�
   notification) et un avis d'évaluateur. Seul un projet déclaré alors qu'il était déjà soumis accepte encore ses partenaires.
 - La date de soumission doit tomber pendant l'ouverture de l'appel. Si le programme reporte sa clôture, l'administrateur la
   change dans *Référentiels*.
+- La validation des déclarations ne s'applique que si l'établissement l'a choisie **et** qu'il a un gestionnaire actif. Si le dernier
+  gestionnaire part, les nouvelles déclarations ne sont plus bloquées et l'administrateur voit celles qui attendent encore.
+- Projets à accompagner : pas encore soumis, et soit jamais contactés (intention ou besoin exprimé), soit sans suite depuis plus
+  de 30 jours. Noter un contact les retire de la liste ; ils reviennent après 30 jours sans suite.
 - La décision est saisie par le porteur, ou par le gestionnaire à sa place. Une erreur de saisie se corrige ensuite, par le
   gestionnaire seulement et avec un motif : les deux décisions restent dans l'historique, les causes de refus suivent.
 - Rien n'est effacé : un projet ou un document retiré est archivé, et le retrait d'un partenaire reste dans l'historique.

@@ -342,14 +342,14 @@ INSERT INTO etablissement (id, nom, sigle, type, wilaya_code, validation_requise
 (3,  'Université M''Hamed Bougara de Boumerdès',                       'UMBB',  'université', 35, 0),
 (4,  'Université Saad Dahlab Blida 1',                                 'UB1',   'université',  9, 0),
 (5,  'Université Mouloud Mammeri de Tizi Ouzou',                       'UMMTO', 'université', 15, 1),
-(6,  'Université Frères Mentouri Constantine 1',                       'UFMC1', 'université', 25, 0),
+(6,  'Université Frères Mentouri Constantine 1',                       'UFMC1', 'université', 25, 1),
 (7,  'Université Ferhat Abbas Sétif 1',                                'UFAS1', 'université', 19, 0),
 (8,  'Université Abderrahmane Mira de Béjaïa',                         'UAMB',  'université',  6, 0),
 (9,  'Université Oran 1 Ahmed Ben Bella',                              'UO1',   'université', 31, 0),
 (10, 'Université Abou Bekr Belkaïd de Tlemcen',                        'UABT',  'université', 13, 0);
 
 -- Mots de passe : password_hash() de PHP (bcrypt)
---   admin, user, gestionnaire, ministere ; « porteur » pour les autres porteurs
+--   admin, user, gestionnaire (aussi pour farida.hamdi et omar.cherif), ministere ; « porteur » pour les autres porteurs
 INSERT INTO utilisateur (id, login, email, mot_de_passe, nom, prenom, role, etablissement_id, email_verifie, jeton_confirmation, fournisseur_identite, nin, cree_le) VALUES
 (1,  'admin',           'admin@tdw.dz',                    '$2y$10$/GbglRJviCqvoFO/Fh.NXuKuxBrJJsUgAMa2mtYKiQde0KyNCKt1e', 'Administrateur', 'TDW', 'admin', NULL, 1, NULL, 'local', NULL, '2026-09-01 08:00:00'),
 (2,  'user',            's.benali@usthb.dz',               '$2y$10$zS/HPyu8jiFHH9dOhLsjcOo0i6AtCmF0E7ouP0rjexkVIETpsrf1C', 'Benali', 'Samira', 'porteur', 1, 1, NULL, 'local', '109900123456789012', '2026-09-15 10:12:00'),
@@ -366,7 +366,10 @@ INSERT INTO utilisateur (id, login, email, mot_de_passe, nom, prenom, role, etab
 (13, 'nadia.ouali',     'n.ouali@univ-oran1.dz',           '$2y$10$ERBNB.pQmWr7TS0Ud7W8C.cTmnoDZuWd23EEXOohOrY0gOgoSpo.i', 'Ouali', 'Nadia', 'porteur', 9, 1, NULL, 'dzds', '209910789123456789', '2025-02-20 15:10:00'),
 (14, 'khaled.mansour',  'k.mansour@univ-setif.dz',         '$2y$10$ERBNB.pQmWr7TS0Ud7W8C.cTmnoDZuWd23EEXOohOrY0gOgoSpo.i', 'Mansour', 'Khaled', 'porteur', 7, 1, NULL, 'local', NULL, '2025-12-10 11:00:00'),
 -- Compte non confirmé : supprimé automatiquement s'il n'est pas validé dans les 24 h
-(15, 'ali.bensaid',     'a.bensaid@univ-bejaia.dz',        '$2y$10$ERBNB.pQmWr7TS0Ud7W8C.cTmnoDZuWd23EEXOohOrY0gOgoSpo.i', 'Bensaïd', 'Ali', 'porteur', 8, 0, 'f3a9c1d27b8e4065a1c2d3e4f5061728394a5b6c7d8e9f0a1b2c3d4e5f607182', 'local', NULL, '2026-12-06 09:30:00');
+(15, 'ali.bensaid',     'a.bensaid@univ-bejaia.dz',        '$2y$10$ERBNB.pQmWr7TS0Ud7W8C.cTmnoDZuWd23EEXOohOrY0gOgoSpo.i', 'Bensaïd', 'Ali', 'porteur', 8, 0, 'f3a9c1d27b8e4065a1c2d3e4f5061728394a5b6c7d8e9f0a1b2c3d4e5f607182', 'local', NULL, '2026-12-06 09:30:00'),
+-- Gestionnaires des autres établissements qui ont choisi de valider les déclarations
+(16, 'farida.hamdi',    'f.hamdi@ummto.dz',                '$2y$10$hgDyc0u3374IkXcuAIC18.BEHy5zap82WsMDG3XoRzd/4BseKfcXK', 'Hamdi', 'Farida', 'gestionnaire', 5, 1, NULL, 'local', NULL, '2026-09-03 09:20:00'),
+(17, 'omar.cherif',     'o.cherif@umc.edu.dz',             '$2y$10$hgDyc0u3374IkXcuAIC18.BEHy5zap82WsMDG3XoRzd/4BseKfcXK', 'Cherif', 'Omar', 'gestionnaire', 6, 1, NULL, 'local', NULL, '2026-09-03 10:10:00');
 
 -- Identités fictives du DZDS simulé
 INSERT INTO dzds_identite_test (id, nin, nom, prenom, email, wilaya_code) VALUES
@@ -421,7 +424,7 @@ INSERT INTO partenaire (id, nom, ville, pays_code, etablissement_id, latitude, l
 
 -- Projets : tous les statuts, appels en cours et clos, intentions sans appel
 INSERT INTO projet (id, titre, resume, nature, portee, statut, archive, validation, etablissement_id, porteur_id, appel_id, budget_estime, besoin_precision, accompagnement_contacte_le, date_soumission, date_decision, decision_saisie_par, cree_le, maj_le) VALUES
-(1,  'Irrigation intelligente par capteurs pour les oasis', 'Réseau de capteurs d''humidité à bas coût et pilotage de l''irrigation goutte à goutte dans les palmeraies de Biskra et d''El Oued.', 'recherche', 'international', 'draft', 0, 'non_requise', 1, 2, 1, 12500000.00, NULL, NULL, NULL, NULL, NULL, '2026-11-12 09:20:00', '2026-12-03 17:45:00'),
+(1,  'Irrigation intelligente par capteurs pour les oasis', 'Réseau de capteurs d''humidité à bas coût et pilotage de l''irrigation goutte à goutte dans les palmeraies de Biskra et d''El Oued.', 'recherche', 'international', 'draft', 0, 'non_requise', 1, 2, 1, 12500000.00, NULL, '2026-11-18', NULL, NULL, NULL, '2026-11-12 09:20:00', '2026-12-03 17:45:00'),
 (2,  'Mobilité doctorale vers l''Université de Lund', 'Séjours de six mois pour trois doctorants en hydrologie.', 'mobilite', 'international', 'preparation', 0, 'non_requise', 1, 2, 2, NULL, NULL, NULL, NULL, NULL, NULL, '2026-10-30 11:00:00', '2026-11-28 15:10:00'),
 (3,  'Détection précoce du bayoud par imagerie', 'Classification d''images multispectrales pour repérer le bayoud avant les premiers symptômes visibles.', 'recherche', 'national', 'evaluation', 0, 'validee', 1, 2, 5, 6200000.00, NULL, NULL, '2026-06-20', NULL, NULL, '2026-03-12 10:00:00', '2026-10-14 09:00:00'),
 (4,  'Télémédecine pour les wilayas du Grand Sud', 'Plateforme de téléconsultation entre CHU du Nord et établissements de santé du Sud.', 'recherche', 'international', 'refuse', 0, 'validee', 1, 2, 6, 38000000.00, NULL, NULL, '2025-09-15', '2026-02-03', 2, '2025-05-20 10:00:00', '2026-09-02 10:00:00'),
@@ -617,6 +620,8 @@ INSERT INTO notification (utilisateur_id, projet_id, type, echeance, lue_le, cre
 (3, 5,  'accepte',   NULL,         '2026-05-29 08:40:00', '2026-05-28 10:00:00'),
 (3, 12, 'a_valider', NULL,         NULL,                  '2026-10-10 10:00:00'),
 (3, 1,  'echeance',  '2026-12-11', NULL,                  '2026-12-04 08:32:00'),
+(17, 19, 'a_valider', NULL,        NULL,                  '2026-11-20 10:00:00'),
+(16, 20, 'a_valider', NULL,        NULL,                  '2026-12-02 10:00:00'),
 (4, 16, 'accepte',   NULL,         '2026-10-04 09:05:00', '2026-10-02 10:00:00'),
 (4, 17, 'refuse',    NULL,         NULL,                  '2026-10-30 10:00:00');
 

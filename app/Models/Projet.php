@@ -481,7 +481,7 @@ final class Projet extends Model
     public function echeancesProches(array $u, int $jours = 30): array
     {
         [$where, $params] = self::perimetre($u);
-        return $this->lignes("SELECT p.id, p.titre, p.statut, a.intitule AS appel, a.date_cloture, " . self::PORTEUR . ' ' . self::DEPUIS . "
+        return $this->lignes("SELECT p.id, p.titre, p.statut, e.sigle AS etablissement, a.intitule AS appel, a.date_cloture, " . self::PORTEUR . ' ' . self::DEPUIS . "
                                WHERE $where AND p.archive = 0 AND p.statut IN ('intention','draft','preparation')
                                  AND a.date_cloture BETWEEN CURDATE() AND CURDATE() + INTERVAL ? DAY
                             ORDER BY a.date_cloture, p.id", [...$params, $jours]);
@@ -499,9 +499,19 @@ final class Projet extends Model
                                      DATEDIFF(CURDATE(), p.maj_le) AS jours_sans_suite,
                                      (SELECT GROUP_CONCAT(b.libelle SEPARATOR ', ') FROM projet_besoin pb JOIN besoin b ON b.id = pb.besoin_id WHERE pb.projet_id = p.id) AS besoins
                                " . self::DEPUIS . "
-                               WHERE $where AND p.archive = 0 AND (
-                                     (p.statut = 'intention' AND p.accompagnement_contacte_le IS NULL)
-                                  OR (p.statut IN ('intention','draft') AND p.maj_le < NOW() - INTERVAL 30 DAY))
+                               WHERE $where AND p.archive = 0 AND p.statut IN ('intention','draft','preparation') AND (
+                                     (p.accompagnement_contacte_le IS NULL
+                                      AND (p.statut = 'intention' OR EXISTS (SELECT 1 FROM projet_besoin pb WHERE pb.projet_id = p.id)))
+                                  OR p.maj_le < NOW() - INTERVAL 30 DAY)
                             ORDER BY p.accompagnement_contacte_le IS NOT NULL, p.maj_le, p.id", $params);
+    }
+
+    /** Déclarations en attente dans un établissement qui n'a plus de gestionnaire actif : l'administrateur doit en nommer un. */
+    public function declarationsSansGestionnaire(): array
+    {
+        return $this->lignes("SELECT e.sigle, COUNT(*) AS n FROM projet p JOIN etablissement e ON e.id = p.etablissement_id
+                               WHERE p.archive = 0 AND p.validation = 'en_attente'
+                                 AND NOT EXISTS (SELECT 1 FROM utilisateur u WHERE u.role = 'gestionnaire' AND u.archive = 0 AND u.email_verifie = 1 AND u.etablissement_id = e.id)
+                            GROUP BY e.id, e.sigle ORDER BY e.sigle");
     }
 }

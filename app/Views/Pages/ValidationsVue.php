@@ -7,7 +7,7 @@ use App\Views\Composants;
 /** Gestionnaire : réglage de la validation et déclarations en attente. */
 final class ValidationsVue extends View
 {
-    public function __construct(private array $etab, private array $enAttente)
+    public function __construct(private array $etab, private array $enAttente, private int $rejetees)
     {
         $this->titre = t('menu.validations');
     }
@@ -21,7 +21,8 @@ final class ValidationsVue extends View
     <h2><?= t('Validation des déclarations') ?></h2>
     <p class="discret"><?= $requise
         ? t('Activée : les projets déclarés par les porteurs de :e ne sont visibles au niveau national qu\'après votre validation.', ['e' => $this->etab['sigle']])
-        : t('Désactivée : les déclarations de :e sont visibles au niveau national dès leur saisie.', ['e' => $this->etab['sigle']]) ?></p>
+        : t('Désactivée : les déclarations de :e sont visibles au niveau national dès leur saisie.', ['e' => $this->etab['sigle']]) ?>
+      <?= !$requise && $this->enAttente ? t('Celles déjà en attente restent à traiter ci-dessous.') : '' ?></p>
   </div>
   <?= Composants::action('/validations/reglage', $requise ? t('Désactiver la validation') : t('Activer la validation'), 'bouton', ['validation_requise' => $requise ? '0' : '1']) ?>
 </section>
@@ -38,6 +39,9 @@ final class ValidationsVue extends View
             . '<button type="button" class="bouton bouton-petit bouton-secondaire si-js" data-focus="rejet-' . (int) $p['id'] . '" aria-haspopup="dialog">' . t('Rejeter') . '</button>'
             . '<noscript><a class="bouton bouton-petit bouton-secondaire" href="' . e(url('/projets/' . $p['id'])) . '#validation">' . t('Rejeter') . '</a></noscript></div>',
       ], t('Aucune déclaration en attente.')) ?>
+  <?php if ($this->rejetees): ?>
+    <p class="discret aide"><a href="<?= e(url('/etablissement/projets', ['validation' => 'rejetee', 'clos' => '1'])) ?>"><?= t(':n déclaration(s) rejetée(s), en cours de correction par leur porteur', ['n' => $this->rejetees]) ?></a></p>
+  <?php endif; ?>
 </section>
 <?php foreach ($this->enAttente as $p): ?>
 <?= Composants::focus('rejet-' . $p['id'], t('Rejeter la déclaration'), '<p class="rejet-projet"><strong>' . e($p['titre']) . '</strong> · ' . e($p['porteur']) . '</p>'

@@ -156,9 +156,9 @@ final class ProjetController extends Controller
             (new FormulaireProjetVue($u, $this->listesFormulaire($ref), null, $d + ['porteur_id' => $porteurId], $erreurs, $porteurs))->afficher();
             return;
         }
-        $etab = $ref->etablissement((int) $u['etablissement_id']);
-        $id = $this->projets->creer($d, $u, $porteurId, (int) $etab['id'], (bool) $etab['validation_requise']);
-        Session::flash('succes', $etab['validation_requise'] && $u['role'] === 'porteur'
+        $validation = $ref->validationActive((int) $u['etablissement_id']);
+        $id = $this->projets->creer($d, $u, $porteurId, (int) $u['etablissement_id'], $validation);
+        Session::flash('succes', $validation && $u['role'] === 'porteur'
             ? t('Projet déclaré. Il sera visible au niveau national après validation par votre établissement.')
             : t('Projet déclaré.'));
         $this->rediriger('/projets/' . $id);
@@ -401,8 +401,12 @@ final class ProjetController extends Controller
         $u = $this->exigerRole('gestionnaire');
         $p = $this->projet((int) $id, $u);
         $this->exigerActif($p);
-        $this->projets->marquerContacte($p, $u);
-        Session::flash('succes', t('Contact enregistré dans l\'historique du projet.'));
+        if (in_array($p['statut'], Projet::MODIFIABLES, true)) {
+            $this->projets->marquerContacte($p, $u);
+            Session::flash('succes', t('Contact enregistré dans l\'historique du projet.'));
+        } else {
+            Session::flash('erreur', t('Ce projet est déjà soumis : il n\'est plus à accompagner.'));
+        }
         $this->rediriger('/accompagnement');
     }
 

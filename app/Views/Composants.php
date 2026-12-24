@@ -110,8 +110,9 @@ final class Composants
         foreach ($lignes as $l) {
             $h .= '<tr>';
             foreach ($colonnes as $cle => $libelle) {
-                $h .= '<td data-libelle="' . e($libelle) . '">'
-                    . (isset($formats[$cle]) ? $formats[$cle]($l) : e($l[$cle] ?? '')) . '</td>';
+                // <div> : sur mobile la cellule met le libellé à côté du contenu, qui doit rester un seul bloc
+                $h .= '<td data-libelle="' . e($libelle) . '"><div>'
+                    . (isset($formats[$cle]) ? $formats[$cle]($l) : e($l[$cle] ?? '')) . '</div></td>';
             }
             $h .= '</tr>';
         }
@@ -317,6 +318,16 @@ final class Composants
                 'placeholder' => t('Ce qui manque ou ce qui est à corriger'), 'aria-describedby' => $id . '-aide'])
             . '<p class="discret aide" id="' . e($id) . '-aide">' . t('Le porteur reçoit ce texte et peut corriger puis renvoyer sa déclaration.') . '</p>'
             . '<div class="actions"><button class="bouton bouton-plein">' . t('Rejeter la déclaration') . '</button></div></form>';
+    }
+
+    /** Sous le titre d'un projet, dans une liste : sa déclaration attend une validation, ou a été rejetée. */
+    public static function mentionValidation(array $p): string
+    {
+        return match ($p['validation']) {
+            'en_attente' => '<small>' . t('validation en attente') . '</small>',
+            'rejetee'    => '<small>' . t('déclaration rejetée, à corriger') . '</small>',
+            default      => '',
+        };
     }
 
     /** Lien vers la fiche d'un projet */

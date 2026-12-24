@@ -65,8 +65,8 @@ Compte `gestionnaire` / `gestionnaire` (Karim Haddad, USTHB).
 1. **La cloche** : une déclaration à valider ; un clic ouvre le projet.
 2. **Validations** : la déclaration en attente. Montrer que **Rejeter** exige un motif, puis valider. Montrer le réglage qui désactive la
    validation pour l'établissement.
-3. **Projets à accompagner** : intentions sans contact et projets sans suite depuis plus de
-   30 jours. **Marquer contacté** : l'action entre dans l'historique du projet.
+3. **Projets à accompagner** : projets pas encore soumis dont le porteur attend un premier contact, ou sans
+   suite depuis plus de 30 jours. **Marquer contacté** : le projet sort de la liste et l'action entre dans son historique.
 4. **Corriger une erreur de saisie** : ouvrir « Télémédecine pour les wilayas du Grand Sud » (refusé). Le gestionnaire peut
    corriger la décision avec un motif ; le porteur, lui, n'a pas ce formulaire.
 
