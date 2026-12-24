@@ -2,7 +2,7 @@
 namespace App\Controllers;
 
 use App\Core\{Controller, Session};
-use App\Models\Profil;
+use App\Models\{JournalConnexion, Profil, Projet};
 use App\Views\Pages\{FicheProfilVue, ProfilVue};
 use App\Views\Pages\ErreurVue;
 
@@ -87,7 +87,10 @@ final class ProfilController extends Controller
         $u = $this->exigerRole();
         $cible = $this->cible((int) $id, $u);
         if ((int) $cible['id'] === $u['id']) $this->rediriger('/profil');
-        (new FicheProfilVue($cible))->afficher();
+        // Ses projets : seulement ceux que l'utilisateur connecté peut ouvrir (même périmètre que les listes)
+        $projets = $cible['role'] === 'porteur' ? (new Projet())->lister($u, ['porteur' => $cible['id'], 'clos' => '1', 'archives' => '1'])[0] : [];
+        $compte = $u['role'] === 'admin' ? ['derniere_connexion' => (new JournalConnexion())->derniereConnexion((int) $cible['id'])] : null;
+        (new FicheProfilVue($cible, $projets, $compte))->afficher();
     }
 
     /** Photo servie par la plateforme (stockage/ est inaccessible depuis le navigateur), avec les mêmes droits que le profil. */
@@ -112,9 +115,10 @@ final class ProfilController extends Controller
     {
         $profils = new Profil();
         $cible = $profils->trouver($id);
-        if (!$cible || $cible['archive'] || !$profils->peutVoir($u, $cible)) {
-            http_response_code($cible && !$cible['archive'] ? 403 : 404);
-            (new ErreurVue($cible && !$cible['archive'] ? 403 : 404))->afficher();
+        $code = !$cible ? 404 : (!$profils->peutVoir($u, $cible) ? 403 : 0);
+        if ($code) {
+            http_response_code($code);
+            (new ErreurVue($code))->afficher();
             exit;
         }
         return $cible;

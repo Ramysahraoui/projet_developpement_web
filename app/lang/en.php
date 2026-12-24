@@ -628,4 +628,7 @@ return [
     'Écrire' => 'Write',
     'Voir le profil' => 'View profile',
     'Le service de la coopération de votre établissement n\'a pas encore de compte sur la plateforme. Votre déclaration lui reste visible.' => 'Your institution\'s cooperation office does not have an account on the platform yet. Your declaration remains visible to it.',
+    'Compte désactivé' => 'Account disabled',
+    'Dernière connexion' => 'Last sign-in',
+    'Aucune depuis 90 jours' => 'None in the last 90 days',
 ];

@@ -64,9 +64,9 @@ final class Partenaire extends Model
 
     public function projets(int $id): array
     {
-        return $this->lignes("SELECT p.id, p.titre, p.statut, p.archive, p.porteur_id, p.etablissement_id, pp.role, e.sigle AS etablissement, pr.nom AS programme
+        return $this->lignes("SELECT p.id, p.titre, p.statut, p.archive, p.validation, p.etablissement_id, " . Projet::PORTEUR . ", pp.role, e.sigle AS etablissement, pr.nom AS programme
                                 FROM projet_partenaire pp JOIN projet p ON p.id = pp.projet_id
-                                JOIN etablissement e ON e.id = p.etablissement_id
+                                JOIN etablissement e ON e.id = p.etablissement_id JOIN utilisateur u ON u.id = p.porteur_id
                            LEFT JOIN appel a ON a.id = p.appel_id LEFT JOIN programme pr ON pr.id = a.programme_id
                                WHERE pp.partenaire_id = ? AND " . self::PROJET_VISIBLE . " ORDER BY p.maj_le DESC, p.id DESC", [$id]);
     }

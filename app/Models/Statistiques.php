@@ -124,9 +124,9 @@ final class Statistiques extends Model
     /** Intentions jamais concrétisées et drafts jamais soumis (archivés ou sans suite depuis 30 jours) */
     public function nonConcretises(): array
     {
-        return $this->q("SELECT p.id, p.titre, p.statut, p.archive, e.sigle AS etablissement, DATEDIFF(CURDATE(), p.maj_le) AS jours,
+        return $this->q("SELECT p.id, p.titre, p.statut, p.archive, e.sigle AS etablissement, " . Projet::PORTEUR . ", DATEDIFF(CURDATE(), p.maj_le) AS jours,
                                 (SELECT GROUP_CONCAT(c.libelle SEPARATOR ', ') FROM projet_cause pc JOIN cause_echec c ON c.id = pc.cause_id WHERE pc.projet_id = p.id) AS causes
-                           FROM projet p JOIN etablissement e ON e.id = p.etablissement_id
+                           FROM projet p JOIN etablissement e ON e.id = p.etablissement_id JOIN utilisateur u ON u.id = p.porteur_id
                           WHERE {W} AND p.statut IN ('intention','draft','preparation') AND (p.archive = 1 OR p.maj_le < NOW() - INTERVAL 30 DAY)
                        ORDER BY p.archive DESC, p.maj_le, p.id");
     }

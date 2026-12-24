@@ -2,7 +2,7 @@
 namespace App\Controllers;
 
 use App\Core\Controller;
-use App\Models\{Partenaire, Projet, Referentiel, Statistiques};
+use App\Models\{Partenaire, Profil, Projet, Referentiel, Statistiques};
 use App\Views\Pages\{EchecsVue, QuestionsVue, TableauBordVue};
 
 /** §4 tableau de bord, §5 analyse des échecs et page « Questions du ministère ». */
@@ -33,7 +33,7 @@ final class AnalyseController extends Controller
         [$u, $etab, $s] = $this->contexte();
         (new EchecsVue($u, $etab, [
             'causes' => $s->causes(), 'causesRefus' => $s->causes(['refus']), 'causesNonSoumission' => $s->causes(['non_soumission', 'abandon']),
-            'besoins' => $s->besoins(), 'commentaires' => $s->commentaires(), 'nonConcretises' => $s->nonConcretises(),
+            'besoins' => $s->besoins(), 'commentaires' => $s->commentaires(), 'nonConcretises' => (new Profil())->marquerPorteurs($u, $s->nonConcretises()),
             'echecsPar' => ['programme' => $this->sansAppel($s->echecsPar('programme')), 'etablissement' => $s->echecsPar('etablissement')],
             'etablissements' => (new Referentiel())->etablissements(),
         ]))->afficher();
@@ -55,7 +55,7 @@ final class AnalyseController extends Controller
             'parEtablissement' => $s->repartition('etablissement'), 'parRegion' => $s->repartition('region'), 'parProgramme' => $this->sansAppel($s->repartition('programme')),
             'causesNonSoumission' => $s->causes(['non_soumission', 'abandon']), 'causesRefus' => $s->causes(['refus']),
             'partenairesParPays' => $annuaire->parPays(), 'partenaires' => $annuaire->lister(), 'pays' => (new Referentiel())->pays(),
-        ], $pays, $partenaire, $projets))->afficher();
+        ], $pays, $partenaire, (new Profil())->marquerPorteurs($u, $projets)))->afficher();
     }
 
     /** Le modèle renvoie un libellé vide pour les projets déclarés sans appel : on l'écrit dans la langue de l'interface. */

@@ -2,7 +2,7 @@
 namespace App\Controllers;
 
 use App\Core\{Controller, Session};
-use App\Models\{Projet, Referentiel};
+use App\Models\{Profil, Projet, Referentiel};
 use App\Views\Pages\{AccompagnementVue, ValidationsVue};
 
 /** Espace du gestionnaire d'établissement : validations et accompagnement. */
@@ -12,7 +12,7 @@ final class GestionController extends Controller
     {
         $u = $this->exigerRole('gestionnaire');
         [$enAttente] = (new Projet())->lister($u, ['validation' => 'en_attente', 'clos' => '1']);
-        (new ValidationsVue((new Referentiel())->etablissement((int) $u['etablissement_id']), $enAttente))->afficher();
+        (new ValidationsVue((new Referentiel())->etablissement((int) $u['etablissement_id']), (new Profil())->marquerPorteurs($u, $enAttente)))->afficher();
     }
 
     /** Réglage de l'établissement : les déclarations des porteurs doivent-elles être validées ? */
@@ -28,6 +28,7 @@ final class GestionController extends Controller
     {
         $u = $this->exigerRole('gestionnaire', 'ministere', 'admin');
         $projets = new Projet();
-        (new AccompagnementVue($u, $projets->aAccompagner($u), $projets->echeancesProches($u)))->afficher();
+        $profils = new Profil();
+        (new AccompagnementVue($u, $profils->marquerPorteurs($u, $projets->aAccompagner($u)), $profils->marquerPorteurs($u, $projets->echeancesProches($u))))->afficher();
     }
 }

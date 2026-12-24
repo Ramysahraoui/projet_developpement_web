@@ -6,7 +6,7 @@ use App\Views\Composants;
 
 final class FichePartenaireVue extends View
 {
-    public function __construct(private array $pa, private array $projets)
+    public function __construct(private array $pa, private array $projets, private bool $voirPorteurs)
     {
         $this->titre = t('Fiche partenaire');
     }
@@ -14,6 +14,8 @@ final class FichePartenaireVue extends View
     protected function contenu(): void
     {
         $pa = $this->pa;
+        $colonnes = ['titre' => t('projet.titre'), 'porteur' => t('Porteur du projet'), 'statut' => t('projet.statut'), 'etablissement' => t('projet.etablissement'), 'programme' => t('projet.programme')];
+        if (!$this->voirPorteurs) unset($colonnes['porteur']);
         $etabs = array_unique(array_column($this->projets, 'etablissement'));
         ?>
 <section class="carte">
@@ -27,8 +29,9 @@ final class FichePartenaireVue extends View
 </section>
 <section class="carte">
   <h2><?= t('Projets communs') ?> <span class="compte-titre"><?= count($this->projets) ?></span></h2>
-  <?= Composants::tableau(['titre' => t('projet.titre'), 'statut' => t('projet.statut'), 'etablissement' => t('projet.etablissement'), 'programme' => t('projet.programme')], $this->projets, [
+  <?= Composants::tableau($colonnes, $this->projets, [
         'titre' => fn($p) => $p['ouvrable'] ? Composants::lienProjet($p) : e($p['titre']),
+        'porteur' => fn($p) => Composants::lienPorteur($p),
         'statut' => fn($p) => Composants::badge($p['statut'], (bool) $p['archive']),
         'programme' => fn($p) => e($p['programme'] ?? '—'),
       ], t('Aucun projet.')) ?>

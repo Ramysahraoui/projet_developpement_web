@@ -32,6 +32,9 @@ final class Projet extends Model
         LEFT JOIN appel a ON a.id = p.appel_id
         LEFT JOIN programme pr ON pr.id = a.programme_id';
 
+    /** Colonnes du porteur dans une liste : son nom, et de quoi savoir si son profil peut être ouvert (Profil::marquerPorteurs) */
+    public const PORTEUR = "u.id AS porteur_id, u.etablissement_id AS porteur_etablissement_id, CONCAT(u.prenom, ' ', u.nom) AS porteur";
+
     /**
      * Projets visibles selon le rôle : le porteur voit les siens, le gestionnaire ceux de son
      * établissement ; le ministère et l'admin voient les déclarations validées (ou sans validation).
@@ -77,7 +80,7 @@ final class Projet extends Model
         $egal = [
             'statut' => 'p.statut', 'nature' => 'p.nature', 'portee' => 'p.portee', 'region' => 'r.id',
             'etablissement' => 'p.etablissement_id', 'programme' => 'pr.id', 'appel' => 'p.appel_id',
-            'annee' => 'COALESCE(a.annee, YEAR(p.cree_le))', 'validation' => 'p.validation',
+            'annee' => 'COALESCE(a.annee, YEAR(p.cree_le))', 'validation' => 'p.validation', 'porteur' => 'p.porteur_id',
         ];
         foreach ($egal as $cle => $colonne) {
             if (($f[$cle] ?? '') !== '') {
@@ -110,7 +113,7 @@ final class Projet extends Model
         $lignes = $this->lignes(
             "SELECT p.id, p.titre, p.statut, p.archive, p.nature, p.portee, p.validation, p.budget_estime,
                     p.date_soumission, p.date_decision, p.maj_le, p.cree_le,
-                    e.sigle AS etablissement, r.nom AS region, CONCAT(u.prenom, ' ', u.nom) AS porteur,
+                    e.sigle AS etablissement, r.nom AS region, " . self::PORTEUR . ",
                     pr.nom AS programme, a.intitule AS appel, a.date_cloture
                " . self::DEPUIS . " WHERE $where
            ORDER BY (a.date_cloture >= CURDATE()) DESC, CASE WHEN a.date_cloture >= CURDATE() THEN a.date_cloture END, p.maj_le DESC, p.id DESC
@@ -148,7 +151,7 @@ final class Projet extends Model
     {
         return $this->ligne(
             "SELECT p.*, e.nom AS etablissement_nom, e.sigle AS etablissement, e.validation_requise, r.nom AS region,
-                    CONCAT(u.prenom, ' ', u.nom) AS porteur, u.email AS porteur_email,
+                    " . self::PORTEUR . ", u.email AS porteur_email,
                     a.intitule AS appel, a.date_cloture, a.budget_requis, a.budget_max, a.partenaires_min, a.pays_min, a.duree_max_mois,
                     pr.id AS programme_id, pr.nom AS programme,
                     CONCAT(d.prenom, ' ', d.nom) AS decision_par
@@ -374,7 +377,7 @@ final class Projet extends Model
     public function echeancesProches(array $u, int $jours = 30): array
     {
         [$where, $params] = self::perimetre($u);
-        return $this->lignes("SELECT p.id, p.titre, p.statut, a.intitule AS appel, a.date_cloture " . self::DEPUIS . "
+        return $this->lignes("SELECT p.id, p.titre, p.statut, a.intitule AS appel, a.date_cloture, " . self::PORTEUR . ' ' . self::DEPUIS . "
                                WHERE $where AND p.archive = 0 AND p.statut IN ('intention','draft','preparation')
                                  AND a.date_cloture BETWEEN CURDATE() AND CURDATE() + INTERVAL ? DAY
                             ORDER BY a.date_cloture, p.id", [...$params, $jours]);
@@ -388,7 +391,7 @@ final class Projet extends Model
     {
         [$where, $params] = self::perimetre($u);
         return $this->lignes("SELECT p.id, p.titre, p.statut, p.besoin_precision, p.accompagnement_contacte_le, p.maj_le, e.sigle AS etablissement,
-                                     CONCAT(u.prenom, ' ', u.nom) AS porteur, u.email AS porteur_email, a.date_cloture,
+                                     " . self::PORTEUR . ", u.email AS porteur_email, a.date_cloture,
                                      DATEDIFF(CURDATE(), p.maj_le) AS jours_sans_suite,
                                      (SELECT GROUP_CONCAT(b.libelle SEPARATOR ', ') FROM projet_besoin pb JOIN besoin b ON b.id = pb.besoin_id WHERE pb.projet_id = p.id) AS besoins
                                " . self::DEPUIS . "

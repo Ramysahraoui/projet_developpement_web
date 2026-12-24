@@ -20,7 +20,7 @@ final class Profil extends Model
         'autre'   => ['photo', 'fonction', 'telephone', 'langues', 'presentation'],
     ];
 
-    private const CHAMPS = "u.id, u.login, u.email, u.nom, u.prenom, u.role, u.etablissement_id, u.fournisseur_identite, u.nin, u.archive,
+    private const CHAMPS = "u.id, u.login, u.email, u.nom, u.prenom, u.role, u.etablissement_id, u.fournisseur_identite, u.nin, u.archive, u.email_verifie,
                             u.cree_le, e.sigle AS etablissement_sigle, e.nom AS etablissement_nom, pr.photo, pr.grade, pr.fonction,
                             pr.laboratoire, pr.domaines, pr.orcid, pr.langues, pr.telephone, pr.presentation, pr.maj_le,
                             (SELECT COUNT(*) FROM projet p WHERE p.porteur_id = u.id AND p.archive = 0) AS nb_projets";
@@ -40,7 +40,7 @@ final class Profil extends Model
 
     /**
      * Qui peut voir le profil de qui : soi-même ; le ministère et l'administrateur, tout le monde ; le gestionnaire,
-     * les comptes de son établissement ; le porteur, ses interlocuteurs (gestionnaires de son établissement).
+     * les comptes de son établissement ; le porteur, ses interlocuteurs (gestionnaires actifs de son établissement).
      */
     public function peutVoir(array $u, array $cible): bool
     {
@@ -49,8 +49,18 @@ final class Profil extends Model
         return match ($u['role']) {
             'admin', 'ministere' => true,
             'gestionnaire'       => $memeEtab,
-            default              => $memeEtab && $cible['role'] === 'gestionnaire',
+            default              => $memeEtab && $cible['role'] === 'gestionnaire' && empty($cible['archive']),
         };
+    }
+
+    /**
+     * Listes de projets : indique, ligne par ligne, si $u peut ouvrir le profil du porteur. Un porteur qui a changé
+     * d'établissement garde son nom dans la liste de l'ancien, mais son profil n'y est plus consultable.
+     */
+    public function marquerPorteurs(array $u, array $lignes): array
+    {
+        return array_map(fn($l) => $l + ['porteur_ouvrable' => $this->peutVoir($u,
+            ['id' => $l['porteur_id'], 'etablissement_id' => $l['porteur_etablissement_id'], 'role' => 'porteur'])], $lignes);
     }
 
     /** Taux de complétion : ce que l'on sait déjà (nom, email, établissement) compte comme rempli. */
@@ -127,7 +137,6 @@ final class Profil extends Model
         $ok = imagejpeg($carre, $destination, 86);
         return $ok;
     }
-
 
     /** ORCID : 16 chiffres (le dernier peut être X) et clé de contrôle ISO 7064 11,2, comme le vérifie orcid.org. */
     public static function orcidValide(string $orcid): bool

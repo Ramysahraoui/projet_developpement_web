@@ -273,6 +273,18 @@ final class Composants
         return '<figure class="figure-courbe">' . $svg . '</svg><ul class="legende legende-ligne">' . $legende . '</ul></figure>';
     }
 
+    /** Porteur d'un projet : lien vers son profil si l'utilisateur a le droit de l'ouvrir (Profil::marquerPorteurs), sinon son nom. */
+    public static function lienPorteur(array $p): string
+    {
+        return $p['porteur_ouvrable'] ? self::lienProfil((int) $p['porteur_id'], $p['porteur']) : e($p['porteur']);
+    }
+
+    /** Lien vers le profil d'une personne */
+    public static function lienProfil(int $id, string $nom): string
+    {
+        return '<a href="' . e(url('/profils/' . $id)) . '">' . e($nom) . '</a>';
+    }
+
     /** Lien vers la fiche d'un projet */
     public static function lienProjet(array $p): string
     {

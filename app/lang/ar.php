@@ -628,4 +628,7 @@ return [
     'Écrire' => 'مراسلة',
     'Voir le profil' => 'عرض الملف',
     'Le service de la coopération de votre établissement n\'a pas encore de compte sur la plateforme. Votre déclaration lui reste visible.' => 'لا يملك مكتب التعاون في مؤسستك حسابًا على المنصة بعد. يبقى تصريحك ظاهرًا له.',
+    'Compte désactivé' => 'حساب معطّل',
+    'Dernière connexion' => 'آخر دخول',
+    'Aucune depuis 90 jours' => 'لا يوجد منذ 90 يومًا',
 ];

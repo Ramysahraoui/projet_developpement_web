@@ -38,6 +38,12 @@ final class JournalConnexion extends Model
                                WHERE $where ORDER BY j.moment DESC, j.id DESC LIMIT " . (int) $limite, $params);
     }
 
+    /** Date de la dernière connexion réussie d'un compte, ou null (journal conservé 90 jours). */
+    public function derniereConnexion(int $utilisateurId): ?string
+    {
+        return $this->valeur("SELECT MAX(moment) FROM journal_connexion WHERE utilisateur_id = ? AND evenement = 'succes'", [$utilisateurId]) ?: null;
+    }
+
     /** Résumé des dernières 24 heures : nombre d'événements par type. */
     public function resume24h(): array
     {

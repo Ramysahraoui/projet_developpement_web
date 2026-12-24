@@ -29,7 +29,7 @@ final class FicheProjetVue extends View
         <?php if ($p['validation'] === 'rejetee'): ?><span class="etiquette-neutre"><?= t('Déclaration rejetée par l\'établissement') ?></span><?php endif; ?>
       </div>
       <h2><?= e($p['titre']) ?></h2>
-      <p class="discret"><?= e($p['porteur']) ?> · <?= e($p['etablissement_nom']) ?> · <?= t('Région :r', ['r' => $p['region']]) ?></p>
+      <p class="discret"><?= $this->d['porteurProfil'] ? Composants::lienProfil((int) $p['porteur_id'], $p['porteur']) : e($p['porteur']) ?> · <?= e($p['etablissement_nom']) ?> · <?= t('Région :r', ['r' => $p['region']]) ?></p>
     </div>
     <div class="actions">
       <?php if ($gerer && in_array($p['statut'], Projet::MODIFIABLES, true)): ?>
@@ -211,7 +211,7 @@ final class FicheProjetVue extends View
   <h3><?= t('Historique') ?></h3>
   <ol class="frise">
     <?php foreach ($this->d['historique'] as $h): ?>
-      <li class="<?= $h['nouveau_statut'] ? 'frise-statut fond-' . e($h['nouveau_statut']) : '' ?>">
+      <li class="<?= $h['nouveau_statut'] ? 'frise-statut' : '' ?>">
         <time datetime="<?= e($h['cree_le']) ?>"><?= date_fr($h['cree_le']) ?></time>
         <p><?= e($this->evenement($h)) ?></p>
         <small><?= e($h['auteur']) ?></small>

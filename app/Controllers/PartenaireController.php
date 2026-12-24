@@ -2,7 +2,7 @@
 namespace App\Controllers;
 
 use App\Core\Controller;
-use App\Models\{Partenaire, Projet, Referentiel};
+use App\Models\{Partenaire, Profil, Projet, Referentiel};
 use App\Views\Pages\{CarteVue, ErreurVue, FichePartenaireVue, PartenairesVue};
 
 /** §6 partenaires internationaux et §7 carte mondiale. */
@@ -39,7 +39,7 @@ final class PartenaireController extends Controller
         // Tous les projets communs sont listés, mais seul un projet que l'utilisateur peut ouvrir porte un lien
         $projets = new Projet();
         $liste = array_map(fn($p) => $p + ['ouvrable' => $projets->peutVoir($u, $p)], $partenaires->projets($pa['id']));
-        (new FichePartenaireVue($pa, $liste))->afficher();
+        (new FichePartenaireVue($pa, (new Profil())->marquerPorteurs($u, $liste), $u['role'] !== 'porteur'))->afficher();
     }
 
     public function carte(): void

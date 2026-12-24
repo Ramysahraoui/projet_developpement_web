@@ -2,7 +2,7 @@
 namespace App\Controllers;
 
 use App\Core\{Controller, Session};
-use App\Models\{Partenaire, Projet, Referentiel, Utilisateur};
+use App\Models\{Partenaire, Profil, Projet, Referentiel, Utilisateur};
 use App\Views\Pages\{ErreurVue, FicheProjetVue, FormulaireProjetVue, ListeProjetsVue};
 
 /** §1 gestion des projets, §2 cycle de vie, §3 tableau national (mêmes listes, filtrées selon le rôle). */
@@ -34,7 +34,7 @@ final class ProjetController extends Controller
         [$lignes, $total] = $this->projets->lister($u, $f, $page, config('par_page'));
 
         $ref = new Referentiel();
-        $vue = new ListeProjetsVue($u, $lignes, $total, $page, $f, [
+        $vue = new ListeProjetsVue($u, (new Profil())->marquerPorteurs($u, $lignes), $total, $page, $f, [
             'programmes' => $ref->programmes(), 'annees' => $ref->annees(), 'regions' => $ref->regions(),
             'etablissements' => $ref->etablissements(), 'pays' => $ref->pays(),
         ]);
@@ -199,7 +199,7 @@ final class ProjetController extends Controller
         $annuaire = new Partenaire();
         $ref = new Referentiel();
         // Le porteur voit son interlocuteur ; l'établissement et le ministère voient le porteur
-        $profils = new \App\Models\Profil();
+        $profils = new Profil();
         $porteurProfil = $u['role'] !== 'porteur' ? $profils->trouver((int) $p['porteur_id']) : null;
         (new FicheProjetVue($u, $p, [
             'interlocuteurs' => $u['role'] === 'porteur' ? $profils->interlocuteurs((int) $p['etablissement_id']) : [],

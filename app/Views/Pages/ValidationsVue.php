@@ -27,9 +27,10 @@ final class ValidationsVue extends View
 </section>
 <section class="carte">
   <h2><?= t('Déclarations en attente') ?> <span class="compte-titre"><?= count($this->enAttente) ?></span></h2>
-  <?= Composants::tableau(['titre' => t('projet.titre'), 'statut' => t('projet.statut'), 'programme' => t('projet.programme'), 'cree_le' => t('Déclaré le'), 'actions' => ''],
+  <?= Composants::tableau(['titre' => t('projet.titre'), 'porteur' => t('Porteur du projet'), 'statut' => t('projet.statut'), 'programme' => t('projet.programme'), 'cree_le' => t('Déclaré le'), 'actions' => ''],
       $this->enAttente, [
-        'titre' => fn($p) => '<span>' . Composants::lienProjet($p) . '<small>' . e($p['porteur']) . '</small></span>',
+        'titre' => fn($p) => Composants::lienProjet($p),
+        'porteur' => fn($p) => Composants::lienPorteur($p),
         'statut' => fn($p) => Composants::badge($p['statut']),
         'programme' => fn($p) => e($p['programme'] ?? t('projet.sans_appel')),
         'cree_le' => fn($p) => date_fr($p['cree_le']),

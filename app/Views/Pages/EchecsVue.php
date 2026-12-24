@@ -55,20 +55,19 @@ final class EchecsVue extends View
     </section>
   <?php endforeach; ?>
 </div>
-<div class="grille-2 grille-egale">
-  <section class="carte">
-    <h2><?= t('Besoins d\'accompagnement exprimés') ?></h2>
-    <?= $besoins ? Composants::barres(array_map(fn($b) => [$b['libelle'], (int) $b['total']], $besoins)) : '<p class="vide">' . t('Aucun besoin exprimé.') . '</p>' ?>
-  </section>
-  <section class="carte">
-    <h2><?= t('Intentions et drafts jamais soumis') ?></h2>
-    <?= Composants::tableau(['titre' => t('projet.titre'), 'statut' => t('projet.statut'), 'causes' => t('Raisons')], $this->d['nonConcretises'], [
-          'titre' => fn($p) => '<span>' . Composants::lienProjet($p) . '<small>' . e($p['etablissement']) . ' · ' . ($p['archive'] ? t('archivé') : t('sans suite depuis :n jours', ['n' => $p['jours']])) . '</small></span>',
-          'statut' => fn($p) => Composants::badge($p['statut']),
-          'causes' => fn($p) => e($p['causes'] ?? t('non renseignées')),
-        ], t('Aucun.')) ?>
-  </section>
-</div>
+<section class="carte">
+  <h2><?= t('Besoins d\'accompagnement exprimés') ?></h2>
+  <?= $besoins ? Composants::barres(array_map(fn($b) => [$b['libelle'], (int) $b['total']], $besoins)) : '<p class="vide">' . t('Aucun besoin exprimé.') . '</p>' ?>
+</section>
+<section class="carte">
+  <h2><?= t('Intentions et drafts jamais soumis') ?></h2>
+  <?= Composants::tableau(['titre' => t('projet.titre'), 'porteur' => t('Porteur du projet'), 'statut' => t('projet.statut'), 'causes' => t('Raisons')], $this->d['nonConcretises'], [
+        'titre' => fn($p) => '<span>' . Composants::lienProjet($p) . '<small>' . e($p['etablissement']) . ' · ' . ($p['archive'] ? t('archivé') : t('sans suite depuis :n jours', ['n' => $p['jours']])) . '</small></span>',
+        'porteur' => fn($p) => Composants::lienPorteur($p),
+        'statut' => fn($p) => Composants::badge($p['statut']),
+        'causes' => fn($p) => e($p['causes'] ?? t('non renseignées')),
+      ], t('Aucun.')) ?>
+</section>
 <section class="carte">
   <h2><?= t('Commentaires des évaluateurs et recommandations') ?></h2>
   <?php foreach ($this->d['commentaires'] as $c): ?>

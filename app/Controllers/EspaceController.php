@@ -2,7 +2,7 @@
 namespace App\Controllers;
 
 use App\Core\Controller;
-use App\Models\Projet;
+use App\Models\{Profil, Projet};
 use App\Views\Pages\EspaceVue;
 
 /** Page d'accueil de l'espace connecté, commune aux quatre rôles. */
@@ -12,14 +12,15 @@ final class EspaceController extends Controller
     {
         $u = $this->exigerRole();
         $projets = new Projet();
+        $profils = new Profil();
         $filtres = ['statut' => (string) ($_GET['statut'] ?? ''), 'q' => trim((string) ($_GET['q'] ?? '')), 'clos' => '1'];
         $page = max(1, (int) ($_GET['page'] ?? 1));
         [$lignes, $total] = $projets->lister($u, $filtres, $page, config('par_page'));
 
-        $vue = new EspaceVue($u, $projets->compterParStatut($u), $lignes, $total, $page, $filtres, $projets->echeancesProches($u),
+        $vue = new EspaceVue($u, $projets->compterParStatut($u), $profils->marquerPorteurs($u, $lignes), $total, $page, $filtres, $projets->echeancesProches($u),
             $u['role'] === 'gestionnaire' ? count($projets->lister($u, ['validation' => 'en_attente', 'clos' => '1'])[0]) : 0,
             $u['role'] === 'gestionnaire' ? count($projets->aAccompagner($u)) : 0,
-            $u['role'] === 'porteur' && $u['etablissement_id'] ? (new \App\Models\Profil())->interlocuteurs((int) $u['etablissement_id']) : []);
+            $u['role'] === 'porteur' && $u['etablissement_id'] ? $profils->interlocuteurs((int) $u['etablissement_id']) : []);
         if ($this->estAjax()) {
             echo $vue->listeProjets(); // filtres et pagination rechargent seulement la liste
             return;

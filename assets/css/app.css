@@ -113,13 +113,13 @@ input, select { font: inherit; padding: var(--espace-8) var(--espace-12); border
 .alerte-alerte { background: var(--alerte-subtil); border-color: var(--alerte-defaut); color: var(--alerte-texte); }
 
 /* Badges de statut et échéances -------------------------------------------- */
-.badge { display: inline-flex; align-items: center; gap: 6px; padding: 2px var(--espace-8); border-radius: var(--rayon-pilule);
-  font-size: 13px; font-weight: 500; white-space: nowrap; background: var(--fond-subtil); }
-.badge::before { content: ""; inline-size: 8px; block-size: 8px; border-radius: 50%; background: var(--c); }
-.badge-intention { --c: var(--statut-intention); } .badge-draft { --c: var(--statut-draft); }
-.badge-preparation { --c: var(--statut-preparation); } .badge-soumis { --c: var(--statut-soumis); }
-.badge-evaluation { --c: var(--statut-evaluation); } .badge-accepte { --c: var(--statut-accepte); }
-.badge-refuse { --c: var(--statut-refuse); } .badge-archive { --c: var(--statut-archive); }
+.badge { display: inline-flex; align-items: center; padding: 3px var(--espace-12); border-radius: var(--rayon-pilule);
+  font-size: 13px; font-weight: 600; white-space: nowrap; background: var(--fond-subtil); color: var(--texte-secondaire); }
+/* Comme les échéances : la pastille entière porte la couleur du statut (contraste du texte ≥ 4,5:1) */
+.badge-intention { background: #E3E9F0; color: #3F5168; } .badge-draft { background: #FFF1B8; color: #6B5200; }
+.badge-preparation { background: #FFE2C7; color: #8A3F00; } .badge-soumis { background: #DCE6FF; color: #1B45B4; }
+.badge-evaluation { background: #E8E1FA; color: #55369E; } .badge-accepte { background: #D3F0DF; color: #0E5C34; }
+.badge-refuse { background: #FDDCD8; color: #A3231A; } .badge-archive { background: #E6EAE8; color: #4A5551; }
 .echeance { display: inline-block; padding: 2px var(--espace-8); border-radius: var(--rayon-sm); font-size: 13px; font-weight: 600; white-space: nowrap; }
 .echeance-urgente { background: var(--danger-subtil); color: var(--danger-defaut); }
 .echeance-proche { background: var(--alerte-subtil); color: var(--alerte-texte); }
@@ -130,9 +130,9 @@ input, select { font: inherit; padding: var(--espace-8) var(--espace-12); border
 .tableau-defilant { overflow-x: auto; }
 .tableau { inline-size: 100%; border-collapse: collapse; font-size: 14px; }
 .tableau th { text-align: start; font-weight: 500; color: var(--texte-secondaire); padding: var(--espace-8) var(--espace-12); border-block-end: 1px solid var(--bordure-forte); white-space: nowrap; }
-.tableau td { padding: var(--espace-12); border-block-end: 1px solid var(--bordure-defaut); vertical-align: top; }
+.tableau td { padding: var(--espace-12); border-block-end: 1px solid var(--bordure-defaut); vertical-align: baseline; }
 .tableau tbody tr:hover { background: var(--fond-page); }
-.filtres { display: flex; flex-wrap: wrap; gap: var(--espace-12); margin-block-end: var(--espace-16); }
+.filtres { display: flex; flex-wrap: wrap; align-items: flex-end; gap: var(--espace-12); margin-block-end: var(--espace-16); }
 .filtre { flex: 1 1 180px; }
 .vide { color: var(--texte-discret); padding: var(--espace-24) 0; margin: 0; }
 .pagination { display: flex; gap: var(--espace-4); margin-block-start: var(--espace-16); }
@@ -196,7 +196,7 @@ input, select { font: inherit; padding: var(--espace-8) var(--espace-12); border
 .actions-formulaire { display: flex; gap: var(--espace-8); align-items: end; }
 .ligne-formulaire { display: flex; flex-wrap: wrap; gap: var(--espace-12); align-items: end; }
 .ligne-formulaire.compacte .champ label { position: absolute; inline-size: 1px; block-size: 1px; overflow: hidden; clip: rect(0 0 0 0); }
-.ligne-formulaire.compacte select { min-block-size: 32px; padding: var(--espace-4) var(--espace-8); font-size: 13px; max-inline-size: 220px; }
+.ligne-formulaire.compacte select { min-block-size: 32px; padding-block: var(--espace-4); padding-inline: var(--espace-12) 36px; font-size: 13px; }
 textarea { font: inherit; padding: var(--espace-8) var(--espace-12); border: 1px solid var(--bordure-forte); border-radius: var(--rayon-md); resize: vertical; }
 input[readonly] { background: var(--fond-subtil); color: var(--texte-secondaire); }
 .champ .erreur { color: var(--danger-defaut); font-size: 13px; font-weight: 400; }
@@ -256,11 +256,7 @@ details[open] > summary { margin-block-end: var(--espace-16); }
 .frise li { position: relative; padding-inline-start: var(--espace-20); }
 .frise li::before { content: ""; position: absolute; inset-inline-start: -6px; inset-block-start: 6px; inline-size: 10px; block-size: 10px; border-radius: 50%; background: var(--bordure-forte); }
 .frise li.frise-statut { background: none; }
-.frise li.frise-statut::before { background: inherit; }
-.frise-statut.fond-intention::before { background: var(--statut-intention); } .frise-statut.fond-draft::before { background: var(--statut-draft); }
-.frise-statut.fond-preparation::before { background: var(--statut-preparation); } .frise-statut.fond-soumis::before { background: var(--statut-soumis); }
-.frise-statut.fond-evaluation::before { background: var(--statut-evaluation); } .frise-statut.fond-accepte::before { background: var(--statut-accepte); }
-.frise-statut.fond-refuse::before { background: var(--statut-refuse); }
+.frise li.frise-statut::before { background: var(--accent-defaut); } /* étape marquante : changement de statut */
 .frise time { color: var(--texte-discret); font-size: 13px; }
 .frise p { margin: 0; }
 .verifications { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--espace-12); }
@@ -880,7 +876,7 @@ textarea { border-radius: 22px; padding: var(--espace-12) var(--espace-16); }
 input[type="file"] { border-radius: var(--rayon-pilule); padding: var(--espace-8) var(--espace-12); }
 input[type="file"]::file-selector-button { border: 0; border-radius: var(--rayon-pilule); padding: var(--espace-8) var(--espace-16);
   margin-inline-end: var(--espace-12); background: var(--accent-subtil); color: var(--accent-defaut); font: inherit; font-weight: 600; cursor: pointer; }
-.formulaire input, .formulaire select, .formulaire textarea, .champ select, .champ input { inline-size: 100%; max-inline-size: 100%; min-inline-size: 0; }
+.formulaire input:not([type="checkbox"], [type="radio"]), .formulaire select, .formulaire textarea, .champ select, .champ input:not([type="checkbox"], [type="radio"]) { inline-size: 100%; max-inline-size: 100%; min-inline-size: 0; }
 .champ, .formulaire > * { min-inline-size: 0; }
 select { text-overflow: ellipsis; white-space: nowrap; overflow: hidden; }
 
@@ -983,8 +979,11 @@ select { text-overflow: ellipsis; white-space: nowrap; overflow: hidden; }
    reste visible et floutée derrière. Ailleurs, la liste native du système (aucune perte de fonction). */
 @supports (appearance: base-select) {
   select, ::picker(select) { appearance: base-select; }
-  select { display: inline-flex; align-items: center; gap: var(--espace-8); cursor: pointer; }
-  select::picker-icon { content: ""; inline-size: 10px; block-size: 10px; margin-inline-start: auto; color: var(--accent-defaut);
+  /* Un choix trop long s'efface avant la flèche au lieu de passer dessous */
+  select { display: inline-block; position: relative; align-content: center; padding-inline-end: 40px; overflow: hidden; white-space: nowrap; cursor: pointer; }
+  select::after { content: ""; position: absolute; inset-block: 0; inset-inline-end: 0; inline-size: 60px; background: linear-gradient(to left, #fff 65%, rgb(255 255 255 / 0)); }
+  [dir="rtl"] select::after { background: linear-gradient(to right, #fff 65%, rgb(255 255 255 / 0)); }
+  select::picker-icon { content: ""; position: absolute; z-index: 1; inset-inline-end: 18px; inset-block-start: calc(50% - 5px); inline-size: 10px; block-size: 10px; color: var(--accent-defaut);
     border: solid currentColor; border-width: 0 2px 2px 0; transform: translateY(-2px) rotate(45deg); transition: transform 300ms var(--ressort); }
   select:open::picker-icon { transform: translateY(2px) rotate(-135deg); }
   select:open { border-color: var(--accent-defaut); }
@@ -1115,3 +1114,14 @@ html:has(dialog.focus[open]) { overflow: hidden; }
   .gabarit-app > .sidebar .menu-profil { margin-block-start: auto; }
 }
 @media (max-width: 900px) { .profil-grille { grid-template-columns: 1fr; } }
+
+/* Liens dans les listes : au repos, du texte noir ; au survol et au clavier, vert et souligné ---------------- */
+:is(.tableau, .echeances, .liste-documents, .classement, .projets-carte, .fiche-titre) a:not(.bouton) {
+  color: var(--texte-primaire); text-decoration: underline transparent; text-decoration-thickness: 1.5px; text-underline-offset: 3px;
+  transition: color var(--duree-court) var(--courbe-std), text-decoration-color var(--duree-court) var(--courbe-std); }
+:is(.tableau, .echeances, .liste-documents, .classement, .projets-carte, .fiche-titre) a:not(.bouton):is(:hover, :focus-visible, :active) {
+  color: var(--accent-defaut); text-decoration-color: currentColor; }
+.tableau td:first-child a, .echeances a, .liste-documents a, .classement a { font-weight: 600; }
+.fiche-titre p a { font-weight: 600; }
+/* Le titre du projet garde une largeur lisible même quand la liste a beaucoup de colonnes */
+@media (min-width: 1200px) { .tableau:has(th:nth-child(5)) td:first-child { min-inline-size: 180px; } }
