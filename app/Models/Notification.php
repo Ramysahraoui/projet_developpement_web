@@ -5,7 +5,7 @@ use App\Core\Model;
 
 /**
  * Notifications de la cloche. Elles naissent dans le modèle Projet, avec l'événement qui les provoque : déclaration à
- * valider, validée ou rejetée, décision rendue. Les rappels d'échéance sont ajoutés à la première page ouverte dans la
+ * valider, validée ou rejetée, saisie par le gestionnaire, commentaire, décision rendue. Les rappels d'échéance sont ajoutés à la première page ouverte dans la
  * journée : la plateforme n'a pas besoin de tâche planifiée. Seul le type est enregistré, la vue compose la phrase.
  */
 final class Notification extends Model
@@ -26,6 +26,19 @@ final class Notification extends Model
     public function declarationTraitee(int $projetId, int $auteurId, string $type): void
     {
         $this->envoyer($projetId, $auteurId, $type, 'u.id = p.porteur_id');
+    }
+
+    /** Le gestionnaire a déclaré le projet à la place du porteur, qui ne l'a peut-être jamais vu sur la plateforme. */
+    public function declareePour(int $projetId, int $auteurId): void
+    {
+        $this->envoyer($projetId, $auteurId, 'declaree', 'u.id = p.porteur_id');
+    }
+
+    /** Commentaire ajouté par un autre que le porteur. Plusieurs à la suite : une seule notification non lue par projet. */
+    public function commentaire(int $projetId, int $auteurId): void
+    {
+        $this->classer($projetId, 'commentaire');
+        $this->envoyer($projetId, $auteurId, 'commentaire', 'u.id = p.porteur_id');
     }
 
     /** Décision ('accepte' ou 'refuse') : le porteur, son établissement et, si la déclaration est validée, le ministère. */

@@ -18,7 +18,7 @@ final class NotificationsVue extends View
 <section class="carte">
   <div class="entete-page">
     <p class="discret"><?= $this->u['role'] === 'ministere' ? t('Décisions rendues sur les projets de tous les établissements.')
-        : t('Validations, décisions et clôtures d\'appel dans les 7 jours. Ouvrir un projet marque ses notifications comme lues.') ?></p>
+        : t('Validations, commentaires, décisions et clôtures d\'appel dans les 7 jours. Ouvrir un projet marque ses notifications comme lues.') ?></p>
     <?= $this->u['notifications'] ? Composants::action('/notifications/lues', t('Tout marquer comme lu'), 'bouton bouton-secondaire') : '' ?>
   </div>
   <?= $this->liste() ?>
@@ -41,7 +41,7 @@ final class NotificationsVue extends View
         if (!$this->notifications) return '<p class="vide">' . t('Aucune notification pour le moment.') . '</p>';
         $h = '<ul class="notifications">';
         foreach ($this->notifications as $n) {
-            $h .= '<li' . ($n['lue_le'] ? '' : ' class="non-lue"') . '><a href="' . e(url('/projets/' . $n['projet_id'])) . '">'
+            $h .= '<li' . ($n['lue_le'] ? '' : ' class="non-lue"') . '><a href="' . e(url('/projets/' . $n['projet_id'])) . ($n['type'] === 'commentaire' ? '#commentaires' : '') . '">'
                 . '<span class="notification-tete"><strong>' . e($this->phrase($n)) . '</strong>'
                 . ($n['lue_le'] ? '' : '<span class="sr-only">' . t('Non lue') . '</span>')
                 . '<time datetime="' . e(substr($n['cree_le'], 0, 10)) . '">' . date_fr($n['cree_le']) . '</time></span>'
@@ -60,6 +60,8 @@ final class NotificationsVue extends View
             'a_valider' => t('Déclaration à valider'),
             'validee'   => t('Déclaration validée par votre établissement'),
             'rejetee'   => t('Déclaration rejetée par votre établissement'),
+            'declaree'  => t('Projet déclaré en votre nom par votre établissement'),
+            'commentaire' => t('Nouveau commentaire sur votre projet'),
             'accepte'   => t('Projet accepté'),
             'refuse'    => t('Projet refusé'),
             'echeance'  => t('Clôture de l\'appel le :date', ['date' => date_fr($n['echeance'])]),

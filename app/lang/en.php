@@ -690,7 +690,7 @@ return [
     'Rejeter avec un motif' => 'Reject with a reason',
     'Déclaration rejetée par l\'établissement : :motif' => 'Declaration rejected by the institution: :motif',
     'Décisions rendues sur les projets de tous les établissements.' => 'Decisions made on projects from all institutions.',
-    'Validations, décisions et clôtures d\'appel dans les 7 jours. Ouvrir un projet marque ses notifications comme lues.' => 'Approvals, decisions and calls closing within 7 days. Opening a project marks its notifications as read.',
+    'Validations, commentaires, décisions et clôtures d\'appel dans les 7 jours. Ouvrir un projet marque ses notifications comme lues.' => 'Approvals, comments, decisions and calls closing within 7 days. Opening a project marks its notifications as read.',
     'Tout marquer comme lu' => 'Mark all as read',
     'Voir toutes les notifications (:n)' => 'See all notifications (:n)',
     'Aucune notification pour le moment.' => 'No notifications yet.',
@@ -770,4 +770,6 @@ return [
     ':n déclaration(s) rejetée(s), en cours de correction par leur porteur' => ':n rejected declaration(s), being corrected by their project leader',
     'Trop de domaines : gardez les principaux (:n caractères au plus).' => 'Too many fields: keep the main ones (:n characters at most).',
     'Vous' => 'You',
+    'Projet déclaré en votre nom par votre établissement' => 'Project declared in your name by your institution',
+    'Nouveau commentaire sur votre projet' => 'New comment on your project',
 ];

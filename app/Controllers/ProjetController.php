@@ -554,7 +554,7 @@ final class ProjetController extends Controller
         if ($contenu === '' || $auteur === '') {
             Session::flash('erreur', t('Auteur et commentaire sont obligatoires.'));
         } else {
-            $this->projets->ajouterCommentaire($p['id'], $type, mb_substr($auteur, 0, 150), $type === 'accompagnement' ? $u['id'] : null, mb_substr($contenu, 0, 5000));
+            $this->projets->ajouterCommentaire($p['id'], $type, mb_substr($auteur, 0, 150), mb_substr($contenu, 0, 5000), $u['id']);
             Session::flash('succes', t('Commentaire enregistré.'));
         }
         $this->rediriger('/projets/' . $p['id'] . '#commentaires');

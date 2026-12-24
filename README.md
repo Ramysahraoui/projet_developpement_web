@@ -110,7 +110,7 @@ stockage/                documents des projets, photos de profil, emails de dém
 | Comptes | inscription avec confirmation par email (lien affiché en démo, purge à 24 h), connexion locale ou DZDS simulé ; un compte local existant se relie à DZDS après une connexion par mot de passe ; mot de passe oublié (lien par email) ou changé depuis le profil |
 | Projets (§1, §2) | déclaration à n'importe quel stade, fiche, statuts et décisions, causes, partenaires, documents, commentaires, archivage, historique |
 | Établissement | validation des déclarations (activable ; un rejet exige un motif, que le porteur lit avant de corriger et de renvoyer), saisie pour un porteur, projets à accompagner |
-| Notifications | cloche de la barre du haut : déclarations à valider, validées ou rejetées, décisions, clôtures d'appel à 7 jours |
+| Notifications | cloche de la barre du haut : déclarations à valider, validées, rejetées ou saisies au nom du porteur, commentaires, décisions, clôtures d'appel à 7 jours |
 | Annuaire des chercheurs | recherche par domaine, nom, laboratoire, établissement ou grade ; plusieurs mots se combinent |
 | Tableau national (§3) | recherche, filtres Ajax combinés, appels en cours d'abord, export CSV |
 | Tableau de bord (§4) | indicateurs, taux, pipeline, camembert, courbe, répartitions |
@@ -210,7 +210,8 @@ et les tuiles OpenStreetMap, ce qui demande une connexion internet pendant la d�
 **Mise à jour d'un site déjà en ligne** : importer une fois, dans l'ordre, `database/securite.sql` (table
 `tentative`, colonnes de double authentification, table `journal_connexion`), `database/profils.sql`, puis
 `database/historique.sql` (historique des projets indépendant de la langue) et `database/notifications.sql`
-(motif de rejet, notifications, annuaire) `database/mot-de-passe.sql` (lien de réinitialisation) et `database/projets.sql`
-(partenaire ou document retiré, dans l'historique), puis ajouter `url_site` (et `forcer_https` si le site répond en HTTPS) dans `app/config.local.php`.
+(motif de rejet, notifications, annuaire), `database/mot-de-passe.sql` (lien de réinitialisation), `database/projets.sql`
+(partenaire ou document retiré, dans l'historique) et `database/commentaires.sql` (porteur prévenu d'un commentaire ou d'un
+projet déclaré en son nom), puis ajouter `url_site` (et `forcer_https` si le site répond en HTTPS) dans `app/config.local.php`.
 
 Plan du projet : [docs/PLAN.md](docs/PLAN.md). Design system : [docs/design-system.md](docs/design-system.md).

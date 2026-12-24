@@ -215,7 +215,7 @@ CREATE TABLE IF NOT EXISTS notification (
   id              INT UNSIGNED PRIMARY KEY AUTO_INCREMENT,
   utilisateur_id  INT UNSIGNED NOT NULL,                -- destinataire
   projet_id       INT UNSIGNED NOT NULL,
-  type            ENUM('a_valider','validee','rejetee','accepte','refuse','echeance') NOT NULL,
+  type            ENUM('a_valider','validee','rejetee','accepte','refuse','echeance','commentaire','declaree') NOT NULL,
   echeance        DATE NULL,                            -- clôture rappelée ; la clé unique évite deux rappels pour la même date
   lue_le          DATETIME NULL,                        -- NULL : non lue
   cree_le         DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
@@ -615,6 +615,7 @@ INSERT INTO profil (utilisateur_id, grade, laboratoire, domaines, langues) VALUE
 
 INSERT INTO notification (utilisateur_id, projet_id, type, echeance, lue_le, cree_le) VALUES
 (2, 3,  'validee',   NULL,         '2026-06-22 11:20:00', '2026-06-22 09:00:00'),
+(2, 1,  'commentaire', NULL,       '2026-11-18 15:30:00', '2026-11-18 10:05:00'),
 (2, 24, 'rejetee',   NULL,         NULL,                  '2026-11-30 09:10:00'),
 (2, 1,  'echeance',  '2026-12-11', NULL,                  '2026-12-04 08:15:00'),
 (3, 5,  'accepte',   NULL,         '2026-05-29 08:40:00', '2026-05-28 10:00:00'),

@@ -690,7 +690,7 @@ return [
     'Rejeter avec un motif' => 'الرفض مع ذكر السبب',
     'Déclaration rejetée par l\'établissement : :motif' => 'رفضت المؤسسة التصريح: :motif',
     'Décisions rendues sur les projets de tous les établissements.' => 'القرارات الصادرة بشأن مشاريع كل المؤسسات.',
-    'Validations, décisions et clôtures d\'appel dans les 7 jours. Ouvrir un projet marque ses notifications comme lues.' => 'المصادقات والقرارات والدعوات التي تُغلق خلال 7 أيام. فتح المشروع يجعل إشعاراته مقروءة.',
+    'Validations, commentaires, décisions et clôtures d\'appel dans les 7 jours. Ouvrir un projet marque ses notifications comme lues.' => 'المصادقات والتعليقات والقرارات والدعوات التي تُغلق خلال 7 أيام. فتح المشروع يجعل إشعاراته مقروءة.',
     'Tout marquer comme lu' => 'تعليم الكل كمقروء',
     'Voir toutes les notifications (:n)' => 'عرض كل الإشعارات (:n)',
     'Aucune notification pour le moment.' => 'لا توجد إشعارات حاليا.',
@@ -770,4 +770,6 @@ return [
     ':n déclaration(s) rejetée(s), en cours de correction par leur porteur' => ':n تصريح مرفوض، قيد التصحيح من طرف صاحبه',
     'Trop de domaines : gardez les principaux (:n caractères au plus).' => 'مجالات كثيرة: احتفظ بأهمها (:n حرفاً على الأكثر).',
     'Vous' => 'أنت',
+    'Projet déclaré en votre nom par votre établissement' => 'مشروع صرّحت به مؤسستك باسمك',
+    'Nouveau commentaire sur votre projet' => 'تعليق جديد على مشروعك',
 ];

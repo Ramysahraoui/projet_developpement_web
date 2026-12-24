@@ -222,6 +222,7 @@ final class Projet extends Model
         $this->enregistrerBesoins($id, $d['besoins']);
         $this->journal($id, $u['id'], 'creation', '', null, $statut);
         if ($validationRequise && $u['role'] === 'porteur') (new Notification())->declarationAValider($id, $u['id']);
+        if ($porteurId !== $u['id']) (new Notification())->declareePour($id, $u['id']);
         $this->db->commit();
         return $id;
     }
@@ -355,11 +356,14 @@ final class Projet extends Model
         $this->journal($p['id'], $u['id'], 'accompagnement', 'Porteur contacté par le service de coopération');
     }
 
-    public function ajouterCommentaire(int $projetId, string $type, string $auteur, ?int $userId, string $contenu): void
+    public function ajouterCommentaire(int $projetId, string $type, string $auteur, string $contenu, int $saisiPar): void
     {
+        $this->db->beginTransaction();
         $this->executer('INSERT INTO commentaire (projet_id, type, auteur, utilisateur_id, contenu) VALUES (?, ?, ?, ?, ?)',
-            [$projetId, $type, $auteur, $userId, $contenu]);
+            [$projetId, $type, $auteur, $type === 'accompagnement' ? $saisiPar : null, $contenu]);
         $this->marquerActivite($projetId);
+        (new Notification())->commentaire($projetId, $saisiPar);
+        $this->db->commit();
     }
 
     /**

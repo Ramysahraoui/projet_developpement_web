@@ -69,6 +69,7 @@ Compte `gestionnaire` / `gestionnaire` (Karim Haddad, USTHB).
    suite depuis plus de 30 jours. **Marquer contacté** : le projet sort de la liste et l'action entre dans son historique.
 4. **Corriger une erreur de saisie** : ouvrir « Télémédecine pour les wilayas du Grand Sud » (refusé). Le gestionnaire peut
    corriger la décision avec un motif ; le porteur, lui, n'a pas ce formulaire.
+5. **Commenter un projet** de Samira Benali : la cloche du compte `user` annonce « Nouveau commentaire sur votre projet ».
 
 ## 4. Ministère : les 7 questions (5 min)
 
