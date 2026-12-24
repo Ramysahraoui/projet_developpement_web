@@ -78,10 +78,12 @@ final class EmailVue
                 </td>
               </tr></table>
 
+              <?php if ($v['duree'] !== ''): ?>
               <!-- Durée de validité : petite capsule bleue, comme les échéances de la plateforme -->
               <table role="presentation" cellpadding="0" cellspacing="0" border="0" style="margin-top:20px;"><tr>
                 <td style="background:#E1EEFF; border-radius:999px; padding:5px 14px; font-family:'Google Sans Flex','Google Sans',Roboto,-apple-system,'Segoe UI',Arial,sans-serif; font-size:13px; line-height:18px; font-weight:700; color:#0B4F9C;"><?= e($v['duree']) ?></td>
               </tr></table>
+              <?php endif; ?>
 
               <!-- Lien en clair, si le bouton ne s'affiche pas -->
               <p style="margin:32px 0 0; padding-top:24px; border-top:1px solid #E3EEE8; font-size:13px; line-height:20px; color:#000000;">

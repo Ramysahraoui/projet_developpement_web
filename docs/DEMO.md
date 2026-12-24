@@ -24,6 +24,8 @@ Durée visée : 15 minutes. Les données de démonstration sont datées au 06/12
 3. **Se connecter avec Dzair Digital Services** : choisir *Amine Kaci* sur le portail simulé.
    Il n'a pas de compte : l'inscription s'ouvre pré-remplie (nom, email, NIN), email déjà vérifié.
    Choisir *Samira Benali* à la place connecte directement au compte `user`.
+4. **Mot de passe oublié ?** (si la question vient) : saisir `user` ; le lien s'affiche à l'écran en local. Ne pas aller au
+   bout avant la fin de la démonstration, sinon `user`/`user` ne fonctionne plus (réimporter `TDW.sql` pour revenir en arrière).
 
 ### Profils et interlocuteur (1 min)
 

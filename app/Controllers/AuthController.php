@@ -224,9 +224,7 @@ final class AuthController extends Controller
         if (!filter_var($d['email'], FILTER_VALIDATE_EMAIL)) $erreurs['email'] = t('Adresse email invalide');
         elseif (mb_strlen($d['email']) > 150) $erreurs['email'] = t('150 caractères au plus');
         if (!preg_match('/^[a-z0-9._-]{3,50}$/', $d['login'])) $erreurs['login'] = t('3 à 50 caractères : lettres minuscules, chiffres, point, tiret');
-        if (mb_strlen($d['mot_de_passe']) < 8) $erreurs['mot_de_passe'] = t('8 caractères au moins');
-        // bcrypt ne prend en compte que les 72 premiers octets : au-delà, la fin du mot de passe serait ignorée sans le dire
-        elseif (strlen($d['mot_de_passe']) > 72) $erreurs['mot_de_passe'] = t('72 caractères au plus');
+        if ($e = $this->erreurMotDePasse($d['mot_de_passe'])) $erreurs['mot_de_passe'] = $e;
         if (!$referentiel->etablissement((int) $d['etablissement_id'])) $erreurs['etablissement_id'] = t('Choisissez votre établissement');
         if (!$erreurs && $utilisateurs->existe($d['login'], $d['email'])) $erreurs['login'] = t('Identifiant ou email déjà utilisé');
         if ($erreurs) {

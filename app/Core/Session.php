@@ -62,6 +62,13 @@ final class Session
             self::flash('erreur', t('auth.erreur_compte_archive'));
             return;
         }
+        // Mot de passe changé depuis la connexion : cette session (peut-être celle d'un intrus) se ferme
+        $marque = self::marque($frais);
+        if (($_SESSION['marque'] ??= $marque) !== $marque) {
+            self::deconnecter();
+            self::flash('info', t('Le mot de passe de ce compte a été changé. Reconnectez-vous.'));
+            return;
+        }
         $_SESSION['utilisateur'] = self::resume($frais);
         // Rappels d'échéance : une fois par jour et par session, sans tâche planifiée
         if (($_SESSION['rappels'] ?? '') !== date('Y-m-d')) {
@@ -75,6 +82,12 @@ final class Session
     public static function compterNotifications(): void
     {
         $_SESSION['utilisateur']['notifications'] = (new \App\Models\Notification())->nonLues($_SESSION['utilisateur']);
+    }
+
+    /** Change avec le mot de passe, sans le contenir. */
+    private static function marque(array $u): string
+    {
+        return hash('sha256', $u['mot_de_passe']);
     }
 
     private static function resume(array $u): array
@@ -98,6 +111,7 @@ final class Session
         session_regenerate_id(true); // empêche la fixation de session
         unset($_SESSION['2fa'], $_SESSION['rappels']);
         $_SESSION['utilisateur'] = self::resume($u);
+        $_SESSION['marque'] = self::marque($u);
         $_SESSION['debut'] = $_SESSION['derniere_activite'] = time();
         unset($_SESSION['csrf']); // nouveau jeton CSRF à chaque connexion
     }

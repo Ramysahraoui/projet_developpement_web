@@ -17,7 +17,7 @@ final class JournalConnexionsVue extends View
         return [
             'succes' => t('Connexion réussie'), 'echec' => t('Mot de passe ou identifiant faux'), 'bloque' => t('Bloqué (trop de tentatives)'),
             'code_faux' => t('Code de vérification faux'), 'code_bloque' => t('Bloqué (trop de codes faux)'), '2fa_activee' => t('Double authentification activée'),
-            '2fa_reinitialisee' => t('Double authentification réinitialisée'), 'deconnexion' => t('Déconnexion'), 'expiration' => t('Session expirée'),
+            '2fa_reinitialisee' => t('Double authentification réinitialisée'), 'deconnexion' => t('Déconnexion'), 'expiration' => t('Session expirée'), 'mdp_change' => t('Mot de passe changé'),
         ][$evenement] ?? $evenement;
     }
 
