@@ -13,6 +13,7 @@ final class Router
 
     public function dispatcher(string $methode, string $chemin): void
     {
+        if ($methode === 'HEAD') $methode = 'GET'; // HEAD : mêmes en-têtes que GET, le serveur n'envoie pas le corps
         foreach ($this->routes as [$m, $motif, $action]) {
             $regex = '#^' . preg_replace('#\{(\w+)\}#', '(?P<$1>[^/]+)', $motif) . '$#';
             if ($m !== $methode || !preg_match($regex, $chemin, $trouve)) continue;

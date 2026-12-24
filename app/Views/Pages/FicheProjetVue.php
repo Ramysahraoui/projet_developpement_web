@@ -29,7 +29,7 @@ final class FicheProjetVue extends View
         <?php if ($p['validation'] === 'rejetee'): ?><span class="etiquette-neutre"><?= t('Déclaration rejetée par l\'établissement') ?></span><?php endif; ?>
       </div>
       <h2><?= e($p['titre']) ?></h2>
-      <p class="discret"><?= e($p['porteur']) ?> · <?= e($p['etablissement_nom']) ?> · <?= t('Région :r', ['r' => $p['region']]) ?></p>
+      <p class="discret"><?= $this->d['porteurProfil'] ? Composants::lienProfil((int) $p['porteur_id'], $p['porteur']) : e($p['porteur']) ?> · <?= e($p['etablissement_nom']) ?> · <?= t('Région :r', ['r' => $p['region']]) ?></p>
     </div>
     <div class="actions">
       <?php if ($gerer && in_array($p['statut'], Projet::MODIFIABLES, true)): ?>
@@ -49,20 +49,34 @@ final class FicheProjetVue extends View
       <?php $this->historique(); ?>
     </div>
     <aside class="fiche-laterale">
-      <?php foreach ($this->d['interlocuteurs'] as $i): ?><?= Composants::carteContact($i, t('Votre interlocuteur')) ?><?php endforeach; ?>
-      <?php if ($this->d['porteurProfil']): ?><?= Composants::carteContact($this->d['porteurProfil'], t('Porteur du projet')) ?><?php endif; ?>
-      <?php $this->aideDecision($gerer); ?>
-      <?php $this->besoinsEtCauses(); ?>
       <?php if ($this->u['role'] === 'gestionnaire' && $p['validation'] === 'en_attente'): ?>
-        <section class="carte">
+        <section class="carte" id="validation">
           <h3><?= t('Validation de la déclaration') ?></h3>
           <p class="discret"><?= t('Votre établissement demande de valider les déclarations avant qu\'elles soient visibles au niveau national.') ?></p>
           <div class="actions">
             <?= Composants::action('/projets/' . $p['id'] . '/valider', t('Valider'), 'bouton bouton-plein', ['decision' => 'valider']) ?>
-            <?= Composants::action('/projets/' . $p['id'] . '/valider', t('Rejeter'), 'bouton bouton-secondaire', ['decision' => 'rejeter']) ?>
           </div>
+          <details class="ajout">
+            <summary><?= t('Rejeter avec un motif') ?></summary>
+            <?= Composants::formulaireRejet((int) $p['id'], 'motif') ?>
+          </details>
         </section>
       <?php endif; ?>
+      <?php if ($gerer && $p['validation'] === 'rejetee'): ?>
+        <section class="carte">
+          <h3><?= t('Déclaration rejetée par l\'établissement') ?></h3>
+          <?php if ($r = $this->d['rejet']): ?>
+            <blockquote class="motif" dir="auto"><?= nl2br(e($r['description'])) ?></blockquote>
+            <p class="motif-auteur"><?= e($r['auteur']) ?>, <time datetime="<?= e(substr($r['cree_le'], 0, 10)) ?>"><?= date_fr($r['cree_le']) ?></time></p>
+          <?php endif; ?>
+          <p class="discret"><?= t('Corrigez les informations du projet, puis renvoyez la déclaration.') ?></p>
+          <?= Composants::action('/projets/' . $p['id'] . '/redemander-validation', t('Redemander la validation'), 'bouton bouton-plein') ?>
+        </section>
+      <?php endif; ?>
+      <?php foreach ($this->d['interlocuteurs'] as $i): ?><?= Composants::carteContact($i, t('Votre interlocuteur')) ?><?php endforeach; ?>
+      <?php if ($this->d['porteurProfil']): ?><?= Composants::carteContact($this->d['porteurProfil'], t('Porteur du projet')) ?><?php endif; ?>
+      <?php $this->aideDecision($gerer); ?>
+      <?php $this->besoinsEtCauses(); ?>
       <?php if ($this->d['peutGerer']) $this->archivage(); ?>
     </aside>
   </div>
@@ -161,7 +175,7 @@ final class FicheProjetVue extends View
   <ul class="liste-documents">
     <?php foreach ($this->d['documents'] as $doc): ?>
       <li><a href="<?= url('/documents/' . $doc['id']) ?>"><?= e($doc['nom']) ?></a>
-        <small><?= max(1, (int) round($doc['taille'] / 1024)) ?> Ko · <?= date_fr($doc['cree_le']) ?></small></li>
+        <small><?= max(1, (int) round($doc['taille'] / 1024)) ?> <?= t('Ko') ?> · <?= date_fr($doc['cree_le']) ?></small></li>
     <?php endforeach; ?>
   </ul>
   <?php if ($gerer): ?>
@@ -179,14 +193,11 @@ final class FicheProjetVue extends View
     {
         $types = ['evaluation' => t('Commentaire d\'évaluateur'), 'recommandation' => t('Recommandation'), 'accompagnement' => t('Note d\'accompagnement')];
         ?>
-<section class="carte" id="commentaires">
+<section class="carte commentaires" id="commentaires">
   <h3><?= t('Commentaires et recommandations') ?></h3>
   <?php if (!$this->d['commentaires']): ?><p class="vide"><?= t('Aucun commentaire.') ?></p><?php endif; ?>
   <?php foreach ($this->d['commentaires'] as $c): ?>
-    <blockquote class="commentaire commentaire-<?= e($c['type']) ?>">
-      <p><?= nl2br(e($c['contenu'])) ?></p>
-      <footer><?= e($types[$c['type']]) ?> · <?= e($c['auteur']) ?> · <?= date_fr($c['cree_le']) ?></footer>
-    </blockquote>
+    <?= Composants::commentaire($c, $types[$c['type']]) ?>
   <?php endforeach; ?>
   <?php if ($this->d['peutGerer']): ?>
     <details class="ajout">
@@ -211,15 +222,46 @@ final class FicheProjetVue extends View
   <h3><?= t('Historique') ?></h3>
   <ol class="frise">
     <?php foreach ($this->d['historique'] as $h): ?>
-      <li class="<?= $h['nouveau_statut'] ? 'frise-statut fond-' . e($h['nouveau_statut']) : '' ?>">
+      <li class="<?= $h['nouveau_statut'] ? 'frise-statut' : '' ?>">
         <time datetime="<?= e($h['cree_le']) ?>"><?= date_fr($h['cree_le']) ?></time>
-        <p><?= e($h['description']) ?></p>
+        <p><?= e($this->evenement($h)) ?></p>
         <small><?= e($h['auteur']) ?></small>
       </li>
     <?php endforeach; ?>
   </ol>
 </section>
 <?php
+    }
+
+    /** Phrase d'une ligne d'historique, dans la langue de celui qui lit (le modèle n'enregistre que des données). */
+    private function evenement(array $h): string
+    {
+        $statut = ['statut' => $h['nouveau_statut'] ? t('statut.' . $h['nouveau_statut']) : ''];
+        $texte = match ($h['action']) {
+            'creation'   => t('Déclaré au statut « :statut »', $statut),
+            'statut'     => t('Passage au statut « :statut »', $statut),
+            'decision'   => t('Décision déclarée : :statut', $statut),
+            'document'   => t('Document ajouté : :nom', ['nom' => $h['description']]),
+            'partenaire' => t('Partenaire ajouté : :nom', ['nom' => $h['description']]),
+            'rejet'      => $h['description'] !== '' ? t('Déclaration rejetée par l\'établissement : :motif', ['motif' => $h['description']]) : t('Déclaration rejetée par l\'établissement'),
+            default      => t($h['description']),
+        };
+        $parGestionnaire = $h['role_auteur'] === 'gestionnaire' && in_array($h['action'], ['statut', 'decision', 'budget'], true);
+        return $texte . ($parGestionnaire ? ' ' . t('(saisi par le gestionnaire)') : '');
+    }
+
+    /** Texte d'un critère de vérification : [libellé, détail]. */
+    private function critere(array $c): array
+    {
+        ['seuil' => $seuil, 'valeur' => $valeur] = $c;
+        return match ($c['critere']) {
+            'sans_budget'     => [t('Pas de budget pour la mobilité (ICM)'), ''],
+            'budget_max'      => [t('Budget ≤ :max', ['max' => montant($seuil)]), $valeur === null ? t('budget non renseigné') : montant($valeur)],
+            'partenaires_min' => [t('Au moins :n partenaire(s)', ['n' => $seuil]), (string) $valeur],
+            'pays_min'        => [t('Partenaires dans au moins :n pays', ['n' => $seuil]), (string) $valeur],
+            'duree_max'       => [t('Durée ≤ :n mois', ['n' => $seuil]), $valeur === null ? t('durée non renseignée') : $valeur . ' ' . t('mois')],
+            'appel_ouvert'    => [t('Appel encore ouvert'), $valeur >= 0 ? 'J-' . $valeur : t('clos le :date', ['date' => date_fr($seuil)])],
+        };
     }
 
     /** Innovation : vérifications avant soumission, risque d'échec, suggestions de partenaires. */
@@ -232,7 +274,7 @@ final class FicheProjetVue extends View
   <h3><?= t('Vérifications avant soumission') ?></h3>
   <p class="discret"><?= t('Critères de l\'appel :appel.', ['appel' => $this->p['appel']]) ?></p>
   <ul class="verifications">
-    <?php foreach ($v as [$libelle, $ok, $detail]): ?>
+    <?php foreach ($v as $c): [$libelle, $detail] = $this->critere($c); $ok = $c['ok']; ?>
       <li class="<?= $ok ? 'ok' : 'manque' ?>"><span class="marque" aria-hidden="true"><?= $ok ? '✓' : '!' ?></span>
         <span><?= e($libelle) ?><?= $detail !== '' ? '<small>' . e($detail) . '</small>' : '' ?></span>
         <span class="sr-only"><?= $ok ? t('respecté') : t('à corriger') ?></span></li>

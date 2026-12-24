@@ -81,18 +81,21 @@ final class ListeProjetsVue extends View
     /** Fragment rechargé en Ajax */
     public function liste(): string
     {
-        $colonnes = ['titre' => t('projet.titre'), 'statut' => t('projet.statut'), 'nature' => t('Type'), 'programme' => t('projet.programme'),
+        $colonnes = ['titre' => t('projet.titre'), 'porteur' => t('Porteur du projet'), 'statut' => t('projet.statut'), 'nature' => t('Type'), 'programme' => t('projet.programme'),
                      'date_cloture' => t('projet.cloture')];
-        if ($this->u['role'] !== 'porteur') $colonnes += ['etablissement' => t('projet.etablissement')];
-        if (in_array($this->u['role'], ['ministere', 'admin'], true)) $colonnes += ['region' => t('Région')];
+        if ($this->u['role'] === 'porteur') unset($colonnes['porteur']); // ce serait toujours lui
+        else $colonnes += ['etablissement' => t('projet.etablissement')];
+        $national = in_array($this->u['role'], ['ministere', 'admin'], true);
         return '<p class="compte">' . t(':n projet(s)', ['n' => $this->total]) . '</p>'
             . Composants::tableau($colonnes, $this->projets, [
-                'titre'        => fn($p) => '<span>' . Composants::lienProjet($p) . '<small>' . e($p['porteur'])
-                    . ($p['validation'] === 'en_attente' ? ' · ' . t('validation en attente') : '') . '</small></span>',
+                'titre'        => fn($p) => '<span>' . Composants::lienProjet($p)
+                    . ($p['validation'] === 'en_attente' ? '<small>' . t('validation en attente') . '</small>' : '') . '</span>',
+                'porteur'      => fn($p) => Composants::lienPorteur($p),
                 'statut'       => fn($p) => Composants::badge($p['statut'], (bool) $p['archive']),
                 'nature'       => fn($p) => e(t('nature.' . $p['nature'])) . '<small>' . e(t('portee.' . $p['portee'])) . '</small>',
                 'programme'    => fn($p) => e($p['programme'] ?? t('projet.sans_appel')),
                 'date_cloture' => fn($p) => $p['date_cloture'] ? Composants::echeance($p['date_cloture']) : '—',
+                'etablissement' => fn($p) => e($p['etablissement']) . ($national ? '<small>' . e($p['region']) . '</small>' : ''),
             ], t('espace.aucun_projet'))
             . Composants::pagination($this->page, $this->total, config('par_page'), $this->chemin, $this->f);
     }

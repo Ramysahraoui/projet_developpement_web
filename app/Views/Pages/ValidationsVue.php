@@ -27,16 +27,22 @@ final class ValidationsVue extends View
 </section>
 <section class="carte">
   <h2><?= t('Déclarations en attente') ?> <span class="compte-titre"><?= count($this->enAttente) ?></span></h2>
-  <?= Composants::tableau(['titre' => t('projet.titre'), 'statut' => t('projet.statut'), 'programme' => t('projet.programme'), 'cree_le' => t('Déclaré le'), 'actions' => ''],
+  <?= Composants::tableau(['titre' => t('projet.titre'), 'porteur' => t('Porteur du projet'), 'statut' => t('projet.statut'), 'programme' => t('projet.programme'), 'cree_le' => t('Déclaré le'), 'actions' => ''],
       $this->enAttente, [
-        'titre' => fn($p) => '<span>' . Composants::lienProjet($p) . '<small>' . e($p['porteur']) . '</small></span>',
+        'titre' => fn($p) => Composants::lienProjet($p),
+        'porteur' => fn($p) => Composants::lienPorteur($p),
         'statut' => fn($p) => Composants::badge($p['statut']),
         'programme' => fn($p) => e($p['programme'] ?? t('projet.sans_appel')),
         'cree_le' => fn($p) => date_fr($p['cree_le']),
         'actions' => fn($p) => '<div class="actions">' . Composants::action('/projets/' . $p['id'] . '/valider', t('Valider'), 'bouton bouton-petit bouton-plein', ['decision' => 'valider', 'retour' => 'validations'])
-            . Composants::action('/projets/' . $p['id'] . '/valider', t('Rejeter'), 'bouton bouton-petit bouton-secondaire', ['decision' => 'rejeter', 'retour' => 'validations']) . '</div>',
+            . '<button type="button" class="bouton bouton-petit bouton-secondaire si-js" data-focus="rejet-' . (int) $p['id'] . '" aria-haspopup="dialog">' . t('Rejeter') . '</button>'
+            . '<noscript><a class="bouton bouton-petit bouton-secondaire" href="' . e(url('/projets/' . $p['id'])) . '#validation">' . t('Rejeter') . '</a></noscript></div>',
       ], t('Aucune déclaration en attente.')) ?>
 </section>
+<?php foreach ($this->enAttente as $p): ?>
+<?= Composants::focus('rejet-' . $p['id'], t('Rejeter la déclaration'), '<p class="rejet-projet"><strong>' . e($p['titre']) . '</strong> · ' . e($p['porteur']) . '</p>'
+    . Composants::formulaireRejet((int) $p['id'], 'motif-' . $p['id'], 'validations')) ?>
+<?php endforeach; ?>
 <?php
     }
 }

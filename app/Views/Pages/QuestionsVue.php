@@ -70,8 +70,8 @@ final class QuestionsVue extends View
   <div class="actions-formulaire"><button class="bouton"><?= t('Afficher les projets') ?></button></div>
 </form>
 <?php if ($this->pays !== '' || $this->partenaire): ?>
-  <?= Composants::tableau(['titre' => t('projet.titre'), 'statut' => t('projet.statut'), 'etablissement' => t('projet.etablissement'), 'programme' => t('projet.programme')], $this->projets, [
-        'titre' => fn($p) => Composants::lienProjet($p), 'statut' => fn($p) => Composants::badge($p['statut'], (bool) $p['archive'])], t('Aucun projet.')) ?>
+  <?= Composants::tableau(['titre' => t('projet.titre'), 'porteur' => t('Porteur du projet'), 'statut' => t('projet.statut'), 'etablissement' => t('projet.etablissement'), 'programme' => t('projet.programme')], $this->projets, [
+        'titre' => fn($p) => Composants::lienProjet($p), 'porteur' => fn($p) => Composants::lienPorteur($p), 'statut' => fn($p) => Composants::badge($p['statut'], (bool) $p['archive'])], t('Aucun projet.')) ?>
 <?php endif;
         $this->question(7, t('Quels projets ont été réalisés avec un partenaire ou un pays particulier ?'), ob_get_clean());
     }

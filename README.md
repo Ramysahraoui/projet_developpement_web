@@ -4,6 +4,8 @@ PHP orienté objet (MVC en classes), MySQL, HTML/CSS, jQuery et Ajax.
 
 ## Installation (XAMPP ou WAMP)
 
+PHP 8.1 au minimum (types `never`, `array_is_list`) et compatible avec PHP 8.5, avec les extensions PDO MySQL et GD.
+
 1. Copier le dossier dans `htdocs` (XAMPP) ou `www` (WAMP).
 2. Importer `database/TDW.sql` dans phpMyAdmin. Le script crée la base `TDW` (utilisateur `root`, mot de passe vide).
 3. Ouvrir `http://localhost/projet_developpement_web/`.
@@ -38,7 +40,7 @@ dans `.github/workflows/` une fois la facturation GitHub débloquée).
 
 ## Mise en ligne pour tester
 
-Hébergement PHP 8 et MySQL, avec **Apache** : les `.htaccess` (`Require all denied`) protègent
+Hébergement PHP 8.1 ou plus récent et MySQL, avec **Apache** : les `.htaccess` (`Require all denied`) protègent
 `app/`, `database/` et `stockage/`. Sous Nginx, il faut bloquer ces dossiers dans sa configuration.
 
 1. Envoyer les fichiers du projet (sans `.git`), par FTP ou par le gestionnaire de fichiers.
@@ -94,7 +96,8 @@ stockage/                documents des projets, photos de profil, emails de dém
 
 **Règles MVC suivies partout**
 - **Modèle** (`app/Models/`) : toutes les requêtes SQL, les règles métier (droits, transitions de statut, vérifications)
-  et le rangement des fichiers sur le disque (documents, photos).
+  et le rangement des fichiers sur le disque (documents, photos). Un modèle ne traduit rien : il renvoie et
+  enregistre des données (codes de statut, critères, noms), jamais une phrase dans la langue de l'utilisateur.
 - **Contrôleur** (`app/Controllers/`) : lit la requête, vérifie les droits et les données envoyées, appelle les
   modèles, prépare **toutes** les données de la page dans des tableaux, puis choisit la vue ou redirige.
 - **Vue** (`app/Views/`) : des classes qui affichent ce qu'on leur donne. Une vue ne reçoit aucun objet modèle et
@@ -106,7 +109,9 @@ stockage/                documents des projets, photos de profil, emails de dém
 |---|---|
 | Comptes | inscription avec confirmation par email (lien affiché en démo, purge à 24 h), connexion locale ou DZDS simulé |
 | Projets (§1, §2) | déclaration à n'importe quel stade, fiche, statuts et décisions, causes, partenaires, documents, commentaires, archivage, historique |
-| Établissement | validation des déclarations (activable), saisie pour un porteur, projets à accompagner |
+| Établissement | validation des déclarations (activable ; un rejet exige un motif, que le porteur lit avant de corriger et de renvoyer), saisie pour un porteur, projets à accompagner |
+| Notifications | cloche de la barre du haut : déclarations à valider, validées ou rejetées, décisions, clôtures d'appel à 7 jours |
+| Annuaire des chercheurs | recherche par domaine, nom, laboratoire, établissement ou grade |
 | Tableau national (§3) | recherche, filtres Ajax combinés, appels en cours d'abord, export CSV |
 | Tableau de bord (§4) | indicateurs, taux, pipeline, camembert, courbe, répartitions |
 | Échecs (§5) | causes, comparaisons, besoins, commentaires des évaluateurs |
@@ -172,11 +177,18 @@ et les tuiles OpenStreetMap, ce qui demande une connexion internet pendant la d�
 - Photo : vraie image vérifiée (JPEG, PNG, WebP, 3 Mo), recadrée en carré de 400 px et ré-encodée en JPEG :
   métadonnées (position GPS) et contenu caché effacés. Stockée dans `stockage/profils/`, servie avec contrôle d'accès.
 - Qui voit quel profil : soi-même ; ministère et administrateur, tout le monde ; gestionnaire, les comptes de son
-  établissement ; porteur, ses interlocuteurs (gestionnaires de son établissement).
+  établissement ; porteur, ses interlocuteurs (gestionnaires de son établissement). Consultation seule : le nom d'un
+  porteur mène à son profil dans les listes, et l'administrateur y voit aussi l'état du compte.
+- Une déclaration non validée reste entre le porteur et son établissement : ni le ministère ni l'administrateur ne l'ouvrent.
+- Annuaire : un porteur n'y figure que s'il a indiqué un domaine de recherche. Tous les comptes connectés y voient nom, grade,
+  laboratoire, établissement et email ; la photo et le profil complet gardent leurs droits.
+- Motif d'un rejet : lu par le porteur et son établissement, jamais par le ministère. Chacun ne reçoit que les notifications
+  des projets qu'il peut encore ouvrir (`Projet::perimetre`).
 - ORCID vérifié avec sa clé de contrôle (ISO 7064 11,2), comme sur orcid.org.
 
 **Mise à jour d'un site déjà en ligne** : importer une fois, dans l'ordre, `database/securite.sql` (table
-`tentative`, colonnes de double authentification, table `journal_connexion`) puis `database/profils.sql`, puis
-ajouter `url_site` (et `forcer_https` si le site répond en HTTPS) dans `app/config.local.php`.
+`tentative`, colonnes de double authentification, table `journal_connexion`), `database/profils.sql`, puis
+`database/historique.sql` (historique des projets indépendant de la langue) et `database/notifications.sql`
+(motif de rejet, notifications, annuaire), puis ajouter `url_site` (et `forcer_https` si le site répond en HTTPS) dans `app/config.local.php`.
 
 Plan du projet : [docs/PLAN.md](docs/PLAN.md). Design system : [docs/design-system.md](docs/design-system.md).

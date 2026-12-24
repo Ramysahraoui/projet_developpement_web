@@ -51,13 +51,18 @@ Compte `user` / `user` (Samira Benali, USTHB).
 4. Montrer qu'un refus exige au moins une cause.
 5. **Déclarer** : nouvelle intention, nature *Mobilité* : le champ budget disparaît (ICM).
 
+6. **La cloche** : la déclaration « Banque de semences des zones arides » a été rejetée ; ouvrir la fiche, lire le motif,
+   **Redemander la validation**.
+7. **Annuaire des chercheurs** : taper « energies » (sans accent ni majuscule), puis cliquer sur un domaine.
+
 ## 3. Gestionnaire d'établissement (2 min)
 
 Compte `gestionnaire` / `gestionnaire` (Karim Haddad, USTHB).
 
-1. **Validations** : la déclaration en attente. Valider. Montrer le réglage qui désactive la
+1. **La cloche** : une déclaration à valider ; un clic ouvre le projet.
+2. **Validations** : la déclaration en attente. Montrer que **Rejeter** exige un motif, puis valider. Montrer le réglage qui désactive la
    validation pour l'établissement.
-2. **Projets à accompagner** : intentions sans contact et projets sans suite depuis plus de
+3. **Projets à accompagner** : intentions sans contact et projets sans suite depuis plus de
    30 jours. **Marquer contacté** : l'action entre dans l'historique du projet.
 
 ## 4. Ministère : les 7 questions (5 min)

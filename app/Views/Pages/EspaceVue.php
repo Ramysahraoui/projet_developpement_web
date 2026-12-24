@@ -48,7 +48,14 @@ final class EspaceVue extends View
     <?php endif; ?>
   </div>
 <?php endif; ?>
-<?php if ($this->echeances): ?>
+<div class="grille-indicateurs">
+  <?= Composants::indicateur(t('espace.projets_suivis'), $actifs) ?>
+  <?= Composants::indicateur(t('espace.en_cours'), $s['soumis'] + $s['evaluation'], t('espace.en_cours_detail')) ?>
+  <?= Composants::indicateur(t('espace.intentions'), $s['intention'], t('espace.intentions_detail')) ?>
+  <?= Composants::indicateur(t('espace.taux_acceptation'), pourcentage($s['accepte'], $decides), t('espace.sur_decisions', ['n' => $decides])) ?>
+</div>
+<div class="grille-2 grille-egale">
+  <?php if ($this->echeances): ?>
   <section class="carte">
     <h2><?= t('Échéances proches') ?></h2>
     <ul class="echeances">
@@ -57,41 +64,35 @@ final class EspaceVue extends View
       <?php endforeach; ?>
     </ul>
   </section>
-<?php endif; ?>
-<div class="grille-indicateurs">
-  <?= Composants::indicateur(t('espace.projets_suivis'), $actifs) ?>
-  <?= Composants::indicateur(t('espace.en_cours'), $s['soumis'] + $s['evaluation'], t('espace.en_cours_detail')) ?>
-  <?= Composants::indicateur(t('espace.intentions'), $s['intention'], t('espace.intentions_detail')) ?>
-  <?= Composants::indicateur(t('espace.taux_acceptation'), pourcentage($s['accepte'], $decides), t('espace.sur_decisions', ['n' => $decides])) ?>
-</div>
-<div class="grille-2">
+  <?php endif; ?>
   <section class="carte">
     <h2><?= t('espace.repartition') ?></h2>
     <?= Composants::barres($series) ?>
   </section>
-  <section class="carte carte-large">
-    <h2><?= t('espace.projets') ?></h2>
-    <?= Composants::filtres(url('/espace'), [
-        'q'      => [t('filtre.recherche'), null],
-        'statut' => [t('filtre.statut'), array_combine(Projet::STATUTS, array_map(fn($st) => t('statut.' . $st), Projet::STATUTS))],
-    ], $this->filtres, '#liste-projets') ?>
-    <div id="liste-projets"><?= $this->listeProjets() ?></div>
-  </section>
 </div>
+<section class="carte">
+  <h2><?= t('espace.projets') ?></h2>
+  <?= Composants::filtres(url('/espace'), [
+      'q'      => [t('filtre.recherche'), null],
+      'statut' => [t('filtre.statut'), array_combine(Projet::STATUTS, array_map(fn($st) => t('statut.' . $st), Projet::STATUTS))],
+  ], $this->filtres, '#liste-projets') ?>
+  <div id="liste-projets"><?= $this->listeProjets() ?></div>
+</section>
 <?php
     }
 
     /** Fragment rechargé en Ajax par les filtres et la pagination. */
     public function listeProjets(): string
     {
+        $colonnes = ['titre' => t('projet.titre'), 'porteur' => t('Porteur du projet'), 'statut' => t('projet.statut'), 'programme' => t('projet.programme'),
+                     'date_cloture' => t('projet.cloture'), 'etablissement' => t('projet.etablissement')];
+        if ($this->u['role'] === 'porteur') unset($colonnes['porteur']); // ce serait toujours lui
         return Composants::tableau(
-            [
-                'titre' => t('projet.titre'), 'statut' => t('projet.statut'), 'programme' => t('projet.programme'),
-                'date_cloture' => t('projet.cloture'), 'etablissement' => t('projet.etablissement'),
-            ],
+            $colonnes,
             $this->projets,
             [
-                'titre'        => fn($p) => '<span>' . Composants::lienProjet($p) . '<small>' . e($p['porteur']) . '</small></span>',
+                'titre'        => fn($p) => Composants::lienProjet($p),
+                'porteur'      => fn($p) => Composants::lienPorteur($p),
                 'statut'       => fn($p) => Composants::badge($p['statut'], (bool) $p['archive']),
                 'programme'    => fn($p) => e($p['programme'] ?? t('projet.sans_appel')),
                 'date_cloture' => fn($p) => $p['date_cloture'] ? Composants::echeance($p['date_cloture']) : '—',

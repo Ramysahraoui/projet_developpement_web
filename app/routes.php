@@ -29,7 +29,12 @@ if (dzds_disponible()) {
 $routeur->get('/espace', 'EspaceController@index');
 $routeur->get('/maj', 'EspaceController@version'); // mise à jour automatique des pages ouvertes
 
-// Profils
+// Notifications
+$routeur->get('/notifications', 'NotificationController@index');
+$routeur->post('/notifications/lues', 'NotificationController@marquerLues');
+
+// Profils et annuaire
+$routeur->get('/chercheurs', 'ProfilController@annuaire');
 $routeur->get('/profil', 'ProfilController@monProfil');
 $routeur->post('/profil', 'ProfilController@enregistrer');
 $routeur->post('/profil/photo', 'ProfilController@photo');
@@ -51,6 +56,7 @@ $routeur->post('/projets/{id}/statut', 'ProjetController@statut');
 $routeur->post('/projets/{id}/archiver', 'ProjetController@archiver');
 $routeur->post('/projets/{id}/desarchiver', 'ProjetController@desarchiver');
 $routeur->post('/projets/{id}/valider', 'ProjetController@valider');
+$routeur->post('/projets/{id}/redemander-validation', 'ProjetController@redemanderValidation');
 $routeur->post('/projets/{id}/contacte', 'ProjetController@contacter');
 $routeur->post('/projets/{id}/partenaires', 'ProjetController@partenaire');
 $routeur->post('/projets/{id}/documents', 'ProjetController@document');

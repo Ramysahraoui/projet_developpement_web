@@ -198,14 +198,29 @@ CREATE TABLE historique_projet (
   id              INT UNSIGNED PRIMARY KEY AUTO_INCREMENT,
   projet_id       INT UNSIGNED NOT NULL,
   utilisateur_id  INT UNSIGNED NOT NULL,
-  action          ENUM('creation','statut','partenaire','budget','document','accompagnement','validation','decision','archivage') NOT NULL,
+  action          ENUM('creation','statut','partenaire','budget','document','accompagnement','validation','rejet','decision','archivage') NOT NULL,
   ancien_statut   ENUM('intention','draft','preparation','soumis','evaluation','accepte','refuse') NULL,
   nouveau_statut  ENUM('intention','draft','preparation','soumis','evaluation','accepte','refuse') NULL,
-  description     VARCHAR(255) NOT NULL,
+  description     VARCHAR(500) NOT NULL,                -- pour un rejet : le motif écrit par l'établissement
   cree_le         DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
   FOREIGN KEY (projet_id)      REFERENCES projet(id)      ON DELETE RESTRICT ON UPDATE CASCADE,
   FOREIGN KEY (utilisateur_id) REFERENCES utilisateur(id) ON DELETE RESTRICT ON UPDATE CASCADE,
   INDEX idx_historique_projet (projet_id, cree_le)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin;
+
+-- Notifications (la cloche) : seul le type de l'événement est enregistré, la phrase est composée dans la langue du lecteur
+CREATE TABLE IF NOT EXISTS notification (
+  id              INT UNSIGNED PRIMARY KEY AUTO_INCREMENT,
+  utilisateur_id  INT UNSIGNED NOT NULL,                -- destinataire
+  projet_id       INT UNSIGNED NOT NULL,
+  type            ENUM('a_valider','validee','rejetee','accepte','refuse','echeance') NOT NULL,
+  echeance        DATE NULL,                            -- clôture rappelée ; la clé unique évite deux rappels pour la même date
+  lue_le          DATETIME NULL,                        -- NULL : non lue
+  cree_le         DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  FOREIGN KEY (utilisateur_id) REFERENCES utilisateur(id) ON DELETE RESTRICT ON UPDATE CASCADE,
+  FOREIGN KEY (projet_id)      REFERENCES projet(id)      ON DELETE RESTRICT ON UPDATE CASCADE,
+  UNIQUE KEY uq_notification_echeance (utilisateur_id, projet_id, echeance),
+  INDEX idx_notification_non_lues (utilisateur_id, lue_le)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin;
 
 -- Commentaires des évaluateurs, recommandations, notes d'accompagnement
@@ -426,7 +441,9 @@ INSERT INTO projet (id, titre, resume, nature, portee, statut, archive, validati
 (20, 'Cartographie des sols du Sahel', NULL, 'recherche', 'international', 'intention', 0, 'en_attente', 5, 5, NULL, NULL, 'Comprendre l''éligibilité aux programmes africains', NULL, NULL, NULL, NULL, '2026-12-02 10:00:00', '2026-12-02 10:00:00'),
 (21, 'Robotique agricole libre', 'Robots de désherbage à bas coût construits avec des composants libres.', 'recherche', 'international', 'draft', 1, 'non_requise', 7, 14, 9, 5200000.00, NULL, NULL, NULL, NULL, NULL, '2025-11-02 10:00:00', '2026-01-20 10:00:00'),
 (22, 'Biocapteurs pour la détection de la brucellose', 'Tests rapides pour l''élevage ovin.', 'recherche', 'international', 'preparation', 1, 'non_requise', 9, 13, 6, 52000000.00, NULL, NULL, NULL, NULL, NULL, '2025-05-25 10:00:00', '2025-09-20 10:00:00'),
-(23, 'Ateliers doctoraux en intelligence artificielle', 'Écoles d''hiver communes avec l''université de Munich.', 'formation', 'international', 'intention', 0, 'non_requise', 1, 7, NULL, NULL, 'Trouver un partenaire allemand', '2026-11-20', NULL, NULL, NULL, '2026-11-14 10:00:00', '2026-11-20 10:00:00');
+(23, 'Ateliers doctoraux en intelligence artificielle', 'Écoles d''hiver communes avec l''université de Munich.', 'formation', 'international', 'intention', 0, 'non_requise', 1, 7, NULL, NULL, 'Trouver un partenaire allemand', '2026-11-20', NULL, NULL, NULL, '2026-11-14 10:00:00', '2026-11-20 10:00:00'),
+-- Déclaration rejetée par l'établissement : le motif est dans l'historique, le porteur la corrige et la renvoie
+(24, 'Banque de semences des zones arides', 'Collecte et conservation de variétés locales résistantes à la sécheresse.', 'recherche', 'international', 'draft', 0, 'rejetee', 1, 2, 3, 3200000.00, NULL, NULL, NULL, NULL, NULL, '2026-11-25 10:30:00', '2026-11-30 09:10:00');
 
 -- Durées prévues (mois)
 UPDATE projet SET duree_mois = 36 WHERE id IN (1, 4, 9, 12, 14, 16);
@@ -463,22 +480,26 @@ INSERT INTO projet_cause (projet_id, cause_id, type, precision_cause) VALUES
 (22, 4, 'non_soumission', 'Budget au-dessus du plafond, impossible à réduire sans perdre un partenaire'),
 (22, 2, 'non_soumission', 'Le troisième partenaire s''est retiré');
 
+-- La description ne contient pas de phrase traduite : la page compose le texte dans la langue du lecteur
+-- (statuts : colonnes dédiées ; document ou partenaire : son nom ; sinon le texte français de référence)
 INSERT INTO historique_projet (projet_id, utilisateur_id, action, ancien_statut, nouveau_statut, description, cree_le) VALUES
-(1, 2, 'creation',       NULL, 'intention', 'Intention déclarée · besoin : partenaires européens, montage du budget', '2026-11-12 09:20:00'),
-(1, 3, 'accompagnement', NULL, NULL, 'Premier contact du service de coopération', '2026-11-18 10:00:00'),
-(1, 2, 'statut', 'intention', 'draft', 'Passage de l''intention au draft', '2026-11-20 11:00:00'),
-(1, 2, 'partenaire',     NULL, NULL, 'Partenaire ajouté : Université de Valence (Espagne), suggéré par la plateforme', '2026-11-24 15:00:00'),
-(1, 2, 'partenaire',     NULL, NULL, 'Partenaire ajouté : CIHEAM Bari (Italie)', '2026-11-28 09:30:00'),
-(1, 2, 'budget',         NULL, NULL, 'Budget estimé mis à jour : 12 500 000 DA', '2026-12-03 17:45:00'),
-(3, 2, 'statut', 'preparation', 'soumis', 'Projet déclaré soumis au PNR 2026', '2026-06-20 16:00:00'),
+(1, 2, 'creation',       NULL, 'intention', '', '2026-11-12 09:20:00'),
+(1, 3, 'accompagnement', NULL, NULL, 'Porteur contacté par le service de coopération', '2026-11-18 10:00:00'),
+(1, 2, 'statut', 'intention', 'draft', '', '2026-11-20 11:00:00'),
+(1, 2, 'partenaire',     NULL, NULL, 'Université de Valence (Espagne)', '2026-11-24 15:00:00'),
+(1, 2, 'partenaire',     NULL, NULL, 'CIHEAM Bari (Italie)', '2026-11-28 09:30:00'),
+(1, 2, 'budget',         NULL, NULL, 'Informations du projet modifiées', '2026-12-03 17:45:00'),
+(3, 2, 'statut', 'preparation', 'soumis', '', '2026-06-20 16:00:00'),
 (3, 3, 'validation',     NULL, NULL, 'Déclaration validée par le gestionnaire', '2026-06-22 09:00:00'),
-(3, 2, 'statut', 'soumis', 'evaluation', 'Projet en évaluation', '2026-10-14 09:00:00'),
-(4, 2, 'decision', 'evaluation', 'refuse', 'Décision déclarée : refusé (manque de partenaires, budget)', '2026-02-03 10:00:00'),
-(5, 2, 'decision', 'evaluation', 'accepte', 'Décision déclarée : accepté', '2026-05-28 10:00:00'),
-(11, 9, 'statut', 'preparation', 'soumis', 'Projet déclaré soumis à PRIMA 2027', '2026-12-05 18:00:00'),
-(12, 6, 'statut', 'preparation', 'soumis', 'Projet déclaré soumis, en attente de validation', '2026-12-01 11:00:00'),
-(21, 14, 'archivage', NULL, NULL, 'Projet archivé : abandon, délais trop courts', '2026-01-20 10:00:00'),
-(22, 13, 'archivage', NULL, NULL, 'Projet archivé : jamais soumis, budget non conforme', '2025-09-20 10:00:00');
+(3, 2, 'statut', 'soumis', 'evaluation', '', '2026-10-14 09:00:00'),
+(4, 2, 'decision', 'evaluation', 'refuse', '', '2026-02-03 10:00:00'),
+(5, 2, 'decision', 'evaluation', 'accepte', '', '2026-05-28 10:00:00'),
+(11, 9, 'statut', 'preparation', 'soumis', '', '2026-12-05 18:00:00'),
+(12, 6, 'statut', 'preparation', 'soumis', '', '2026-12-01 11:00:00'),
+(21, 14, 'archivage', NULL, NULL, 'Projet archivé : abandon', '2026-01-20 10:00:00'),
+(22, 13, 'archivage', NULL, NULL, 'Projet archivé : non soumis', '2025-09-20 10:00:00'),
+(24, 2, 'creation',      NULL, 'draft', '', '2026-11-25 10:30:00'),
+(24, 3, 'rejet',         NULL, NULL, 'Le budget ne précise pas la part de l''USTHB, et la convention avec le partenaire étranger manque. Joignez les deux, puis renvoyez la déclaration.', '2026-11-30 09:10:00');
 
 INSERT INTO commentaire (projet_id, type, auteur, utilisateur_id, contenu, cree_le) VALUES
 (1,  'accompagnement', 'Karim Haddad, service de coopération USTHB', 3, 'Associer un partenaire du sud de la Méditerranée renforcerait l''éligibilité PRIMA.', '2026-11-18 10:05:00'),
@@ -525,6 +546,26 @@ INSERT INTO profil (utilisateur_id, grade, fonction, laboratoire, domaines, orci
  'Doctorante en troisième année, je prépare une mobilité de six mois dans un laboratoire européen.'),
 ((SELECT id FROM utilisateur WHERE login = 'lyes.amrani'), 'professeur', NULL, 'Laboratoire d''informatique médicale',
  'Imagerie médicale, Apprentissage automatique', '0000-0001-5109-3700', 'Arabe, Français, Anglais', NULL, NULL);
+
+INSERT INTO profil (utilisateur_id, grade, laboratoire, domaines, langues) VALUES
+((SELECT id FROM utilisateur WHERE login = 'rachid.belkacem'), 'maitre_conferences_a', 'Laboratoire de chimie des matériaux', 'Recyclage des batteries, Hydrométallurgie, Énergies renouvelables', 'Arabe, Français, Anglais'),
+((SELECT id FROM utilisateur WHERE login = 'amine.zerrouki'), 'professeur', 'Laboratoire des méthodes de conception de systèmes (LMCS)', 'Cybersécurité, Réseaux électriques intelligents, Apprentissage automatique', 'Arabe, Français, Anglais'),
+((SELECT id FROM utilisateur WHERE login = 'sofiane.rahmani'), 'maitre_conferences_a', 'Laboratoire énergétique et environnement', 'Dessalement solaire, Ressources en eau, Énergies renouvelables', 'Arabe, Français, Anglais'),
+((SELECT id FROM utilisateur WHERE login = 'yasmine.khelifi'), 'maitre_conferences_b', 'Laboratoire des productions végétales', 'Agrivoltaïsme, Agriculture de précision', 'Arabe, Français, Anglais'),
+((SELECT id FROM utilisateur WHERE login = 'houda.mebarki'), 'directeur_recherche', 'Laboratoire de géologie et environnement', 'Hydrologie, Ressources en eau, Changement climatique', 'Arabe, Français, Anglais'),
+((SELECT id FROM utilisateur WHERE login = 'imane.boudiaf'), 'maitre_conferences_a', 'Laboratoire de télédétection', 'Agriculture de précision, Télédétection par drones, Ressources en eau', 'Arabe, Français, Anglais'),
+((SELECT id FROM utilisateur WHERE login = 'nadia.ouali'), 'maitre_recherche', 'Laboratoire de microbiologie appliquée', 'Biocapteurs, Santé animale, Énergies renouvelables', 'Arabe, Français, Anglais'),
+((SELECT id FROM utilisateur WHERE login = 'khaled.mansour'), 'professeur', 'Laboratoire de génie des procédés', 'Robotique agricole, Génie des procédés', 'Arabe, Français, Anglais');
+
+INSERT INTO notification (utilisateur_id, projet_id, type, echeance, lue_le, cree_le) VALUES
+(2, 3,  'validee',   NULL,         '2026-06-22 11:20:00', '2026-06-22 09:00:00'),
+(2, 24, 'rejetee',   NULL,         NULL,                  '2026-11-30 09:10:00'),
+(2, 1,  'echeance',  '2026-12-11', NULL,                  '2026-12-04 08:15:00'),
+(3, 5,  'accepte',   NULL,         '2026-05-29 08:40:00', '2026-05-28 10:00:00'),
+(3, 12, 'a_valider', NULL,         NULL,                  '2026-10-10 10:00:00'),
+(3, 1,  'echeance',  '2026-12-11', NULL,                  '2026-12-04 08:32:00'),
+(4, 16, 'accepte',   NULL,         '2026-10-04 09:05:00', '2026-10-02 10:00:00'),
+(4, 17, 'refuse',    NULL,         NULL,                  '2026-10-30 10:00:00');
 
 INSERT INTO tentative (action, cle, moment) VALUES
 ('connexion',   'id:admin',            '2026-11-28 22:14:05'),

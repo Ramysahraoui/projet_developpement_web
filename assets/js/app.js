@@ -257,7 +257,7 @@ $(function () {
     }, true);
   }
   document.querySelectorAll('.langues').forEach(function (nav) { curseurDeVerre(nav, nav.querySelector('.langues-curseur'), false); });
-  document.querySelectorAll('.sidebar nav').forEach(function (nav) { curseurDeVerre(nav, nav.querySelector('.menu-curseur'), true); });
+  document.querySelectorAll('.sidebar > nav').forEach(function (nav) { curseurDeVerre(nav, nav.querySelector('.menu-curseur'), true); });
 
   /* Replier / déplier le menu latéral (bouton de la barre du haut). Sur ordinateur, le choix est mémorisé ;
      sur téléphone, le même bouton ouvre le menu par-dessus la page. */
@@ -268,6 +268,47 @@ $(function () {
     $(this).attr('aria-expanded', !replie);
   });
   $('[data-replier]').attr('aria-expanded', !document.documentElement.classList.contains('menu-replie'));
+
+  /* Cloche : le lien vers /notifications devient un bouton qui ouvre le panneau, rempli en Ajax à chaque ouverture.
+     Sans réseau, le lien reprend son rôle. Échap ou un clic à côté referme ; le nombre suit le sondage de /maj. */
+  var $cloche = $('.bouton-cloche'), $panneau = $('#panneau-notifications');
+  function compterCloche(n) {
+    if (!$cloche.length || typeof n !== 'number') return;
+    var $compte = $cloche.find('.cloche-compte'), avant = Number($compte.text()) || 0;
+    $compte.text(Math.min(n, 99)).prop('hidden', n === 0);
+    $cloche.attr('aria-label', n ? $cloche.data('libelle-non-lues').replace(':n', n) : $cloche.data('libelle'));
+    if (n > avant) Mouvement.rejouer($cloche.find('svg')[0], 'sonne');
+  }
+  function fermerCloche(rendreFocus) {
+    if ($panneau.prop('hidden')) return;
+    $panneau.prop('hidden', true);
+    $cloche.attr('aria-expanded', 'false');
+    if (rendreFocus) $cloche.trigger('focus');
+  }
+  $cloche.attr({ role: 'button', 'aria-expanded': 'false', 'aria-controls': 'panneau-notifications' });
+  $cloche.on('click', function (e) {
+    if (e.ctrlKey || e.metaKey || e.shiftKey) return; // ouvrir la page dans un autre onglet reste possible
+    e.preventDefault();
+    if (!$panneau.prop('hidden')) { fermerCloche(false); return; }
+    var lien = this.href;
+    $.ajax({ url: lien, cache: false }).done(function (html) {
+      $panneau.html(html).prop('hidden', false);
+      $cloche.attr('aria-expanded', 'true');
+    }).fail(function () { window.location.href = lien; });
+  });
+  $cloche.on('keydown', function (e) { if (e.key === ' ') { e.preventDefault(); this.click(); } });
+  $(document).on('click', function (e) { if (!$(e.target).closest('.cloche').length) fermerCloche(false); });
+  $(document).on('keydown', function (e) { if (e.key === 'Escape') fermerCloche(true); });
+  $(document).on('focusin', function (e) { if (!$(e.target).closest('.cloche').length) fermerCloche(false); });
+  $panneau.on('click', '.js-tout-lire', function () {
+    var $bouton = $(this);
+    $.post($cloche[0].href + '/lues').done(function (r) {
+      compterCloche(r.n);
+      $panneau.find('.non-lue').removeClass('non-lue').find('.sr-only').remove();
+      $bouton.remove();
+      $cloche.trigger('focus');
+    });
+  });
 
   /* Mise à jour automatique. Deux sources :
      - une autre fenêtre du même navigateur vient d'enregistrer quelque chose (BroadcastChannel, instantané) ;
@@ -299,6 +340,7 @@ $(function () {
       $.ajax({ url: urlMaj, headers: { 'X-Sondage': '1' }, dataType: 'json', cache: false }).done(function (r) {
         if (version !== null && r.v !== version) actualiser();
         version = r.v;
+        compterCloche(r.n);
       }).fail(function (x) { if (x.status === 401) clearInterval(intervalle); });
     };
     var intervalle = setInterval(verifier, 30000);

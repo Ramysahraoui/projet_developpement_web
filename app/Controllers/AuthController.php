@@ -33,7 +33,7 @@ final class AuthController extends Controller
         $tentatives->purger();
         $journal = new JournalConnexion();
         $journal->purger();
-        $identifiant = trim((string) ($_POST['identifiant'] ?? ''));
+        $identifiant = trim($this->post('identifiant'));
         $cleCompte = 'id:' . mb_substr(mb_strtolower($identifiant), 0, 150);
         $cleIp = 'ip:' . ($_SERVER['REMOTE_ADDR'] ?? '');
         $u = $identifiant !== '' ? $utilisateurs->parIdentifiant($identifiant) : null;
@@ -55,7 +55,7 @@ final class AuthController extends Controller
             }
         }
 
-        $motDePasse = (string) ($_POST['mot_de_passe'] ?? '');
+        $motDePasse = $this->post('mot_de_passe');
         $valide = password_verify($motDePasse, $u['mot_de_passe'] ?? self::EMPREINTE_FACTICE) && $u !== null;
 
         // Même message que l'identifiant ou le mot de passe soit faux
@@ -128,7 +128,7 @@ final class AuthController extends Controller
         }
         $activation = !$u['totp_active'];
         $cle = $activation ? $cleProposee : $u['totp_secret'];
-        $pas = Totp::verifier((string) $cle, (string) ($_POST['code'] ?? ''), $activation ? null : ($u['totp_dernier_pas'] !== null ? (int) $u['totp_dernier_pas'] : null));
+        $pas = Totp::verifier((string) $cle, $this->post('code'), $activation ? null : ($u['totp_dernier_pas'] !== null ? (int) $u['totp_dernier_pas'] : null));
         if ($pas === null) {
             $tentatives->noter('code', $cleCompte);
             $journal->noter('code_faux', $u['login'], (int) $u['id']);
@@ -182,8 +182,8 @@ final class AuthController extends Controller
     {
         $dzds = $_SESSION['dzds_identite'] ?? null;
         $d = array_map(fn($v) => is_string($v) ? trim($v) : '', [
-            'nom' => $_POST['nom'] ?? '', 'prenom' => $_POST['prenom'] ?? '', 'email' => $_POST['email'] ?? '',
-            'login' => $_POST['login'] ?? '', 'mot_de_passe' => $_POST['mot_de_passe'] ?? '', 'etablissement_id' => $_POST['etablissement_id'] ?? '',
+            'nom' => $this->post('nom'), 'prenom' => $this->post('prenom'), 'email' => $this->post('email'),
+            'login' => $this->post('login'), 'mot_de_passe' => $this->post('mot_de_passe'), 'etablissement_id' => $this->post('etablissement_id'),
         ]);
         if ($dzds) { // identité certifiée par le portail : non modifiable
             $d['nom'] = $dzds['nom']; $d['prenom'] = $dzds['prenom']; $d['email'] = $dzds['email'];
@@ -269,7 +269,7 @@ final class AuthController extends Controller
         $state = $_SESSION['dzds_state'] ?? '';
         unset($_SESSION['dzds_state']);
         // Le paramètre state protège contre une réponse forgée (CSRF)
-        if ($state === '' || !hash_equals($state, (string) ($_GET['state'] ?? ''))) {
+        if ($state === '' || !hash_equals($state, $this->requete('state'))) {
             Session::flash('erreur', t('Réponse du portail invalide. Recommencez.'));
             $this->rediriger('/connexion');
         }
@@ -277,7 +277,7 @@ final class AuthController extends Controller
             Session::flash('info', t('Connexion par DZDS annulée.'));
             $this->rediriger('/connexion');
         }
-        $identite = $this->fournisseur()->echangerCode((string) ($_GET['code'] ?? ''));
+        $identite = $this->fournisseur()->echangerCode($this->requete('code'));
         if (!$identite) {
             Session::flash('erreur', t('Code d\'autorisation invalide ou expiré.'));
             $this->rediriger('/connexion');

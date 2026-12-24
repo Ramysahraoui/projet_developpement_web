@@ -51,6 +51,7 @@ return [
     'Trop d\'inscriptions depuis cette adresse. Réessayez dans :n minute(s).' => 'Trop d\'inscriptions depuis cette adresse. Réessayez dans :n minute(s).',
     '72 caractères au plus' => '72 caractères au plus',
     'menu.connexions' => 'Journal des connexions',
+    'menu.chercheurs' => 'Annuaire des chercheurs',
     'grade.doctorant' => 'Doctorant(e)',
     'grade.maitre_assistant_b' => 'Maître assistant(e) B',
     'grade.maitre_assistant_a' => 'Maître assistant(e) A',

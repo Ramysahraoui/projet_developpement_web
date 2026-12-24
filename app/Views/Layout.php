@@ -2,6 +2,7 @@
 namespace App\Views;
 
 use App\Core\{Lang, Session};
+use App\Models\Notification;
 
 /** Gabarit commun : <head>, menu latéral selon le rôle, barre du haut, message flash. */
 final class Layout
@@ -9,22 +10,22 @@ final class Layout
     /** Entrées du menu par rôle : [chemin, clé de traduction] */
     private const MENU = [
         'porteur' => [
-            ['/espace', 'menu.accueil'], ['/projets', 'menu.mes_projets'], ['/projets/declarer', 'menu.declarer'],
+            ['/espace', 'menu.accueil'], ['/projets', 'menu.mes_projets'], ['/projets/declarer', 'menu.declarer'], ['/chercheurs', 'menu.chercheurs'],
         ],
         'gestionnaire' => [
             ['/espace', 'menu.accueil'], ['/etablissement/projets', 'menu.projets_etablissement'], ['/validations', 'menu.validations'],
             ['/accompagnement', 'menu.accompagnement'], ['/projets/declarer', 'menu.declarer'], ['/tableau-de-bord', 'menu.tableau_de_bord'],
-            ['/echecs', 'menu.echecs'], ['/partenaires', 'menu.partenaires'], ['/carte', 'menu.carte'],
+            ['/echecs', 'menu.echecs'], ['/partenaires', 'menu.partenaires'], ['/chercheurs', 'menu.chercheurs'], ['/carte', 'menu.carte'],
         ],
         'ministere' => [
             ['/espace', 'menu.accueil'], ['/national', 'menu.tableau_national'], ['/tableau-de-bord', 'menu.tableau_de_bord'],
-            ['/echecs', 'menu.echecs'], ['/accompagnement', 'menu.accompagnement'], ['/partenaires', 'menu.partenaires'],
+            ['/echecs', 'menu.echecs'], ['/accompagnement', 'menu.accompagnement'], ['/partenaires', 'menu.partenaires'], ['/chercheurs', 'menu.chercheurs'],
             ['/carte', 'menu.carte'], ['/questions', 'menu.questions'],
         ],
         'admin' => [
             ['/espace', 'menu.accueil'], ['/admin/utilisateurs', 'menu.utilisateurs'], ['/admin/connexions', 'menu.connexions'], ['/admin/referentiels', 'menu.referentiels'],
             ['/national', 'menu.tableau_national'], ['/tableau-de-bord', 'menu.tableau_de_bord'], ['/echecs', 'menu.echecs'],
-            ['/partenaires', 'menu.partenaires'], ['/carte', 'menu.carte'], ['/questions', 'menu.questions'],
+            ['/partenaires', 'menu.partenaires'], ['/chercheurs', 'menu.chercheurs'], ['/carte', 'menu.carte'], ['/questions', 'menu.questions'],
         ],
     ];
 
@@ -77,6 +78,11 @@ final class Layout
       <?= Composants::avatar($u, 'petit') ?>
       <span><strong><?= e($u['prenom'] . ' ' . $u['nom']) ?></strong><small><?= t('Mon profil') ?></small></span>
     </a>
+    <?php /* Sur téléphone, la barre du haut n'a la place que du titre et de la cloche : langue et déconnexion passent ici */ ?>
+    <div class="menu-outils">
+      <?php $this->langues(); ?>
+      <?php $this->deconnexion(); ?>
+    </div>
   </aside>
   <div class="principal">
     <header class="barre-haut">
@@ -89,10 +95,8 @@ final class Layout
         <?= e($u['prenom'] . ' ' . $u['nom']) ?>
         <small><?= t('role.' . $u['role']) ?><?= $u['etablissement'] ? ' · ' . e($u['etablissement']) : '' ?></small>
       </span>
-      <form method="post" action="<?= url('/deconnexion') ?>">
-        <input type="hidden" name="csrf" value="<?= e(Session::csrf()) ?>">
-        <button class="bouton bouton-secondaire"><?= t('auth.deconnexion') ?></button>
-      </form>
+      <?php if (in_array($u['role'], Notification::ROLES, true)) $this->cloche($u['notifications'], $courant === '/notifications'); ?>
+      <?php $this->deconnexion(); ?>
     </header>
     <main class="contenu">
       <?= $flash ? Composants::alerte($flash['type'], $flash['message']) : '' ?>
@@ -161,6 +165,27 @@ final class Layout
       <?php $this->langues(); ?>
     </div>
   </footer>
+<?php
+    }
+
+    private function deconnexion(): void
+    {
+        echo Composants::action('/deconnexion', t('auth.deconnexion'), 'bouton bouton-secondaire');
+    }
+
+    /** La cloche : un lien vers la page des notifications, que app.js transforme en bouton qui ouvre le panneau. */
+    private function cloche(int $nonLues, bool $courante): void
+    {
+        ?>
+      <div class="cloche">
+        <a class="bouton-cloche" href="<?= url('/notifications') ?>"<?= $courante ? ' aria-current="page"' : '' ?> title="<?= t('Notifications') ?>"
+           data-libelle="<?= t('Notifications') ?>" data-libelle-non-lues="<?= t('Notifications, non lues : :n') ?>"
+           aria-label="<?= $nonLues ? t('Notifications, non lues : :n', ['n' => $nonLues]) : t('Notifications') ?>">
+          <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" focusable="false"><path d="M6 10a6 6 0 0 1 12 0c0 4.5 1.8 6 1.8 6H4.2S6 14.5 6 10ZM10 19.5a2.2 2.2 0 0 0 4 0" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          <span class="cloche-compte" aria-hidden="true"<?= $nonLues ? '' : ' hidden' ?>><?= min($nonLues, 99) ?></span>
+        </a>
+        <div class="cloche-panneau" id="panneau-notifications" role="region" aria-label="<?= t('Notifications') ?>" hidden></div>
+      </div>
 <?php
     }
 

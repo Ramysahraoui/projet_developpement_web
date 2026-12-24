@@ -188,9 +188,10 @@ final class Composants
      */
     public static function champ(string $type, string $nom, string $libelle, mixed $valeur = '', array $options = [], array $attrs = [], string $erreur = ''): string
     {
+        $id = $attrs['id'] ?? 'champ-' . preg_replace('/\W/', '', $nom);
+        unset($attrs['id']);
         $a = '';
         foreach ($attrs as $k => $v) $a .= $v === true ? ' ' . e($k) : ($v === false || $v === null ? '' : ' ' . e($k) . '="' . e($v) . '"');
-        $id = 'champ-' . preg_replace('/\W/', '', $nom);
         $etoile = isset($attrs['required']) ? ' <span class="requis" aria-hidden="true">*</span>' : '';
         $h = $type === 'cases'
             ? '<div class="champ" role="group" aria-labelledby="' . $id . '"><span class="libelle" id="' . $id . '">' . e($libelle) . '</span>'
@@ -271,6 +272,51 @@ final class Composants
             $legende .= '<li><span class="pastille" style="background:' . e($couleur) . '"></span>' . e($nom) . '</li>';
         }
         return '<figure class="figure-courbe">' . $svg . '</svg><ul class="legende legende-ligne">' . $legende . '</ul></figure>';
+    }
+
+    /** Porteur d'un projet : lien vers son profil si l'utilisateur a le droit de l'ouvrir (Profil::marquerPorteurs), sinon son nom. */
+    public static function lienPorteur(array $p): string
+    {
+        return $p['porteur_ouvrable'] ? self::lienProfil((int) $p['porteur_id'], $p['porteur']) : e($p['porteur']);
+    }
+
+    /** Lien vers le profil d'une personne */
+    public static function lienProfil(int $id, string $nom): string
+    {
+        return '<a href="' . e(url('/profils/' . $id)) . '">' . e($nom) . '</a>';
+    }
+
+    /**
+     * Avis reçu sur un projet : l'origine sur le verre vert (programme ou type d'avis, auteur, date), le texte à côté.
+     * $origine : ce qui est écrit en grand ; $pied : HTML déjà échappé affiché sous le texte (projet et statut).
+     */
+    public static function commentaire(array $c, string $origine, string $pied = ''): string
+    {
+        // « Panel d'évaluation PRIMA » sous « PRIMA » : le nom du programme n'est pas répété
+        $auteur = preg_replace('/(?<!\bde|\bdu)\s+' . preg_quote($origine, '/') . '$/u', '', (string) $c['auteur']);
+        return '<figure class="commentaire"><figcaption class="commentaire-origine"><strong>' . e($origine) . '</strong>'
+            . ($auteur !== '' && $auteur !== $origine ? '<span>' . e($auteur) . '</span>' : '')
+            . '<time datetime="' . e(substr((string) $c['cree_le'], 0, 10)) . '">' . date_fr($c['cree_le']) . '</time></figcaption>'
+            . '<div class="commentaire-corps"><blockquote dir="auto">' . nl2br(e($c['contenu'])) . '</blockquote>'
+            . ($pied !== '' ? '<p class="commentaire-pied">' . $pied . '</p>' : '') . '</div></figure>';
+    }
+
+    /** Domaines de recherche ; chacun ouvre l'annuaire sur les chercheurs du même domaine. */
+    public static function domaines(array $domaines): string
+    {
+        return '<ul class="pastilles">' . implode('', array_map(
+            fn($d) => '<li><a href="' . e(url('/chercheurs', ['domaine' => $d])) . '">' . e($d) . '</a></li>', $domaines)) . '</ul>';
+    }
+
+    /** Rejet d'une déclaration : le motif est obligatoire, le porteur le lira. $id : identifiant unique du champ dans la page. */
+    public static function formulaireRejet(int $projetId, string $id, string $retour = ''): string
+    {
+        return '<form method="post" action="' . e(url('/projets/' . $projetId . '/valider')) . '" class="formulaire formulaire-rejet">' . self::csrf()
+            . '<input type="hidden" name="decision" value="rejeter">' . ($retour !== '' ? '<input type="hidden" name="retour" value="' . e($retour) . '">' : '')
+            . self::champ('textarea', 'motif', t('Motif du rejet'), '', [], ['id' => $id, 'required' => true, 'autofocus' => $retour !== '', 'rows' => 4, 'maxlength' => \App\Models\Projet::MOTIF_MAX,
+                'placeholder' => t('Ce qui manque ou ce qui est à corriger'), 'aria-describedby' => $id . '-aide'])
+            . '<p class="discret aide" id="' . e($id) . '-aide">' . t('Le porteur reçoit ce texte et peut corriger puis renvoyer sa déclaration.') . '</p>'
+            . '<div class="actions"><button class="bouton bouton-plein">' . t('Rejeter la déclaration') . '</button></div></form>';
     }
 
     /** Lien vers la fiche d'un projet */

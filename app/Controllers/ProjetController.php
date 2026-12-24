@@ -2,7 +2,7 @@
 namespace App\Controllers;
 
 use App\Core\{Controller, Session};
-use App\Models\{Partenaire, Projet, Referentiel, Utilisateur};
+use App\Models\{Notification, Partenaire, Profil, Projet, Referentiel, Utilisateur};
 use App\Views\Pages\{ErreurVue, FicheProjetVue, FormulaireProjetVue, ListeProjetsVue};
 
 /** §1 gestion des projets, §2 cycle de vie, §3 tableau national (mêmes listes, filtrées selon le rôle). */
@@ -21,7 +21,7 @@ final class ProjetController extends Controller
     private function filtres(): array
     {
         $cles = ['q', 'statut', 'nature', 'portee', 'region', 'etablissement', 'programme', 'annee', 'resultat', 'pays', 'partenaire', 'validation', 'clos', 'archives'];
-        return array_map(fn($c) => is_string($_GET[$c] ?? null) ? trim($_GET[$c]) : '', array_combine($cles, $cles));
+        return array_map(fn($c) => trim($this->requete($c)), array_combine($cles, $cles));
     }
 
     /** /projets (porteur), /etablissement/projets (gestionnaire), /national (ministère, admin) */
@@ -30,13 +30,13 @@ final class ProjetController extends Controller
         $u = $this->exigerRole();
         $f = $this->filtres();
         if ($u['role'] === 'porteur') $f['clos'] = '1'; // le porteur voit tout son historique
-        $page = max(1, (int) ($_GET['page'] ?? 1));
+        $page = $this->numeroPage();
         [$lignes, $total] = $this->projets->lister($u, $f, $page, config('par_page'));
 
         $ref = new Referentiel();
-        $vue = new ListeProjetsVue($u, $lignes, $total, $page, $f, [
-            'programmes' => $ref->programmes(), 'annees' => $ref->annees(), 'regions' => $ref->regions(),
-            'etablissements' => $ref->etablissements(), 'pays' => $ref->pays(),
+        $vue = new ListeProjetsVue($u, $this->traduire((new Profil())->marquerPorteurs($u, $lignes), 'region'), $total, $page, $f, [
+            'programmes' => $ref->programmes(), 'annees' => $ref->annees(), 'regions' => array_map(t(...), $ref->regions()),
+            'etablissements' => $ref->etablissements(), 'pays' => array_map(t(...), $ref->pays()),
         ]);
         if ($this->estAjax()) {
             echo $vue->liste();
@@ -57,11 +57,12 @@ final class ProjetController extends Controller
         // Une cellule qui commence par = + - @ (ou tabulation, retour) serait lue comme une formule par Excel :
         // un titre de projet piégé pourrait alors s'exécuter chez le ministère. On la préfixe d'une apostrophe.
         $cellule = fn($v) => is_string($v) && $v !== '' && str_contains("=+-@\t\r", $v[0]) ? "'" . $v : $v;
-        fputcsv($sortie, [t('Titre'), t('Statut'), t('Nature'), t('Portée'), t('Établissement'), t('Région'), t('Porteur'), t('Programme'), t('Appel'),
-            t('Clôture'), t('Budget estimé (DA)'), t('Soumis le'), t('Décision le')], ';');
+        $ligne = fn(array $v) => fputcsv($sortie, $v, ';', '"', ''); // sans caractère d'échappement (sa valeur par défaut est dépréciée en PHP 8.4)
+        $ligne([t('Titre'), t('Statut'), t('Nature'), t('Portée'), t('Établissement'), t('Région'), t('Porteur'), t('Programme'), t('Appel'),
+            t('Clôture'), t('Budget estimé (DA)'), t('Soumis le'), t('Décision le')]);
         foreach ($lignes as $p) {
-            fputcsv($sortie, array_map($cellule, [$p['titre'], t('statut.' . $p['statut']), t('nature.' . $p['nature']), t('portee.' . $p['portee']), $p['etablissement'], $p['region'],
-                $p['porteur'], $p['programme'], $p['appel'], $p['date_cloture'], $p['budget_estime'], $p['date_soumission'], $p['date_decision']]), ';');
+            $ligne(array_map($cellule, [$p['titre'], t('statut.' . $p['statut']), t('nature.' . $p['nature']), t('portee.' . $p['portee']), $p['etablissement'], t($p['region']),
+                $p['porteur'], $p['programme'], $p['appel'], $p['date_cloture'], $p['budget_estime'], $p['date_soumission'], $p['date_decision']]));
         }
         fclose($sortie);
     }
@@ -71,18 +72,20 @@ final class ProjetController extends Controller
     /** Listes du formulaire de projet (appels ouverts, besoins d'accompagnement), préparées pour la vue. */
     private function listesFormulaire(Referentiel $ref): array
     {
-        return ['appelsOptions' => $ref->appelsOptions(), 'besoins' => $ref->besoins()];
+        $appels = array_map(fn($a) => $a['intitule'] . ' · ' . t($a['date_cloture'] < date('Y-m-d') ? 'clos le :date' : 'clôture le :date', ['date' => date_fr($a['date_cloture'])]),
+            array_column($ref->appelsDeclarables(), null, 'id'));
+        return ['appelsOptions' => $appels, 'besoins' => array_map(t(...), $ref->besoins())];
     }
 
     /** Lit et valide le formulaire du projet. @return array{0: array, 1: array} données, erreurs */
     private function lireFormulaire(Referentiel $ref, bool $creation): array
     {
-        $txt = fn($c) => trim((string) ($_POST[$c] ?? ''));
+        $txt = fn($c) => trim($this->post($c));
         $d = [
-            'titre' => $txt('titre'), 'resume' => $txt('resume') ?: null, 'nature' => $txt('nature'), 'portee' => $txt('portee'),
+            'titre' => $txt('titre'), 'resume' => mb_substr($txt('resume'), 0, 5000) ?: null, 'nature' => $txt('nature'), 'portee' => $txt('portee'),
             'statut' => $creation ? $txt('statut') : null, 'appel_id' => $txt('appel_id') ?: null,
-            'budget_estime' => $txt('budget_estime'), 'duree_mois' => $txt('duree_mois'), 'besoin_precision' => $txt('besoin_precision') ?: null,
-            'besoins' => array_values(array_intersect(array_map('strval', array_keys($ref->besoins())), (array) ($_POST['besoins'] ?? []))),
+            'budget_estime' => $txt('budget_estime'), 'duree_mois' => $txt('duree_mois'), 'besoin_precision' => mb_substr($txt('besoin_precision'), 0, 2000) ?: null,
+            'besoins' => array_values(array_intersect(array_map('strval', array_keys($ref->besoins())), array_filter((array) ($_POST['besoins'] ?? []), 'is_string'))),
             'date_soumission' => $txt('date_soumission') ?: null,
         ];
         $e = [];
@@ -90,14 +93,14 @@ final class ProjetController extends Controller
         if (!in_array($d['nature'], Projet::NATURES, true)) $e['nature'] = t('Choisissez la nature du projet');
         if (!in_array($d['portee'], ['national', 'international'], true)) $e['portee'] = t('Choisissez la portée');
         if ($creation && !in_array($d['statut'], ['intention', 'draft', 'preparation', 'soumis', 'evaluation'], true)) $e['statut'] = t('Choisissez le stade actuel');
-        if ($d['appel_id'] !== null && !array_key_exists((int) $d['appel_id'], $ref->appelsOptions())) $e['appel_id'] = t('Appel inconnu');
+        if ($d['appel_id'] !== null && !in_array((int) $d['appel_id'], array_map('intval', array_column($ref->appelsDeclarables(), 'id')), true)) $e['appel_id'] = t('Appel inconnu');
         if (in_array($d['statut'], ['soumis', 'evaluation'], true) && $d['appel_id'] === null) $e['appel_id'] = t('Un projet soumis vise un appel');
         // Pas de budget pour la mobilité (ICM) ; ailleurs, une simple estimation facultative
         if ($d['nature'] === 'mobilite') {
             $d['budget_estime'] = null;
         } elseif ($d['budget_estime'] !== '') {
             $b = str_replace([' ', "\u{202F}", ','], ['', '', '.'], $d['budget_estime']);
-            is_numeric($b) && $b >= 0 ? $d['budget_estime'] = $b : $e['budget_estime'] = t('Montant en dinars, sans lettres');
+            is_numeric($b) && $b >= 0 && $b < 1e12 ? $d['budget_estime'] = $b : $e['budget_estime'] = t('Montant en dinars, sans lettres');
         } else {
             $d['budget_estime'] = null;
         }
@@ -106,7 +109,7 @@ final class ProjetController extends Controller
         } else {
             $d['duree_mois'] = null;
         }
-        if ($d['date_soumission'] !== null && (!strtotime($d['date_soumission']) || $d['date_soumission'] > date('Y-m-d'))) $e['date_soumission'] = t('Date invalide');
+        if ($d['date_soumission'] !== null && (!date_valide($d['date_soumission']) || $d['date_soumission'] > date('Y-m-d'))) $e['date_soumission'] = t('Date invalide');
         return [$d, $e];
     }
 
@@ -115,7 +118,7 @@ final class ProjetController extends Controller
         $u = $this->exigerRole('porteur', 'gestionnaire');
         $ref = new Referentiel();
         $porteurs = $u['role'] === 'gestionnaire' ? (new Utilisateur())->porteursDe((int) $u['etablissement_id']) : [];
-        (new FormulaireProjetVue($u, $this->listesFormulaire($ref), null, ['statut' => $_GET['statut'] ?? 'intention', 'portee' => 'international'], [], $porteurs))->afficher();
+        (new FormulaireProjetVue($u, $this->listesFormulaire($ref), null, ['statut' => $this->requete('statut') ?: 'intention', 'portee' => 'international'], [], $porteurs))->afficher();
     }
 
     public function enregistrer(): void
@@ -127,7 +130,7 @@ final class ProjetController extends Controller
         $porteurs = [];
         if ($u['role'] === 'gestionnaire') { // saisie à la place d'un porteur de l'établissement
             $porteurs = (new Utilisateur())->porteursDe((int) $u['etablissement_id']);
-            $porteurId = (int) ($_POST['porteur_id'] ?? 0);
+            $porteurId = (int) $this->post('porteur_id');
             if (!isset($porteurs[$porteurId])) $erreurs['porteur_id'] = t('Choisissez le porteur');
         }
         if ($erreurs) {
@@ -180,6 +183,20 @@ final class ProjetController extends Controller
         $this->rediriger('/projets/' . $p['id']);
     }
 
+    /** Un projet archivé se consulte seulement : il faut d'abord le sortir des archives. */
+    private function exigerActif(array $p): void
+    {
+        if (!$p['archive']) return;
+        Session::flash('erreur', t('Projet archivé.'));
+        $this->rediriger('/projets/' . $p['id']);
+    }
+
+    /** Causes cochées qui existent dans la liste de référence. */
+    private function causesCochees(): array
+    {
+        return array_values(array_intersect(array_keys((new Referentiel())->causes()), array_map('intval', array_filter((array) ($_POST['causes'] ?? []), 'is_string'))));
+    }
+
     /** Une fois soumis, le projet n'est plus modifiable (seule la suite du cycle de vie). */
     private function exigerModifiable(array $p): void
     {
@@ -195,27 +212,34 @@ final class ProjetController extends Controller
     {
         $u = $this->exigerRole();
         $p = $this->projet((int) $id, $u);
+        (new Notification())->marquerLues($u['id'], $p['id']);
+        Session::compterNotifications();
         $partenaires = $this->projets->partenaires($p['id']);
+        $historique = $this->projets->historique($p['id']);
+        $interne = in_array($u['role'], ['porteur', 'gestionnaire'], true);
+        if (!$interne) $historique = array_map(fn($h) => $h['action'] === 'rejet' ? ['description' => ''] + $h : $h, $historique); // le motif reste dans l'établissement
+        $rejets = array_filter($historique, fn($h) => $h['action'] === 'rejet'); // du plus récent au plus ancien
         $annuaire = new Partenaire();
         $ref = new Referentiel();
         // Le porteur voit son interlocuteur ; l'établissement et le ministère voient le porteur
-        $profils = new \App\Models\Profil();
+        $profils = new Profil();
         $porteurProfil = $u['role'] !== 'porteur' ? $profils->trouver((int) $p['porteur_id']) : null;
-        (new FicheProjetVue($u, $p, [
+        (new FicheProjetVue($u, $this->traduire($p, 'region'), $this->traduire([
             'interlocuteurs' => $u['role'] === 'porteur' ? $profils->interlocuteurs((int) $p['etablissement_id']) : [],
             'porteurProfil' => $porteurProfil && $profils->peutVoir($u, $porteurProfil) ? $porteurProfil : null,
             'peutGerer'     => $this->projets->peutGerer($u, $p),
             'partenaires'   => $partenaires,
-            'historique'    => $this->projets->historique($p['id']),
+            'historique'    => $historique,
+            'rejet'         => $p['validation'] === 'rejetee' ? (array_values($rejets)[0] ?? null) : null,
             'documents'     => $this->projets->documents($p['id']),
             'commentaires'  => $this->projets->commentaires($p['id']),
             'causes'        => $this->projets->causes($p['id']),
-            'besoins'       => $this->projets->besoins($p['id']),
+            'besoins'       => array_map(t(...), $this->projets->besoins($p['id'])),
             'verifications' => $this->projets->verifications($p, $partenaires),
             'risque'        => $this->projets->risque($p),
             'suggestions'   => $annuaire->suggestions($p),
             'annuaire'      => array_column($annuaire->lister(), null, 'id'),
-        ], ['causes' => $ref->causes(), 'pays' => $ref->pays()]))->afficher();
+        ], 'libelle', 'pays', 'continent', 'cause'), ['causes' => array_map(t(...), $ref->causes()), 'pays' => array_map(t(...), $ref->pays())]))->afficher();
     }
 
     // --- Cycle de vie -----------------------------------------------------------------------------
@@ -224,21 +248,22 @@ final class ProjetController extends Controller
     {
         $u = $this->exigerRole('porteur', 'gestionnaire');
         $p = $this->projet((int) $id, $u, true);
-        $nouveau = (string) ($_POST['statut'] ?? '');
-        $causes = array_map('intval', (array) ($_POST['causes'] ?? []));
-        $date = (string) ($_POST['date'] ?? '') ?: null;
+        $nouveau = $this->post('statut');
+        $causes = $this->causesCochees();
+        $date = $this->post('date') ?: null;
         $erreur = match (true) {
             (bool) $p['archive'] => t('Projet archivé.'),
             !in_array($nouveau, Projet::TRANSITIONS[$p['statut']], true) => t('Ce changement de statut n\'est pas possible.'),
             $nouveau === 'soumis' && !$p['appel_id'] => t('Indiquez d\'abord l\'appel visé (modifier le projet).'),
             $nouveau === 'refuse' && !$causes => t('Indiquez au moins une cause du refus.'),
-            $date !== null && ($date > date('Y-m-d') || !strtotime($date)) => t('Date invalide'),
+            $date !== null && (!date_valide($date) || $date > date('Y-m-d')) => t('Date invalide'),
+            $date !== null && $p['date_soumission'] && $date < $p['date_soumission'] => t('La décision ne peut pas précéder la soumission.'),
             default => null,
         };
         if ($erreur) {
             Session::flash('erreur', $erreur);
         } else {
-            $this->projets->changerStatut($p, $nouveau, $u, $causes, trim((string) ($_POST['precision'] ?? '')), $date);
+            $this->projets->changerStatut($p, $nouveau, $u, $causes, trim($this->post('precision')), $date);
             Session::flash('succes', t('Statut mis à jour : :statut.', ['statut' => t('statut.' . $nouveau)]));
         }
         $this->rediriger('/projets/' . $p['id']);
@@ -248,12 +273,13 @@ final class ProjetController extends Controller
     {
         $u = $this->exigerRole('porteur', 'gestionnaire');
         $p = $this->projet((int) $id, $u, true);
-        $type = in_array($_POST['type'] ?? '', ['abandon', 'non_soumission'], true) ? $_POST['type'] : 'abandon';
-        $causes = in_array($p['statut'], Projet::MODIFIABLES, true) ? array_map('intval', (array) ($_POST['causes'] ?? [])) : [];
+        $this->exigerActif($p);
+        $type = in_array($this->post('type'), ['abandon', 'non_soumission'], true) ? $this->post('type') : 'abandon';
+        $causes = in_array($p['statut'], Projet::MODIFIABLES, true) ? $this->causesCochees() : [];
         if (in_array($p['statut'], Projet::MODIFIABLES, true) && !$causes) {
             Session::flash('erreur', t('Indiquez au moins une raison de l\'abandon ou de la non-soumission.'));
         } else {
-            $this->projets->archiver($p, $u, $type, $causes, trim((string) ($_POST['precision'] ?? '')));
+            $this->projets->archiver($p, $u, $type, $causes, trim($this->post('precision')));
             Session::flash('succes', t('Projet archivé. Il reste consultable dans les archives.'));
         }
         $this->rediriger('/projets/' . $p['id']);
@@ -273,19 +299,47 @@ final class ProjetController extends Controller
     {
         $u = $this->exigerRole('gestionnaire');
         $p = $this->projet((int) $id, $u);
-        if ($p['validation'] !== 'en_attente') {
-            Session::flash('erreur', t('Cette déclaration n\'est pas en attente de validation.'));
+        $decision = $this->post('decision');
+        $motif = trim($this->post('motif'));
+        $erreur = match (true) {
+            $p['validation'] !== 'en_attente' => t('Cette déclaration n\'est pas en attente de validation.'),
+            !in_array($decision, ['valider', 'rejeter'], true) => t('Choisissez de valider ou de rejeter la déclaration.'),
+            $decision === 'rejeter' && $motif === '' => t('Indiquez le motif du rejet : le porteur en a besoin pour corriger sa déclaration.'),
+            mb_strlen($motif) > Projet::MOTIF_MAX => t('Motif trop long (:n caractères au plus).', ['n' => Projet::MOTIF_MAX]),
+            default => null,
+        };
+        if ($erreur) {
+            Session::flash('erreur', $erreur);
+        } elseif ($decision === 'valider') {
+            $this->projets->valider($p, $u);
+            Session::flash('succes', t('Déclaration validée.'));
         } else {
-            $this->projets->valider($p, $u, ($_POST['decision'] ?? '') === 'valider');
-            Session::flash('succes', t('Déclaration traitée.'));
+            $this->projets->rejeter($p, $u, $motif);
+            Session::flash('succes', t('Déclaration rejetée. Le porteur est prévenu et peut lire le motif.'));
         }
-        $this->rediriger(($_POST['retour'] ?? '') === 'validations' ? '/validations' : '/projets/' . $p['id']);
+        $this->rediriger($this->post('retour') === 'validations' ? '/validations' : '/projets/' . $p['id']);
+    }
+
+    /** Porteur (ou gestionnaire à sa place) : une déclaration rejetée puis corrigée repart en validation. */
+    public function redemanderValidation(string $id): void
+    {
+        $u = $this->exigerRole('porteur', 'gestionnaire');
+        $p = $this->projet((int) $id, $u, true);
+        $this->exigerActif($p);
+        if ($p['validation'] !== 'rejetee') {
+            Session::flash('erreur', t('Cette déclaration n\'a pas été rejetée.'));
+        } else {
+            $this->projets->redemanderValidation($p, $u);
+            Session::flash('succes', t('Déclaration renvoyée à votre établissement pour validation.'));
+        }
+        $this->rediriger('/projets/' . $p['id']);
     }
 
     public function contacter(string $id): void
     {
         $u = $this->exigerRole('gestionnaire');
         $p = $this->projet((int) $id, $u);
+        $this->exigerActif($p);
         $this->projets->marquerContacte($p, $u);
         Session::flash('succes', t('Contact enregistré dans l\'historique du projet.'));
         $this->rediriger('/accompagnement');
@@ -297,13 +351,14 @@ final class ProjetController extends Controller
     {
         $u = $this->exigerRole('porteur', 'gestionnaire');
         $p = $this->projet((int) $id, $u, true);
+        $this->exigerActif($p);
         $annuaire = new Partenaire();
-        $role = in_array($_POST['role'] ?? '', ['coordinateur', 'partenaire', 'accueil'], true) ? $_POST['role'] : 'partenaire';
-        $partenaireId = (int) ($_POST['partenaire_id'] ?? 0);
+        $role = in_array($this->post('role'), ['coordinateur', 'partenaire', 'accueil'], true) ? $this->post('role') : 'partenaire';
+        $partenaireId = (int) $this->post('partenaire_id');
         if (!$partenaireId) { // nouveau partenaire : créé seulement s'il n'existe pas déjà
-            $nom = trim((string) ($_POST['nom'] ?? ''));
-            $ville = trim((string) ($_POST['ville'] ?? ''));
-            $pays = (string) ($_POST['pays'] ?? '');
+            $nom = trim($this->post('nom'));
+            $ville = trim($this->post('ville'));
+            $pays = $this->post('pays');
             if ($nom === '' || $ville === '' || !array_key_exists($pays, (new Referentiel())->pays())) {
                 Session::flash('erreur', t('Nom, ville et pays du partenaire sont obligatoires.'));
                 $this->rediriger('/projets/' . $p['id'] . '#partenaires');
@@ -311,8 +366,10 @@ final class ProjetController extends Controller
             $partenaireId = $annuaire->trouverOuCreer(mb_substr($nom, 0, 150), mb_substr($ville, 0, 80), $pays, (int) $p['etablissement_id']);
         }
         $pa = $annuaire->trouver($partenaireId);
-        if ($pa && $annuaire->associer($p['id'], $partenaireId, $role)) {
-            $this->projets->journal($p['id'], $u['id'], 'partenaire', t('Partenaire ajouté : :nom (:pays)', ['nom' => $pa['nom'], 'pays' => $pa['pays']]));
+        if (!$pa || $pa['archive']) {
+            Session::flash('erreur', t('Partenaire inconnu.'));
+        } elseif ($annuaire->associer($p['id'], $partenaireId, $role)) {
+            $this->projets->journal($p['id'], $u['id'], 'partenaire', $pa['nom'] . ' (' . $pa['pays'] . ')');
             Session::flash('succes', t('Partenaire ajouté.'));
         } else {
             Session::flash('info', t('Ce partenaire est déjà associé au projet.'));
@@ -324,6 +381,7 @@ final class ProjetController extends Controller
     {
         $u = $this->exigerRole('porteur', 'gestionnaire');
         $p = $this->projet((int) $id, $u, true);
+        $this->exigerActif($p);
         $f = $_FILES['fichier'] ?? null;
         $types = config('documents')['types'];
         $ext = strtolower(pathinfo((string) ($f['name'] ?? ''), PATHINFO_EXTENSION));
@@ -390,13 +448,14 @@ final class ProjetController extends Controller
     {
         $u = $this->exigerRole('porteur', 'gestionnaire');
         $p = $this->projet((int) $id, $u, true);
-        $type = in_array($_POST['type'] ?? '', ['evaluation', 'recommandation', 'accompagnement'], true) ? $_POST['type'] : 'evaluation';
-        $contenu = trim((string) ($_POST['contenu'] ?? ''));
-        $auteur = $type === 'accompagnement' ? $u['prenom'] . ' ' . $u['nom'] : trim((string) ($_POST['auteur'] ?? ''));
+        $this->exigerActif($p);
+        $type = in_array($this->post('type'), ['evaluation', 'recommandation', 'accompagnement'], true) ? $this->post('type') : 'evaluation';
+        $contenu = trim($this->post('contenu'));
+        $auteur = $type === 'accompagnement' ? $u['prenom'] . ' ' . $u['nom'] : trim($this->post('auteur'));
         if ($contenu === '' || $auteur === '') {
             Session::flash('erreur', t('Auteur et commentaire sont obligatoires.'));
         } else {
-            $this->projets->ajouterCommentaire($p['id'], $type, mb_substr($auteur, 0, 150), $type === 'accompagnement' ? $u['id'] : null, $contenu);
+            $this->projets->ajouterCommentaire($p['id'], $type, mb_substr($auteur, 0, 150), $type === 'accompagnement' ? $u['id'] : null, mb_substr($contenu, 0, 5000));
             Session::flash('succes', t('Commentaire enregistré.'));
         }
         $this->rediriger('/projets/' . $p['id'] . '#commentaires');

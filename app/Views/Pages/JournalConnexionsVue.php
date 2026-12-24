@@ -43,7 +43,7 @@ final class JournalConnexionsVue extends View
       $this->evenements, [
         'moment' => fn($j) => e(date('d/m/Y H:i:s', strtotime($j['moment']))),
         'identifiant' => fn($j) => '<span><strong>' . e($j['identifiant']) . '</strong>'
-            . ($j['nom_complet'] ? '<small>' . e($j['nom_complet']) . ' · ' . e(t('role.' . $j['role'])) . '</small>' : '<small>' . e(t('Compte inconnu')) . '</small>') . '</span>',
+            . ($j['nom_complet'] ? '<small>' . Composants::lienProfil((int) $j['utilisateur_id'], $j['nom_complet']) . ' · ' . e(t('role.' . $j['role'])) . '</small>' : '<small>' . e(t('Compte inconnu')) . '</small>') . '</span>',
         'evenement' => fn($j) => '<span class="evenement evenement-' . e($j['evenement']) . '">' . e(self::libelle($j['evenement'])) . '</span>',
         'ip' => fn($j) => '<code dir="ltr">' . e($j['ip']) . '</code>',
         'navigateur' => fn($j) => '<small>' . e(mb_strimwidth($j['navigateur'], 0, 70, '…')) . '</small>',
