@@ -107,7 +107,7 @@ stockage/                documents des projets, photos de profil, emails de dém
 
 | Module | Pages |
 |---|---|
-| Comptes | inscription avec confirmation par email (lien affiché en démo, purge à 24 h), connexion locale ou DZDS simulé |
+| Comptes | inscription avec confirmation par email (lien affiché en démo, purge à 24 h), connexion locale ou DZDS simulé ; un compte local existant se relie à DZDS après une connexion par mot de passe |
 | Projets (§1, §2) | déclaration à n'importe quel stade, fiche, statuts et décisions, causes, partenaires, documents, commentaires, archivage, historique |
 | Établissement | validation des déclarations (activable ; un rejet exige un motif, que le porteur lit avant de corriger et de renvoyer), saisie pour un porteur, projets à accompagner |
 | Notifications | cloche de la barre du haut : déclarations à valider, validées ou rejetées, décisions, clôtures d'appel à 7 jours |
@@ -144,6 +144,7 @@ et les tuiles OpenStreetMap, ce qui demande une connexion internet pendant la d�
 - Connexion : 5 échecs par identifiant et 20 par adresse IP en 15 minutes, puis réponse 429
   sans vérifier le mot de passe. Une connexion réussie remet le compteur du compte à zéro.
 - Comptes à hauts droits (admin, ministère, gestionnaire) : 3 échecs en 30 minutes.
+- Sur un poste local (`en_ligne` à `false`), l'attente est ramenée à 2 minutes : le nombre d'échecs permis ne change pas.
 - Inscription : 3 par adresse IP et par heure (chaque inscription envoie un email).
 - Un identifiant inconnu prend le même temps qu'un mot de passe faux (empreinte factice).
 

@@ -700,4 +700,9 @@ return [
     'Projet accepté' => 'قُبل المشروع',
     'Projet refusé' => 'رُفض المشروع',
     'Clôture de l\'appel le :date' => 'تاريخ غلق الدعوة: :date',
+    'Compte relié à votre identité DZDS : vous pourrez vous connecter directement par le portail.' => 'تم ربط حسابك بهويتك في DZDS: يمكنك الدخول مباشرة عبر البوابة لاحقًا.',
+    '150 caractères au plus' => '150 حرفًا على الأكثر',
+    'Un compte existe déjà avec l\'adresse :email. Connectez-vous une fois avec votre mot de passe pour le relier à DZDS.' => 'يوجد حساب بالعنوان :email. سجّل الدخول مرة واحدة بكلمة المرور لربطه بـ DZDS.',
+    'Compte introuvable.' => 'الحساب غير موجود.',
+    'Le compte administrateur principal ne peut pas être modifié.' => 'لا يمكن تعديل حساب المدير الرئيسي.',
 ];

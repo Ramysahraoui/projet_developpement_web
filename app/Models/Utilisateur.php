@@ -11,6 +11,9 @@ final class Utilisateur extends Model
      */
     private const COUT_EMPREINTE = 10;
 
+    /** Compte administrateur imposé par le sujet : il garde toujours son rôle et reste actif. */
+    public const PRINCIPAL = 'admin';
+
     private const CHAMPS = 'u.*, e.sigle AS etablissement, pr.photo';
     private const DEPUIS = 'FROM utilisateur u LEFT JOIN etablissement e ON e.id = u.etablissement_id LEFT JOIN profil pr ON pr.utilisateur_id = u.id';
 
@@ -92,12 +95,12 @@ final class Utilisateur extends Model
 
     public function modifierRole(int $id, string $role, ?int $etablissementId): void
     {
-        $this->executer('UPDATE utilisateur SET role = ?, etablissement_id = ? WHERE id = ?', [$role, $etablissementId, $id]);
+        $this->executer('UPDATE utilisateur SET role = ?, etablissement_id = ? WHERE id = ? AND login <> ?', [$role, $etablissementId, $id, self::PRINCIPAL]);
     }
 
     public function basculerArchive(int $id): void
     {
-        $this->executer('UPDATE utilisateur SET archive = 1 - archive WHERE id = ? AND login <> "admin"', [$id]);
+        $this->executer('UPDATE utilisateur SET archive = 1 - archive WHERE id = ? AND login <> ?', [$id, self::PRINCIPAL]);
     }
 
     /** Porteurs d'un établissement (le gestionnaire peut déclarer à leur place). */

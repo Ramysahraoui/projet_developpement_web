@@ -700,4 +700,9 @@ return [
     'Projet accepté' => 'Project accepted',
     'Projet refusé' => 'Project rejected',
     'Clôture de l\'appel le :date' => 'Call closing date: :date',
+    'Compte relié à votre identité DZDS : vous pourrez vous connecter directement par le portail.' => 'Account linked to your DZDS identity: you can now sign in directly through the portal.',
+    '150 caractères au plus' => '150 characters at most',
+    'Un compte existe déjà avec l\'adresse :email. Connectez-vous une fois avec votre mot de passe pour le relier à DZDS.' => 'An account already exists with the address :email. Sign in once with your password to link it to DZDS.',
+    'Compte introuvable.' => 'Account not found.',
+    'Le compte administrateur principal ne peut pas être modifié.' => 'The main administrator account cannot be changed.',
 ];
