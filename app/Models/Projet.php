@@ -6,6 +6,7 @@ use App\Core\Model;
 final class Projet extends Model
 {
     public const STATUTS = ['intention', 'draft', 'preparation', 'soumis', 'evaluation', 'accepte', 'refuse'];
+    public const DECISIONS = ['accepte', 'refuse'];
     public const NATURES = ['recherche', 'cooperation', 'mobilite', 'formation'];
     public const SOUMIS = "('soumis','evaluation','accepte','refuse')"; // projets effectivement soumis
 
@@ -155,7 +156,7 @@ final class Projet extends Model
         return $this->ligne(
             "SELECT p.*, e.nom AS etablissement_nom, e.sigle AS etablissement, e.validation_requise, r.nom AS region,
                     " . self::PORTEUR . ", u.email AS porteur_email,
-                    a.intitule AS appel, a.date_cloture, a.budget_requis, a.budget_max, a.partenaires_min, a.pays_min, a.duree_max_mois,
+                    a.intitule AS appel, a.date_ouverture, a.date_cloture, a.budget_requis, a.budget_max, a.partenaires_min, a.pays_min, a.duree_max_mois,
                     pr.id AS programme_id, pr.nom AS programme,
                     CONCAT(d.prenom, ' ', d.nom) AS decision_par
                " . self::DEPUIS . " LEFT JOIN utilisateur d ON d.id = p.decision_saisie_par
@@ -164,18 +165,45 @@ final class Projet extends Model
         );
     }
 
+    // --- Règles de gestion -------------------------------------------------------------------
+
+    /** Même porteur, même titre (sans tenir compte des majuscules et des accents), même appel : c'est le même projet, déclaré deux fois. */
+    public function dejaDeclare(int $porteurId, string $titre, ?int $appelId): bool
+    {
+        return (bool) $this->valeur('SELECT COUNT(*) FROM projet WHERE porteur_id = ? AND titre COLLATE utf8mb4_unicode_ci = ? AND appel_id <=> ? AND archive = 0',
+            [$porteurId, $titre, $appelId]);
+    }
+
+    /**
+     * Le consortium se compose avant la soumission, puis il est figé comme le reste du dossier. Exception : un projet
+     * déclaré alors qu'il était déjà soumis, dont on n'a pas encore pu dire avec quels partenaires il est parti.
+     */
+    public function partenairesModifiables(array $p): bool
+    {
+        if ($p['archive']) return false;
+        return in_array($p['statut'], self::MODIFIABLES, true)
+            || $this->valeur("SELECT COUNT(*) FROM historique_projet WHERE projet_id = ? AND action = 'creation' AND nouveau_statut IN ('soumis','evaluation')", [$p['id']]) > 0;
+    }
+
     // --- Écritures --------------------------------------------------------------------------
 
     /**
      * Ligne d'historique (fiche projet : frise d'avancement).
      * Historique indépendant de la langue : la vue compose la phrase dans la langue de celui qui lit.
      * $description : pour un changement de statut, rien (les statuts sont dans leurs colonnes) ; pour un document ou un
-     * partenaire, son nom ; sinon le texte français de référence, qui est aussi la clé de traduction.
+     * partenaire (ajout ou retrait), son nom ; sinon le texte français de référence, qui est aussi la clé de traduction.
+     * Toute action datée ici compte comme activité du projet (maj_le) : il n'apparaît plus parmi les projets sans suite.
      */
     public function journal(int $projetId, int $userId, string $action, string $description = '', ?string $ancien = null, ?string $nouveau = null): void
     {
         $this->executer('INSERT INTO historique_projet (projet_id, utilisateur_id, action, ancien_statut, nouveau_statut, description) VALUES (?, ?, ?, ?, ?, ?)',
             [$projetId, $userId, $action, $ancien, $nouveau, mb_substr($description, 0, 500)]);
+        $this->marquerActivite($projetId);
+    }
+
+    private function marquerActivite(int $projetId): void
+    {
+        $this->executer('UPDATE projet SET maj_le = NOW() WHERE id = ?', [$projetId]);
     }
 
     /** $d : champs validés par le contrôleur. Le porteur est l'utilisateur, sauf saisie par le gestionnaire. */
@@ -194,17 +222,20 @@ final class Projet extends Model
         $this->enregistrerBesoins($id, $d['besoins']);
         $this->journal($id, $u['id'], 'creation', '', null, $statut);
         if ($validationRequise && $u['role'] === 'porteur') (new Notification())->declarationAValider($id, $u['id']);
+        if ($porteurId !== $u['id']) (new Notification())->declareePour($id, $u['id']);
         $this->db->commit();
         return $id;
     }
 
     public function modifier(int $id, array $d, array $u): void
     {
+        $this->db->beginTransaction();
         $this->executer('UPDATE projet SET titre = ?, resume = ?, nature = ?, portee = ?, appel_id = ?, budget_estime = ?, duree_mois = ?, besoin_precision = ? WHERE id = ?',
             [$d['titre'], $d['resume'], $d['nature'], $d['portee'], $d['appel_id'], $d['budget_estime'], $d['duree_mois'], $d['besoin_precision'], $id]);
         $this->executer('DELETE FROM projet_besoin WHERE projet_id = ?', [$id]); // table de liaison : pas un projet
         $this->enregistrerBesoins($id, $d['besoins']);
         $this->journal($id, $u['id'], 'budget', 'Informations du projet modifiées');
+        $this->db->commit();
     }
 
     private function enregistrerBesoins(int $id, array $besoins): void
@@ -217,7 +248,7 @@ final class Projet extends Model
     {
         $this->db->beginTransaction();
         $date ??= date('Y-m-d');
-        $decision = in_array($nouveau, ['accepte', 'refuse'], true);
+        $decision = in_array($nouveau, self::DECISIONS, true);
         $this->executer(
             'UPDATE projet SET statut = ?,
                     date_soumission = IF(? = "soumis", ?, date_soumission),
@@ -234,6 +265,25 @@ final class Projet extends Model
         $this->db->commit();
     }
 
+    /**
+     * Décision mal saisie, corrigée par le gestionnaire. L'ancienne reste dans l'historique avec le motif de la correction ;
+     * les causes de refus suivent la décision corrigée, pour que l'analyse des échecs reste juste.
+     */
+    public function corrigerDecision(array $p, string $decision, array $u, array $causes, string $precision, string $date, string $motif): void
+    {
+        $this->db->beginTransaction();
+        $this->executer('UPDATE projet SET statut = ?, date_decision = ?, decision_saisie_par = ? WHERE id = ?', [$decision, $date, $u['id'], $p['id']]);
+        $this->executer("DELETE FROM projet_cause WHERE projet_id = ? AND type = 'refus'", [$p['id']]);
+        if ($decision === 'refuse') $this->enregistrerCauses($p['id'], 'refus', $causes, $precision);
+        $this->journal($p['id'], $u['id'], 'decision', $motif, $p['statut'], $decision);
+        if ($decision !== $p['statut']) {
+            $notifications = new Notification();
+            $notifications->classer($p['id'], $p['statut']); // l'annonce erronée n'est plus à lire
+            $notifications->decision($p['id'], $u['id'], $decision);
+        }
+        $this->db->commit();
+    }
+
     /** Pas de suppression : un projet abandonné ou jamais soumis est archivé avec ses causes. */
     public function archiver(array $p, array $u, string $type, array $causes, string $precision): void
     {
@@ -247,10 +297,12 @@ final class Projet extends Model
 
     public function desarchiver(array $p, array $u): void
     {
+        $this->db->beginTransaction();
         $this->executer('UPDATE projet SET archive = 0 WHERE id = ?', [$p['id']]);
         // Le projet repart : ses causes d'abandon ne comptent plus dans l'analyse des échecs (un refus, lui, reste)
         $this->executer("DELETE FROM projet_cause WHERE projet_id = ? AND type <> 'refus'", [$p['id']]);
         $this->journal($p['id'], $u['id'], 'archivage', 'Projet sorti des archives');
+        $this->db->commit();
     }
 
     private function enregistrerCauses(int $id, string $type, array $causes, string $precision): void
@@ -304,10 +356,14 @@ final class Projet extends Model
         $this->journal($p['id'], $u['id'], 'accompagnement', 'Porteur contacté par le service de coopération');
     }
 
-    public function ajouterCommentaire(int $projetId, string $type, string $auteur, ?int $userId, string $contenu): void
+    public function ajouterCommentaire(int $projetId, string $type, string $auteur, string $contenu, int $saisiPar): void
     {
+        $this->db->beginTransaction();
         $this->executer('INSERT INTO commentaire (projet_id, type, auteur, utilisateur_id, contenu) VALUES (?, ?, ?, ?, ?)',
-            [$projetId, $type, $auteur, $userId, $contenu]);
+            [$projetId, $type, $auteur, $type === 'accompagnement' ? $saisiPar : null, $contenu]);
+        $this->marquerActivite($projetId);
+        (new Notification())->commentaire($projetId, $saisiPar);
+        $this->db->commit();
     }
 
     /**
@@ -324,6 +380,18 @@ final class Projet extends Model
         if (pathinfo($nom, PATHINFO_FILENAME) === '') $nom = 'document.' . $ext;
         $this->executer('INSERT INTO document (projet_id, nom, chemin, type_mime, taille) VALUES (?, ?, ?, ?, ?)', [$projetId, $nom, $chemin, $mime, $taille]);
         $this->journal($projetId, $userId, 'document', $nom);
+        return true;
+    }
+
+    /** Document joint par erreur : retiré de la fiche, archivé et jamais supprimé. Faux s'il n'est pas (ou plus) dans ce projet. */
+    public function retirerDocument(int $projetId, int $documentId, int $userId): bool
+    {
+        $doc = $this->document($documentId);
+        if (!$doc || (int) $doc['projet_id'] !== $projetId) return false;
+        $this->db->beginTransaction();
+        $this->executer('UPDATE document SET archive = 1 WHERE id = ?', [$documentId]);
+        $this->journal($projetId, $userId, 'retrait', $doc['nom']);
+        $this->db->commit();
         return true;
     }
 
@@ -356,7 +424,7 @@ final class Projet extends Model
 
     public function document(int $id): ?array
     {
-        return $this->ligne('SELECT * FROM document WHERE id = ?', [$id]);
+        return $this->ligne('SELECT * FROM document WHERE id = ? AND archive = 0', [$id]);
     }
 
     public function commentaires(int $id): array
@@ -417,7 +485,7 @@ final class Projet extends Model
     public function echeancesProches(array $u, int $jours = 30): array
     {
         [$where, $params] = self::perimetre($u);
-        return $this->lignes("SELECT p.id, p.titre, p.statut, a.intitule AS appel, a.date_cloture, " . self::PORTEUR . ' ' . self::DEPUIS . "
+        return $this->lignes("SELECT p.id, p.titre, p.statut, e.sigle AS etablissement, a.intitule AS appel, a.date_cloture, " . self::PORTEUR . ' ' . self::DEPUIS . "
                                WHERE $where AND p.archive = 0 AND p.statut IN ('intention','draft','preparation')
                                  AND a.date_cloture BETWEEN CURDATE() AND CURDATE() + INTERVAL ? DAY
                             ORDER BY a.date_cloture, p.id", [...$params, $jours]);
@@ -435,9 +503,19 @@ final class Projet extends Model
                                      DATEDIFF(CURDATE(), p.maj_le) AS jours_sans_suite,
                                      (SELECT GROUP_CONCAT(b.libelle SEPARATOR ', ') FROM projet_besoin pb JOIN besoin b ON b.id = pb.besoin_id WHERE pb.projet_id = p.id) AS besoins
                                " . self::DEPUIS . "
-                               WHERE $where AND p.archive = 0 AND (
-                                     (p.statut = 'intention' AND p.accompagnement_contacte_le IS NULL)
-                                  OR (p.statut IN ('intention','draft') AND p.maj_le < NOW() - INTERVAL 30 DAY))
+                               WHERE $where AND p.archive = 0 AND p.statut IN ('intention','draft','preparation') AND (
+                                     (p.accompagnement_contacte_le IS NULL
+                                      AND (p.statut = 'intention' OR EXISTS (SELECT 1 FROM projet_besoin pb WHERE pb.projet_id = p.id)))
+                                  OR p.maj_le < NOW() - INTERVAL 30 DAY)
                             ORDER BY p.accompagnement_contacte_le IS NOT NULL, p.maj_le, p.id", $params);
+    }
+
+    /** Déclarations en attente dans un établissement qui n'a plus de gestionnaire actif : l'administrateur doit en nommer un. */
+    public function declarationsSansGestionnaire(): array
+    {
+        return $this->lignes("SELECT e.sigle, COUNT(*) AS n FROM projet p JOIN etablissement e ON e.id = p.etablissement_id
+                               WHERE p.archive = 0 AND p.validation = 'en_attente'
+                                 AND NOT EXISTS (SELECT 1 FROM utilisateur u WHERE u.role = 'gestionnaire' AND u.archive = 0 AND u.email_verifie = 1 AND u.etablissement_id = e.id)
+                            GROUP BY e.id, e.sigle ORDER BY e.sigle");
     }
 }

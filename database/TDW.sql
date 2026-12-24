@@ -200,7 +200,7 @@ CREATE TABLE historique_projet (
   id              INT UNSIGNED PRIMARY KEY AUTO_INCREMENT,
   projet_id       INT UNSIGNED NOT NULL,
   utilisateur_id  INT UNSIGNED NOT NULL,
-  action          ENUM('creation','statut','partenaire','budget','document','accompagnement','validation','rejet','decision','archivage') NOT NULL,
+  action          ENUM('creation','statut','partenaire','budget','document','retrait','accompagnement','validation','rejet','decision','archivage') NOT NULL,
   ancien_statut   ENUM('intention','draft','preparation','soumis','evaluation','accepte','refuse') NULL,
   nouveau_statut  ENUM('intention','draft','preparation','soumis','evaluation','accepte','refuse') NULL,
   description     VARCHAR(500) NOT NULL,                -- pour un rejet : le motif écrit par l'établissement
@@ -215,7 +215,7 @@ CREATE TABLE IF NOT EXISTS notification (
   id              INT UNSIGNED PRIMARY KEY AUTO_INCREMENT,
   utilisateur_id  INT UNSIGNED NOT NULL,                -- destinataire
   projet_id       INT UNSIGNED NOT NULL,
-  type            ENUM('a_valider','validee','rejetee','accepte','refuse','echeance') NOT NULL,
+  type            ENUM('a_valider','validee','rejetee','accepte','refuse','echeance','commentaire','declaree') NOT NULL,
   echeance        DATE NULL,                            -- clôture rappelée ; la clé unique évite deux rappels pour la même date
   lue_le          DATETIME NULL,                        -- NULL : non lue
   cree_le         DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
@@ -342,14 +342,14 @@ INSERT INTO etablissement (id, nom, sigle, type, wilaya_code, validation_requise
 (3,  'Université M''Hamed Bougara de Boumerdès',                       'UMBB',  'université', 35, 0),
 (4,  'Université Saad Dahlab Blida 1',                                 'UB1',   'université',  9, 0),
 (5,  'Université Mouloud Mammeri de Tizi Ouzou',                       'UMMTO', 'université', 15, 1),
-(6,  'Université Frères Mentouri Constantine 1',                       'UFMC1', 'université', 25, 0),
+(6,  'Université Frères Mentouri Constantine 1',                       'UFMC1', 'université', 25, 1),
 (7,  'Université Ferhat Abbas Sétif 1',                                'UFAS1', 'université', 19, 0),
 (8,  'Université Abderrahmane Mira de Béjaïa',                         'UAMB',  'université',  6, 0),
 (9,  'Université Oran 1 Ahmed Ben Bella',                              'UO1',   'université', 31, 0),
 (10, 'Université Abou Bekr Belkaïd de Tlemcen',                        'UABT',  'université', 13, 0);
 
 -- Mots de passe : password_hash() de PHP (bcrypt)
---   admin, user, gestionnaire, ministere ; « porteur » pour les autres porteurs
+--   admin, user, gestionnaire (aussi pour farida.hamdi et omar.cherif), ministere ; « porteur » pour les autres porteurs
 INSERT INTO utilisateur (id, login, email, mot_de_passe, nom, prenom, role, etablissement_id, email_verifie, jeton_confirmation, fournisseur_identite, nin, cree_le) VALUES
 (1,  'admin',           'admin@tdw.dz',                    '$2y$10$/GbglRJviCqvoFO/Fh.NXuKuxBrJJsUgAMa2mtYKiQde0KyNCKt1e', 'Administrateur', 'TDW', 'admin', NULL, 1, NULL, 'local', NULL, '2026-09-01 08:00:00'),
 (2,  'user',            's.benali@usthb.dz',               '$2y$10$zS/HPyu8jiFHH9dOhLsjcOo0i6AtCmF0E7ouP0rjexkVIETpsrf1C', 'Benali', 'Samira', 'porteur', 1, 1, NULL, 'local', '109900123456789012', '2026-09-15 10:12:00'),
@@ -366,7 +366,10 @@ INSERT INTO utilisateur (id, login, email, mot_de_passe, nom, prenom, role, etab
 (13, 'nadia.ouali',     'n.ouali@univ-oran1.dz',           '$2y$10$ERBNB.pQmWr7TS0Ud7W8C.cTmnoDZuWd23EEXOohOrY0gOgoSpo.i', 'Ouali', 'Nadia', 'porteur', 9, 1, NULL, 'dzds', '209910789123456789', '2025-02-20 15:10:00'),
 (14, 'khaled.mansour',  'k.mansour@univ-setif.dz',         '$2y$10$ERBNB.pQmWr7TS0Ud7W8C.cTmnoDZuWd23EEXOohOrY0gOgoSpo.i', 'Mansour', 'Khaled', 'porteur', 7, 1, NULL, 'local', NULL, '2025-12-10 11:00:00'),
 -- Compte non confirmé : supprimé automatiquement s'il n'est pas validé dans les 24 h
-(15, 'ali.bensaid',     'a.bensaid@univ-bejaia.dz',        '$2y$10$ERBNB.pQmWr7TS0Ud7W8C.cTmnoDZuWd23EEXOohOrY0gOgoSpo.i', 'Bensaïd', 'Ali', 'porteur', 8, 0, 'f3a9c1d27b8e4065a1c2d3e4f5061728394a5b6c7d8e9f0a1b2c3d4e5f607182', 'local', NULL, '2026-12-06 09:30:00');
+(15, 'ali.bensaid',     'a.bensaid@univ-bejaia.dz',        '$2y$10$ERBNB.pQmWr7TS0Ud7W8C.cTmnoDZuWd23EEXOohOrY0gOgoSpo.i', 'Bensaïd', 'Ali', 'porteur', 8, 0, 'f3a9c1d27b8e4065a1c2d3e4f5061728394a5b6c7d8e9f0a1b2c3d4e5f607182', 'local', NULL, '2026-12-06 09:30:00'),
+-- Gestionnaires des autres établissements qui ont choisi de valider les déclarations
+(16, 'farida.hamdi',    'f.hamdi@ummto.dz',                '$2y$10$hgDyc0u3374IkXcuAIC18.BEHy5zap82WsMDG3XoRzd/4BseKfcXK', 'Hamdi', 'Farida', 'gestionnaire', 5, 1, NULL, 'local', NULL, '2026-09-03 09:20:00'),
+(17, 'omar.cherif',     'o.cherif@umc.edu.dz',             '$2y$10$hgDyc0u3374IkXcuAIC18.BEHy5zap82WsMDG3XoRzd/4BseKfcXK', 'Cherif', 'Omar', 'gestionnaire', 6, 1, NULL, 'local', NULL, '2026-09-03 10:10:00');
 
 -- Identités fictives du DZDS simulé
 INSERT INTO dzds_identite_test (id, nin, nom, prenom, email, wilaya_code) VALUES
@@ -421,7 +424,7 @@ INSERT INTO partenaire (id, nom, ville, pays_code, etablissement_id, latitude, l
 
 -- Projets : tous les statuts, appels en cours et clos, intentions sans appel
 INSERT INTO projet (id, titre, resume, nature, portee, statut, archive, validation, etablissement_id, porteur_id, appel_id, budget_estime, besoin_precision, accompagnement_contacte_le, date_soumission, date_decision, decision_saisie_par, cree_le, maj_le) VALUES
-(1,  'Irrigation intelligente par capteurs pour les oasis', 'Réseau de capteurs d''humidité à bas coût et pilotage de l''irrigation goutte à goutte dans les palmeraies de Biskra et d''El Oued.', 'recherche', 'international', 'draft', 0, 'non_requise', 1, 2, 1, 12500000.00, NULL, NULL, NULL, NULL, NULL, '2026-11-12 09:20:00', '2026-12-03 17:45:00'),
+(1,  'Irrigation intelligente par capteurs pour les oasis', 'Réseau de capteurs d''humidité à bas coût et pilotage de l''irrigation goutte à goutte dans les palmeraies de Biskra et d''El Oued.', 'recherche', 'international', 'draft', 0, 'non_requise', 1, 2, 1, 12500000.00, NULL, '2026-11-18', NULL, NULL, NULL, '2026-11-12 09:20:00', '2026-12-03 17:45:00'),
 (2,  'Mobilité doctorale vers l''Université de Lund', 'Séjours de six mois pour trois doctorants en hydrologie.', 'mobilite', 'international', 'preparation', 0, 'non_requise', 1, 2, 2, NULL, NULL, NULL, NULL, NULL, NULL, '2026-10-30 11:00:00', '2026-11-28 15:10:00'),
 (3,  'Détection précoce du bayoud par imagerie', 'Classification d''images multispectrales pour repérer le bayoud avant les premiers symptômes visibles.', 'recherche', 'national', 'evaluation', 0, 'validee', 1, 2, 5, 6200000.00, NULL, NULL, '2026-06-20', NULL, NULL, '2026-03-12 10:00:00', '2026-10-14 09:00:00'),
 (4,  'Télémédecine pour les wilayas du Grand Sud', 'Plateforme de téléconsultation entre CHU du Nord et établissements de santé du Sud.', 'recherche', 'international', 'refuse', 0, 'validee', 1, 2, 6, 38000000.00, NULL, NULL, '2025-09-15', '2026-02-03', 2, '2025-05-20 10:00:00', '2026-09-02 10:00:00'),
@@ -448,10 +451,10 @@ INSERT INTO projet (id, titre, resume, nature, portee, statut, archive, validati
 (24, 'Banque de semences des zones arides', 'Collecte et conservation de variétés locales résistantes à la sécheresse.', 'recherche', 'international', 'draft', 0, 'rejetee', 1, 2, 3, 3200000.00, NULL, NULL, NULL, NULL, NULL, '2026-11-25 10:30:00', '2026-11-30 09:10:00');
 
 -- Durées prévues (mois)
-UPDATE projet SET duree_mois = 36 WHERE id IN (1, 4, 9, 12, 14, 16);
-UPDATE projet SET duree_mois = 24 WHERE id IN (3, 5, 11, 13, 15, 17, 19, 21, 22);
-UPDATE projet SET duree_mois = 6  WHERE id IN (2, 18);
-UPDATE projet SET duree_mois = 30 WHERE id = 10;
+UPDATE projet SET maj_le = maj_le, duree_mois = 36 WHERE id IN (1, 4, 9, 12, 14, 16);
+UPDATE projet SET maj_le = maj_le, duree_mois = 24 WHERE id IN (3, 5, 11, 13, 15, 17, 19, 21, 22);
+UPDATE projet SET maj_le = maj_le, duree_mois = 6  WHERE id IN (2, 18);
+UPDATE projet SET maj_le = maj_le, duree_mois = 30 WHERE id = 10;
 
 INSERT INTO projet_partenaire (projet_id, partenaire_id, role, ajoute_le) VALUES
 (1, 1, 'partenaire', '2026-11-24'), (1, 3, 'partenaire', '2026-11-28'),
@@ -491,15 +494,66 @@ INSERT INTO historique_projet (projet_id, utilisateur_id, action, ancien_statut,
 (1, 2, 'partenaire',     NULL, NULL, 'Université de Valence (Espagne)', '2026-11-24 15:00:00'),
 (1, 2, 'partenaire',     NULL, NULL, 'CIHEAM Bari (Italie)', '2026-11-28 09:30:00'),
 (1, 2, 'budget',         NULL, NULL, 'Informations du projet modifiées', '2026-12-03 17:45:00'),
+(2, 2, 'creation', NULL, 'draft', '', '2026-10-30 11:00:00'),
+(2, 2, 'statut', 'draft', 'preparation', '', '2026-11-28 15:10:00'),
+(3, 2, 'creation', NULL, 'preparation', '', '2026-03-12 10:00:00'),
 (3, 2, 'statut', 'preparation', 'soumis', '', '2026-06-20 16:00:00'),
 (3, 3, 'validation',     NULL, NULL, 'Déclaration validée par le gestionnaire', '2026-06-22 09:00:00'),
 (3, 2, 'statut', 'soumis', 'evaluation', '', '2026-10-14 09:00:00'),
+(4, 2, 'creation', NULL, 'preparation', '', '2025-05-20 10:00:00'),
+(4, 2, 'statut', 'preparation', 'soumis', '', '2025-09-15 16:20:00'),
+(4, 2, 'statut', 'soumis', 'evaluation', '', '2025-10-06 09:00:00'),
 (4, 2, 'decision', 'evaluation', 'refuse', '', '2026-02-03 10:00:00'),
+(5, 2, 'creation', NULL, 'preparation', '', '2025-10-20 10:00:00'),
+(5, 2, 'statut', 'preparation', 'soumis', '', '2026-01-12 14:00:00'),
+(5, 2, 'statut', 'soumis', 'evaluation', '', '2026-02-09 09:30:00'),
 (5, 2, 'decision', 'evaluation', 'accepte', '', '2026-05-28 10:00:00'),
+(6, 2, 'creation', NULL, 'intention', '', '2026-11-12 08:30:00'),
+(6, 3, 'accompagnement', NULL, NULL, 'Porteur contacté par le service de coopération', '2026-11-18 14:00:00'),
+(7, 5, 'creation', NULL, 'intention', '', '2026-10-26 10:00:00'),
+(8, 6, 'creation', NULL, 'intention', '', '2026-11-03 09:00:00'),
+(9, 7, 'creation', NULL, 'intention', '', '2026-11-10 10:00:00'),
+(9, 7, 'statut', 'intention', 'draft', '', '2026-11-17 16:00:00'),
+(10, 8, 'creation', NULL, 'preparation', '', '2026-06-01 10:00:00'),
+(10, 8, 'statut', 'preparation', 'soumis', '', '2026-09-20 17:30:00'),
+(10, 8, 'statut', 'soumis', 'evaluation', '', '2026-11-27 10:00:00'),
+(11, 9, 'creation', NULL, 'preparation', '', '2026-10-05 09:00:00'),
 (11, 9, 'statut', 'preparation', 'soumis', '', '2026-12-05 18:00:00'),
+(12, 6, 'creation', NULL, 'preparation', '', '2026-10-10 10:00:00'),
 (12, 6, 'statut', 'preparation', 'soumis', '', '2026-12-01 11:00:00'),
+(13, 10, 'creation', NULL, 'preparation', '', '2026-02-20 10:00:00'),
+(13, 10, 'statut', 'preparation', 'soumis', '', '2026-06-28 11:00:00'),
+(13, 10, 'statut', 'soumis', 'evaluation', '', '2026-11-20 10:00:00'),
+(14, 11, 'creation', NULL, 'preparation', '', '2025-11-03 13:40:00'),
+(14, 11, 'statut', 'preparation', 'soumis', '', '2025-12-08 15:00:00'),
+(14, 11, 'statut', 'soumis', 'evaluation', '', '2026-01-19 09:00:00'),
+(14, 11, 'decision', 'evaluation', 'accepte', '', '2026-04-22 10:00:00'),
+(15, 8, 'creation', NULL, 'intention', '', '2025-03-11 10:00:00'),
+(15, 8, 'statut', 'intention', 'preparation', '', '2025-05-14 10:00:00'),
+(15, 8, 'statut', 'preparation', 'soumis', '', '2025-09-10 18:00:00'),
+(15, 8, 'statut', 'soumis', 'evaluation', '', '2025-10-08 09:00:00'),
+(15, 8, 'decision', 'evaluation', 'accepte', '', '2026-01-28 10:00:00'),
+(16, 12, 'creation', NULL, 'preparation', '', '2025-12-01 09:50:00'),
+(16, 12, 'statut', 'preparation', 'soumis', '', '2025-12-05 16:40:00'),
+(16, 12, 'statut', 'soumis', 'evaluation', '', '2026-01-19 09:00:00'),
+(16, 12, 'decision', 'evaluation', 'accepte', '', '2026-10-02 10:00:00'),
+(17, 13, 'creation', NULL, 'preparation', '', '2026-03-05 10:00:00'),
+(17, 13, 'statut', 'preparation', 'soumis', '', '2026-06-25 12:00:00'),
+(17, 13, 'statut', 'soumis', 'evaluation', '', '2026-09-14 09:00:00'),
+(17, 13, 'decision', 'evaluation', 'refuse', '', '2026-10-30 10:00:00'),
+(18, 14, 'creation', NULL, 'preparation', '', '2025-12-10 11:10:00'),
+(18, 14, 'statut', 'preparation', 'soumis', '', '2026-02-03 15:00:00'),
+(18, 14, 'statut', 'soumis', 'evaluation', '', '2026-09-15 10:00:00'),
+(19, 11, 'creation', NULL, 'intention', '', '2026-11-20 10:00:00'),
+(19, 11, 'statut', 'intention', 'draft', '', '2026-11-25 10:00:00'),
+(20, 5, 'creation', NULL, 'intention', '', '2026-12-02 10:00:00'),
+(21, 14, 'creation', NULL, 'draft', '', '2025-11-02 10:00:00'),
 (21, 14, 'archivage', NULL, NULL, 'Projet archivé : abandon', '2026-01-20 10:00:00'),
+(22, 13, 'creation', NULL, 'draft', '', '2025-05-25 10:00:00'),
+(22, 13, 'statut', 'draft', 'preparation', '', '2025-07-08 10:00:00'),
 (22, 13, 'archivage', NULL, NULL, 'Projet archivé : non soumis', '2025-09-20 10:00:00'),
+(23, 7, 'creation', NULL, 'intention', '', '2026-11-14 10:00:00'),
+(23, 3, 'accompagnement', NULL, NULL, 'Porteur contacté par le service de coopération', '2026-11-20 10:00:00'),
 (24, 2, 'creation',      NULL, 'draft', '', '2026-11-25 10:30:00'),
 (24, 3, 'rejet',         NULL, NULL, 'Le budget ne précise pas la part de l''USTHB, et la convention avec le partenaire étranger manque. Joignez les deux, puis renvoyez la déclaration.', '2026-11-30 09:10:00');
 
@@ -561,11 +615,14 @@ INSERT INTO profil (utilisateur_id, grade, laboratoire, domaines, langues) VALUE
 
 INSERT INTO notification (utilisateur_id, projet_id, type, echeance, lue_le, cree_le) VALUES
 (2, 3,  'validee',   NULL,         '2026-06-22 11:20:00', '2026-06-22 09:00:00'),
+(2, 1,  'commentaire', NULL,       '2026-11-18 15:30:00', '2026-11-18 10:05:00'),
 (2, 24, 'rejetee',   NULL,         NULL,                  '2026-11-30 09:10:00'),
 (2, 1,  'echeance',  '2026-12-11', NULL,                  '2026-12-04 08:15:00'),
 (3, 5,  'accepte',   NULL,         '2026-05-29 08:40:00', '2026-05-28 10:00:00'),
 (3, 12, 'a_valider', NULL,         NULL,                  '2026-10-10 10:00:00'),
 (3, 1,  'echeance',  '2026-12-11', NULL,                  '2026-12-04 08:32:00'),
+(17, 19, 'a_valider', NULL,        NULL,                  '2026-11-20 10:00:00'),
+(16, 20, 'a_valider', NULL,        NULL,                  '2026-12-02 10:00:00'),
 (4, 16, 'accepte',   NULL,         '2026-10-04 09:05:00', '2026-10-02 10:00:00'),
 (4, 17, 'refuse',    NULL,         NULL,                  '2026-10-30 10:00:00');
 
@@ -584,3 +641,19 @@ INSERT INTO document (projet_id, nom, chemin, type_mime, taille, cree_le) VALUES
 (1,  'Budget prévisionnel.csv',    'projets/1/budget-previsionnel.csv',    'text/csv', 151, '2026-12-03 17:40:00'),
 (3,  'Accusé de soumission.pdf',   'projets/3/accuse-de-soumission.pdf',   'application/pdf', 748, '2026-06-20 16:05:00'),
 (16, 'Notification d''acceptation.pdf', 'projets/16/notification-acceptation.pdf', 'application/pdf', 776, '2026-10-02 10:05:00');
+
+-- Dates de démonstration : le scénario est écrit au 06/12/2026, puis tout est décalé au jour de l'import. Le jour où le
+-- script est importé, l'appel PRIMA 2027 clôt toujours à J-5, les autres échéances et l'historique suivent.
+SET @j = DATEDIFF(CURDATE(), '2026-12-06');
+UPDATE appel SET date_cloture = date_cloture + INTERVAL @j DAY, date_ouverture = date_ouverture + INTERVAL @j DAY;
+UPDATE utilisateur SET cree_le = cree_le + INTERVAL @j DAY;
+UPDATE partenaire SET cree_le = cree_le + INTERVAL @j DAY;
+UPDATE projet SET cree_le = cree_le + INTERVAL @j DAY, maj_le = maj_le + INTERVAL @j DAY, date_soumission = date_soumission + INTERVAL @j DAY,
+  date_decision = date_decision + INTERVAL @j DAY, accompagnement_contacte_le = accompagnement_contacte_le + INTERVAL @j DAY;
+UPDATE projet_partenaire SET ajoute_le = ajoute_le + INTERVAL @j DAY;
+UPDATE historique_projet SET cree_le = cree_le + INTERVAL @j DAY;
+UPDATE commentaire SET cree_le = cree_le + INTERVAL @j DAY;
+UPDATE document SET cree_le = cree_le + INTERVAL @j DAY;
+UPDATE notification SET cree_le = cree_le + INTERVAL @j DAY, lue_le = lue_le + INTERVAL @j DAY, echeance = echeance + INTERVAL @j DAY;
+UPDATE tentative SET moment = moment + INTERVAL @j DAY;
+UPDATE journal_connexion SET moment = moment + INTERVAL @j DAY;

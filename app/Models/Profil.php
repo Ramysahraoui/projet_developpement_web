@@ -14,6 +14,8 @@ final class Profil extends Model
     public const GRADES = ['doctorant', 'maitre_assistant_b', 'maitre_assistant_a', 'maitre_conferences_b', 'maitre_conferences_a',
         'professeur', 'attache_recherche', 'charge_recherche', 'maitre_recherche', 'directeur_recherche', 'ingenieur', 'administratif', 'autre'];
 
+    public const DOMAINES_MAX = 255; // longueur de la colonne
+
     /** Champs que l'utilisateur complète lui-même ; ceux qui comptent pour le taux de complétion dépendent du rôle. */
     private const A_COMPLETER = [
         'porteur' => ['photo', 'grade', 'laboratoire', 'domaines', 'orcid', 'langues', 'presentation'],
@@ -34,7 +36,7 @@ final class Profil extends Model
     /** Interlocuteurs d'un porteur : les gestionnaires actifs de son établissement. */
     public function interlocuteurs(int $etablissementId): array
     {
-        return $this->lignes('SELECT ' . self::CHAMPS . ' ' . self::DEPUIS . " WHERE u.role = 'gestionnaire' AND u.archive = 0
+        return $this->lignes('SELECT ' . self::CHAMPS . ' ' . self::DEPUIS . " WHERE u.role = 'gestionnaire' AND u.archive = 0 AND u.email_verifie = 1
                                AND u.etablissement_id = ? ORDER BY u.nom, u.id", [$etablissementId]);
     }
 
@@ -76,7 +78,8 @@ final class Profil extends Model
 
     /**
      * Annuaire : les porteurs actifs qui ont indiqué leurs domaines de recherche. Remplir ce champ, c'est accepter d'y figurer.
-     * La recherche ignore la casse et les accents (la base, en utf8mb4_bin, les distingue).
+     * La recherche ignore la casse et les accents (la base, en utf8mb4_bin, les distingue). Chaque mot doit être trouvé, dans
+     * n'importe quel champ : « énergies Rahmani » donne les Rahmani qui travaillent sur l'énergie.
      * @return array{0: array, 1: int} chercheurs de la page, total
      */
     public function annuaire(array $f, int $page, int $parPage): array
@@ -84,9 +87,9 @@ final class Profil extends Model
         $where = self::DANS_ANNUAIRE;
         $params = [];
         $motif = fn(string $texte) => '%' . addcslashes($texte, '%_\\') . '%';
-        if ($f['q'] !== '') {
-            $where .= " AND CONCAT_WS(' ', pr.domaines, u.prenom, u.nom, u.prenom, pr.laboratoire) COLLATE utf8mb4_unicode_ci LIKE ?";
-            $params[] = $motif($f['q']);
+        foreach (array_slice(preg_split('/\s+/u', $f['q'], -1, PREG_SPLIT_NO_EMPTY), 0, self::MOTS_MAX) as $mot) {
+            $where .= " AND CONCAT_WS(' ', pr.domaines, u.prenom, u.nom, pr.laboratoire) COLLATE utf8mb4_unicode_ci LIKE ?";
+            $params[] = $motif($mot);
         }
         if ($f['domaine'] !== '') { // un domaine entier, pas une partie de mot
             $where .= " AND CONCAT(',', REPLACE(pr.domaines, ', ', ','), ',') COLLATE utf8mb4_unicode_ci LIKE ?";
@@ -103,11 +106,12 @@ final class Profil extends Model
         return [
             $this->lignes('SELECT u.id, u.nom, u.prenom, u.email, u.role, u.etablissement_id, e.sigle AS etablissement, e.nom AS etablissement_nom,
                                   pr.photo, pr.grade, pr.laboratoire, pr.domaines ' . self::DEPUIS . " WHERE $where
-                         ORDER BY u.nom, u.prenom, u.id LIMIT $parPage OFFSET " . ($page - 1) * $parPage, $params),
+                         ORDER BY u.nom COLLATE utf8mb4_unicode_ci, u.prenom COLLATE utf8mb4_unicode_ci, u.id LIMIT $parPage OFFSET " . ($page - 1) * $parPage, $params),
             (int) $this->valeur('SELECT COUNT(*) ' . self::DEPUIS . " WHERE $where", $params),
         ];
     }
 
+    private const MOTS_MAX = 8; // mots pris en compte dans une recherche
     private const DANS_ANNUAIRE = "u.role = 'porteur' AND u.archive = 0 AND u.email_verifie = 1 AND pr.domaines IS NOT NULL AND pr.domaines <> ''";
 
     /** Domaines présents dans l'annuaire, par ordre alphabétique (« énergie » et « Énergie » comptent pour un). */

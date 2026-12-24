@@ -88,8 +88,7 @@ final class ListeProjetsVue extends View
         $national = in_array($this->u['role'], ['ministere', 'admin'], true);
         return '<p class="compte">' . t(':n projet(s)', ['n' => $this->total]) . '</p>'
             . Composants::tableau($colonnes, $this->projets, [
-                'titre'        => fn($p) => '<span>' . Composants::lienProjet($p)
-                    . ($p['validation'] === 'en_attente' ? '<small>' . t('validation en attente') . '</small>' : '') . '</span>',
+                'titre'        => fn($p) => '<span>' . Composants::lienProjet($p) . Composants::mentionValidation($p) . '</span>',
                 'porteur'      => fn($p) => Composants::lienPorteur($p),
                 'statut'       => fn($p) => Composants::badge($p['statut'], (bool) $p['archive']),
                 'nature'       => fn($p) => e(t('nature.' . $p['nature'])) . '<small>' . e(t('portee.' . $p['portee'])) . '</small>',

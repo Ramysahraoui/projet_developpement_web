@@ -110,8 +110,8 @@ stockage/                documents des projets, photos de profil, emails de dém
 | Comptes | inscription avec confirmation par email (lien affiché en démo, purge à 24 h), connexion locale ou DZDS simulé ; un compte local existant se relie à DZDS après une connexion par mot de passe ; mot de passe oublié (lien par email) ou changé depuis le profil |
 | Projets (§1, §2) | déclaration à n'importe quel stade, fiche, statuts et décisions, causes, partenaires, documents, commentaires, archivage, historique |
 | Établissement | validation des déclarations (activable ; un rejet exige un motif, que le porteur lit avant de corriger et de renvoyer), saisie pour un porteur, projets à accompagner |
-| Notifications | cloche de la barre du haut : déclarations à valider, validées ou rejetées, décisions, clôtures d'appel à 7 jours |
-| Annuaire des chercheurs | recherche par domaine, nom, laboratoire, établissement ou grade |
+| Notifications | cloche de la barre du haut : déclarations à valider, validées, rejetées ou saisies au nom du porteur, commentaires, décisions, clôtures d'appel à 7 jours |
+| Annuaire des chercheurs | recherche par domaine, nom, laboratoire, établissement ou grade ; plusieurs mots se combinent |
 | Tableau national (§3) | recherche, filtres Ajax combinés, appels en cours d'abord, export CSV |
 | Tableau de bord (§4) | indicateurs, taux, pipeline, camembert, courbe, répartitions |
 | Échecs (§5) | causes, comparaisons, besoins, commentaires des évaluateurs |
@@ -192,12 +192,26 @@ et les tuiles OpenStreetMap, ce qui demande une connexion internet pendant la d�
 - Annuaire : un porteur n'y figure que s'il a indiqué un domaine de recherche. Tous les comptes connectés y voient nom, grade,
   laboratoire, établissement et email ; la photo et le profil complet gardent leurs droits.
 - Motif d'un rejet : lu par le porteur et son établissement, jamais par le ministère. Chacun ne reçoit que les notifications
-  des projets qu'il peut encore ouvrir (`Projet::perimetre`).
+  des projets qu'il peut encore ouvrir (`Projet::perimetre`). Si la clôture d'un appel est reportée, l'ancien rappel disparaît et
+  un nouveau part 7 jours avant la nouvelle date.
+- Un projet soumis est figé : ni ses informations ni ses partenaires ne changent. On peut encore y joindre un document (accusé,
+  notification) et un avis d'évaluateur. Seul un projet déclaré alors qu'il était déjà soumis accepte encore ses partenaires.
+- La date de soumission doit tomber pendant l'ouverture de l'appel. Si le programme reporte sa clôture, l'administrateur la
+  change dans *Référentiels*.
+- La validation des déclarations ne s'applique que si l'établissement l'a choisie **et** qu'il a un gestionnaire actif. Si le dernier
+  gestionnaire part, les nouvelles déclarations ne sont plus bloquées et l'administrateur voit celles qui attendent encore.
+- Projets à accompagner : pas encore soumis, et soit jamais contactés (intention ou besoin exprimé), soit sans suite depuis plus
+  de 30 jours. Noter un contact les retire de la liste ; ils reviennent après 30 jours sans suite.
+- La décision est saisie par le porteur, ou par le gestionnaire à sa place. Une erreur de saisie se corrige ensuite, par le
+  gestionnaire seulement et avec un motif : les deux décisions restent dans l'historique, les causes de refus suivent.
+- Rien n'est effacé : un projet ou un document retiré est archivé, et le retrait d'un partenaire reste dans l'historique.
 - ORCID vérifié avec sa clé de contrôle (ISO 7064 11,2), comme sur orcid.org.
 
 **Mise à jour d'un site déjà en ligne** : importer une fois, dans l'ordre, `database/securite.sql` (table
 `tentative`, colonnes de double authentification, table `journal_connexion`), `database/profils.sql`, puis
 `database/historique.sql` (historique des projets indépendant de la langue) et `database/notifications.sql`
-(motif de rejet, notifications, annuaire) et `database/mot-de-passe.sql` (lien de réinitialisation), puis ajouter `url_site` (et `forcer_https` si le site répond en HTTPS) dans `app/config.local.php`.
+(motif de rejet, notifications, annuaire), `database/mot-de-passe.sql` (lien de réinitialisation), `database/projets.sql`
+(partenaire ou document retiré, dans l'historique) et `database/commentaires.sql` (porteur prévenu d'un commentaire ou d'un
+projet déclaré en son nom), puis ajouter `url_site` (et `forcer_https` si le site répond en HTTPS) dans `app/config.local.php`.
 
 Plan du projet : [docs/PLAN.md](docs/PLAN.md). Design system : [docs/design-system.md](docs/design-system.md).

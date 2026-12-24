@@ -44,6 +44,7 @@ return [
     'erreur.retour' => "Revenir à l'accueil", 'erreur.401' => 'Session expirée, reconnectez-vous.',
     'erreur.403_titre' => 'Accès refusé', 'erreur.403' => "Cette page n'est pas accessible avec votre rôle.",
     'erreur.404_titre' => 'Page introuvable', 'erreur.404' => "Cette adresse ne correspond à aucune page.",
+    'erreur.413_titre' => 'Envoi trop lourd', 'erreur.413' => 'Le fichier envoyé dépasse ce que le serveur accepte. Revenez en arrière et choisissez un fichier plus léger.',
     'erreur.419_titre' => 'Formulaire expiré', 'erreur.419' => 'Le formulaire a expiré. Rechargez la page et recommencez.',
     'erreur.500_titre' => 'Erreur interne',
     'erreur.500' => 'Une erreur est survenue. Elle a été enregistrée ; réessayez dans un instant.',

@@ -39,7 +39,7 @@ final class AnnuaireVue extends View
                 'nom' => fn($c) => $this->identite($c),
                 'domaines' => fn($c) => Composants::domaines($c['domaines']),
                 'laboratoire' => fn($c) => '<span>' . e($c['laboratoire'] ?? '—') . '<small title="' . e($c['etablissement_nom']) . '">' . e($c['etablissement'] ?? '') . '</small></span>',
-                'contact' => fn($c) => '<a class="bouton bouton-petit bouton-secondaire" href="mailto:' . e($c['email']) . '" aria-label="' . e(t('Écrire à :nom', ['nom' => $c['prenom'] . ' ' . $c['nom']])) . '">' . t('Écrire') . '</a>',
+                'contact' => fn($c) => $c['moi'] ? '<span class="discret">' . t('Vous') . '</span>' : '<a class="bouton bouton-petit bouton-secondaire" href="mailto:' . e($c['email']) . '" aria-label="' . e(t('Écrire à :nom', ['nom' => $c['prenom'] . ' ' . $c['nom']])) . '">' . t('Écrire') . '</a>',
             ], t('Aucun chercheur ne correspond. Essayez un mot plus court, ou un seul filtre.'))
             . Composants::pagination($this->page, $this->total, config('par_page'), '/chercheurs', $this->f);
     }

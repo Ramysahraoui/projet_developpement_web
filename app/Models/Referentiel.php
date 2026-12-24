@@ -26,11 +26,14 @@ final class Referentiel extends Model
         return array_combine(array_column($a, 'id'), array_column($a, 'id'));
     }
 
-    /** Appels ouverts (pour déclarer un projet) : en cours d'abord, puis les autres de l'année */
-    public function appelsDeclarables(): array
+    /**
+     * Appels proposés pour déclarer un projet : en cours d'abord, puis les autres de l'année et de la précédente.
+     * $actuel : appel déjà visé par le projet qu'on modifie, gardé dans la liste même s'il est ancien ou archivé.
+     */
+    public function appelsDeclarables(?int $actuel = null): array
     {
-        return $this->lignes('SELECT a.id, a.intitule, a.date_cloture FROM appel a WHERE a.archive = 0 AND a.annee >= YEAR(CURDATE()) - 1
-                             ORDER BY a.date_cloture < CURDATE(), a.date_cloture, a.id');
+        return $this->lignes('SELECT a.id, a.intitule, a.date_ouverture, a.date_cloture FROM appel a WHERE (a.archive = 0 AND a.annee >= YEAR(CURDATE()) - 1) OR a.id = ?
+                             ORDER BY a.date_cloture < CURDATE(), a.date_cloture, a.id', [$actuel ?? 0]);
     }
 
     public function appelsEnCours(): array
@@ -60,6 +63,15 @@ final class Referentiel extends Model
         );
     }
 
+    /** Un programme reporte souvent sa clôture. Faux si la date précède l'ouverture ou une soumission déjà déclarée. */
+    public function changerCloture(int $id, string $date): bool
+    {
+        $possible = $this->valeur('SELECT COUNT(*) FROM appel a WHERE a.id = ? AND a.date_ouverture <= ?
+                                      AND NOT EXISTS (SELECT 1 FROM projet p WHERE p.appel_id = a.id AND p.date_soumission > ?)', [$id, $date, $date]);
+        if ($possible) $this->executer('UPDATE appel SET date_cloture = ? WHERE id = ?', [$date, $id]);
+        return (bool) $possible;
+    }
+
     public function basculerArchiveAppel(int $id): void
     {
         $this->executer('UPDATE appel SET archive = 1 - archive WHERE id = ?', [$id]);
@@ -68,6 +80,16 @@ final class Referentiel extends Model
     public function etablissement(int $id): ?array
     {
         return $this->ligne('SELECT * FROM etablissement WHERE id = ?', [$id]);
+    }
+
+    /**
+     * Une déclaration de l'établissement attend-elle une validation ? Il faut que l'établissement l'ait choisi et qu'il ait
+     * un gestionnaire pour la faire : sinon la déclaration resterait invisible au niveau national, sans personne pour la traiter.
+     */
+    public function validationActive(int $etablissementId): bool
+    {
+        return (bool) $this->valeur("SELECT COUNT(*) FROM etablissement e JOIN utilisateur u ON u.etablissement_id = e.id
+                                      WHERE e.id = ? AND e.validation_requise = 1 AND u.role = 'gestionnaire' AND u.archive = 0 AND u.email_verifie = 1", [$etablissementId]);
     }
 
     public function reglerValidation(int $etablissementId, bool $requise): void

@@ -107,7 +107,7 @@ input, select { font: inherit; padding: var(--espace-8) var(--espace-12); border
 .code-erreur { font: 600 48px/52px 'Google Sans Flex', sans-serif; letter-spacing: -0.02em; color: var(--accent-defaut); margin: 0; }
 
 /* Alertes -------------------------------------------------------------------- */
-.alerte { padding: var(--espace-12) var(--espace-16); border-radius: var(--rayon-md); border-inline-start: 4px solid; }
+.alerte { padding: var(--espace-12) var(--espace-16); border-radius: var(--rayon-md); border: 1px solid; }
 .alerte-succes, .alerte-info { background: var(--accent-subtil); border-color: var(--accent-defaut); }
 .alerte-erreur { background: var(--danger-subtil); border-color: var(--danger-defaut); }
 .alerte-alerte { background: var(--alerte-subtil); border-color: var(--alerte-defaut); color: var(--alerte-texte); }
@@ -167,9 +167,11 @@ input, select { font: inherit; padding: var(--espace-8) var(--espace-12); border
   .accueil h1 { font-size: 30px; }
   /* Tableau en cartes : chaque cellule reprend le libellé de sa colonne */
   .tableau thead { display: none; }
-  .tableau tr { display: grid; gap: var(--espace-4); padding: var(--espace-12) 0; border-block-end: 1px solid var(--bordure-defaut); }
+  .tableau tr { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--espace-4); padding: var(--espace-12) 0; border-block-end: 1px solid var(--bordure-defaut); }
   .tableau td { border: 0; padding: 0; display: flex; gap: var(--espace-8); }
-  .tableau td::before { content: attr(data-libelle); color: var(--texte-discret); min-inline-size: 96px; }
+  .tableau td::before { content: attr(data-libelle); color: var(--texte-discret); flex: 0 0 104px; }
+  .tableau td > div { flex: 1; min-inline-size: 0; overflow-wrap: anywhere; }
+  .tableau :is(.badge, .evenement) { white-space: normal; }
 }
 
 /* Impression : sans menu ni boutons ---------------------------------------- */
@@ -239,12 +241,16 @@ h3 { font-size: 16px; line-height: 22px; letter-spacing: -0.005em; }
 .informations dd { margin: 0; font-weight: 500; }
 .resume { margin: var(--espace-16) 0 0; color: var(--texte-secondaire); }
 details.ajout { margin-block-start: var(--espace-16); }
+details.ajout-compact { margin-block-start: var(--espace-8); font-size: 13px; }
+[data-si-champ] > .champ + .champ { margin-block-start: var(--espace-16); }
+.liste-documents + form { margin-block-start: var(--espace-16); }
 details > summary { cursor: pointer; color: var(--accent-defaut); font-weight: 500; }
 details[open] > summary { margin-block-end: var(--espace-16); }
 .liste-documents, .suggestions, .causes, .echeances, .liste-pays, .projets-carte { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--espace-8); }
-.liste-documents li, .causes li { display: grid; }
+.causes li { display: grid; }
+.liste-documents li { display: flex; justify-content: space-between; align-items: center; gap: var(--espace-12); }
 .suggestions li { display: flex; justify-content: space-between; align-items: center; gap: var(--espace-12); padding-block: var(--espace-8); border-block-end: 1px solid var(--bordure-defaut); }
-.suggestions li > span { display: grid; }
+:is(.suggestions, .liste-documents) li > span { display: grid; min-inline-size: 0; overflow-wrap: anywhere; }
 .echeances li { display: flex; flex-wrap: wrap; gap: var(--espace-8); align-items: baseline; }
 .ligne-formulaire .champ { flex: 1 1 240px; }
 .frise { list-style: none; margin: 0; padding: 0; border-inline-start: 2px solid var(--bordure-defaut); display: grid; gap: var(--espace-16); }

@@ -19,6 +19,7 @@ final class EspaceVue extends View
         private int $validationsEnAttente = 0,
         private int $aAccompagner = 0,
         private array $interlocuteurs = [],
+        private array $sansGestionnaire = [],
     ) {
         $this->titre = t('menu.accueil');
     }
@@ -39,12 +40,17 @@ final class EspaceVue extends View
     <?= $this->aAccompagner ? '<a href="' . url('/accompagnement') . '">' . t(':n projet(s) à accompagner', ['n' => $this->aAccompagner]) . '</a>' : '' ?>
   </div>
 <?php endif; ?>
+<?php foreach ($this->sansGestionnaire as $e): ?>
+  <div class="alerte alerte-alerte" role="status">
+    <a href="<?= url('/admin/utilisateurs') ?>"><?= t(':n déclaration(s) en attente à :e, sans gestionnaire pour les valider : nommez-en un.', ['n' => $e['n'], 'e' => $e['sigle']]) ?></a>
+  </div>
+<?php endforeach; ?>
 <?php if ($this->u['role'] === 'porteur'): ?>
   <div class="interlocuteurs">
     <?php foreach ($this->interlocuteurs as $i): ?><?= Composants::carteContact($i, t('Votre interlocuteur')) ?><?php endforeach; ?>
     <?php if (!$this->interlocuteurs): ?>
       <section class="carte carte-contact"><h3><?= t('Votre interlocuteur') ?></h3>
-        <p class="discret"><?= t('Le service de la coopération de votre établissement n\'a pas encore de compte sur la plateforme. Votre déclaration lui reste visible.') ?></p></section>
+        <p class="discret"><?= t('Le service de la coopération de votre établissement n\'a pas encore de compte sur la plateforme. Vos déclarations sont visibles au niveau national sans attendre de validation.') ?></p></section>
     <?php endif; ?>
   </div>
 <?php endif; ?>
@@ -91,7 +97,7 @@ final class EspaceVue extends View
             $colonnes,
             $this->projets,
             [
-                'titre'        => fn($p) => Composants::lienProjet($p),
+                'titre'        => fn($p) => '<span>' . Composants::lienProjet($p) . Composants::mentionValidation($p) . '</span>',
                 'porteur'      => fn($p) => Composants::lienPorteur($p),
                 'statut'       => fn($p) => Composants::badge($p['statut'], (bool) $p['archive']),
                 'programme'    => fn($p) => e($p['programme'] ?? t('projet.sans_appel')),

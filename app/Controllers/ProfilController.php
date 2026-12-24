@@ -37,7 +37,7 @@ final class ProfilController extends Controller
         $profils = new Profil();
         $page = $this->numeroPage();
         [$lignes, $total] = $profils->annuaire($f, $page, config('par_page'));
-        $lignes = array_map(fn($l) => ['ouvrable' => $profils->peutVoir($u, $l), 'domaines' => Profil::domaines($l['domaines'])] + $l, $lignes);
+        $lignes = array_map(fn($l) => ['moi' => (int) $l['id'] === $u['id'], 'ouvrable' => $profils->peutVoir($u, $l), 'domaines' => Profil::domaines($l['domaines'])] + $l, $lignes);
         $domaines = $profils->domainesDeLAnnuaire();
         $vue = new AnnuaireVue($lignes, $total, $page, $f, [
             'domaines' => array_combine($domaines, $domaines), 'etablissements' => (new Referentiel())->etablissements(), 'grades' => $this->grades(),
@@ -56,13 +56,14 @@ final class ProfilController extends Controller
         $txt = fn(string $c, int $max) => ($v = trim($this->post($c))) === '' ? null : mb_substr(preg_replace('/\s+/u', ' ', $v), 0, $max);
         $d = [
             'grade' => in_array($this->post('grade'), Profil::GRADES, true) ? $this->post('grade') : null,
-            'fonction' => $txt('fonction', 120), 'laboratoire' => $txt('laboratoire', 150), 'domaines' => mb_substr(implode(', ', Profil::domaines($this->post('domaines'))), 0, 255) ?: null,
+            'fonction' => $txt('fonction', 120), 'laboratoire' => $txt('laboratoire', 150), 'domaines' => implode(', ', Profil::domaines($this->post('domaines'))) ?: null,
             'orcid' => $txt('orcid', 19) ? strtoupper($txt('orcid', 19)) : null, 'langues' => $txt('langues', 120),
             'telephone' => $txt('telephone', 20),
             // La présentation garde ses retours à la ligne
             'presentation' => ($v = trim($this->post('presentation'))) === '' ? null : mb_substr($v, 0, 600),
         ];
         $erreurs = [];
+        if (mb_strlen((string) $d['domaines']) > Profil::DOMAINES_MAX) $erreurs['domaines'] = t('Trop de domaines : gardez les principaux (:n caractères au plus).', ['n' => Profil::DOMAINES_MAX]);
         if ($d['orcid'] !== null && !Profil::orcidValide($d['orcid'])) $erreurs['orcid'] = t('Identifiant ORCID invalide (format 0000-0000-0000-0000, clé de contrôle comprise).');
         if ($d['telephone'] !== null && !preg_match('/^[0-9 +().-]{6,20}$/', $d['telephone'])) $erreurs['telephone'] = t('Numéro de téléphone invalide.');
         if ($erreurs) {
@@ -81,8 +82,8 @@ final class ProfilController extends Controller
         $f = $_FILES['photo'] ?? null;
         $infos = $f && $f['error'] === UPLOAD_ERR_OK && is_uploaded_file($f['tmp_name']) ? @getimagesize($f['tmp_name']) : false;
         $erreur = match (true) {
+            ($f['error'] ?? null) === UPLOAD_ERR_INI_SIZE || ($f['size'] ?? 0) > self::PHOTO_MAX => t('Photo trop lourde (:n Mo au plus).', ['n' => en_mo(taille_envoi_max(self::PHOTO_MAX))]),
             !$f || $f['error'] !== UPLOAD_ERR_OK => t('Photo non reçue.'),
-            $f['size'] > self::PHOTO_MAX => t('Photo trop lourde (3 Mo au plus).'),
             !$infos || !in_array($infos[2], [IMAGETYPE_JPEG, IMAGETYPE_PNG, IMAGETYPE_WEBP], true) => t('Format accepté : JPEG, PNG ou WebP.'),
             $infos[0] * $infos[1] > 40_000_000 => t('Image trop grande.'), // protège la mémoire du serveur (bombe de décompression)
             default => null,

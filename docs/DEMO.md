@@ -1,7 +1,7 @@
 # Scénario de démonstration (17/01/2027)
 
-Durée visée : 15 minutes. Les données de démonstration sont datées au 06/12/2026. Réimporter
-`database/TDW.sql` juste avant la démonstration pour repartir d'un état propre.
+Durée visée : 15 minutes. Réimporter `database/TDW.sql` **le jour même** : les dates se calent
+sur le jour de l'import (l'appel PRIMA 2027 clôt à J-5) et l'on repart d'un état propre.
 
 ## Avant de commencer
 
@@ -47,9 +47,10 @@ Compte `user` / `user` (Samira Benali, USTHB).
      passent au vert (3 partenaires, 3 pays).
    - Ajouter un partenaire déjà enregistré en le retapant avec d'autres majuscules : il est
      reconnu, pas de doublon.
+   - Retirer un partenaire ajouté par erreur : il quitte la fiche, le retrait reste dans l'historique.
    - Joindre un document, montrer l'historique (frise).
-3. **Faire avancer le projet** : passer à *Soumis*. Le bouton *Modifier* disparaît : un projet
-   soumis n'est plus modifiable.
+3. **Faire avancer le projet** : passer à *Soumis*. Le bouton *Modifier* et les boutons *Retirer* disparaissent :
+   un projet soumis est figé. Une date hors de la période de l'appel est refusée.
 4. Montrer qu'un refus exige au moins une cause.
 5. **Déclarer** : nouvelle intention, nature *Mobilité* : le champ budget disparaît (ICM).
 
@@ -64,8 +65,11 @@ Compte `gestionnaire` / `gestionnaire` (Karim Haddad, USTHB).
 1. **La cloche** : une déclaration à valider ; un clic ouvre le projet.
 2. **Validations** : la déclaration en attente. Montrer que **Rejeter** exige un motif, puis valider. Montrer le réglage qui désactive la
    validation pour l'établissement.
-3. **Projets à accompagner** : intentions sans contact et projets sans suite depuis plus de
-   30 jours. **Marquer contacté** : l'action entre dans l'historique du projet.
+3. **Projets à accompagner** : projets pas encore soumis dont le porteur attend un premier contact, ou sans
+   suite depuis plus de 30 jours. **Marquer contacté** : le projet sort de la liste et l'action entre dans son historique.
+4. **Corriger une erreur de saisie** : ouvrir « Télémédecine pour les wilayas du Grand Sud » (refusé). Le gestionnaire peut
+   corriger la décision avec un motif ; le porteur, lui, n'a pas ce formulaire.
+5. **Commenter un projet** de Samira Benali : la cloche du compte `user` annonce « Nouveau commentaire sur votre projet ».
 
 ## 4. Ministère : les 7 questions (5 min)
 

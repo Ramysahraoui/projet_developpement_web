@@ -15,6 +15,7 @@ On peut aussi lancer `mysql -u root < database/TDW.sql`.
 | `admin` | `admin` | Administrateur |
 | `user` | `user` | Porteuse de projet, USTHB (Samira Benali) |
 | `gestionnaire` | `gestionnaire` | Gestionnaire, USTHB (Karim Haddad) |
+| `farida.hamdi`, `omar.cherif` | `gestionnaire` | Gestionnaires, UMMTO et UFMC1 |
 | `ministere` | `ministere` | Ministère (Yacine Mansouri) |
 | autres porteurs (`lyes.amrani`…) | `porteur` | Porteurs de projet |
 
@@ -105,7 +106,7 @@ son dernier statut une fois archivé.
 |---|---|
 | Suggestion de partenaires | partenaires de `projet_partenaire` dont le projet est `accepte` dans le même programme et dans un autre établissement |
 | Alertes d'échéance | `DATEDIFF(appel.date_cloture, CURDATE())` |
-| Projets à accompagner | intentions dont `maj_le` date de plus de 30 jours, ou dont `accompagnement_contacte_le` est vide |
+| Projets à accompagner | projets non soumis : jamais contactés (`accompagnement_contacte_le` vide) alors que c'est une intention ou qu'un besoin est exprimé (`projet_besoin`), ou `maj_le` de plus de 30 jours |
 | Vérifications avant soumission | `appel.budget_max`, `partenaires_min`, `pays_min`, `duree_max_mois` comparés au projet |
 | Notifications | créées par `Projet` avec l'événement ; rappels d'échéance ajoutés à la première page ouverte dans la journée (`INSERT … SELECT … ON DUPLICATE KEY`) |
 | Annuaire des chercheurs | `profil.domaines` comparé avec `COLLATE utf8mb4_unicode_ci` (ni casse ni accents) |
@@ -116,7 +117,7 @@ son dernier statut une fois archivé.
 - `utf8mb4_bin` distingue les majuscules et les accents. Une recherche textuelle doit donc
   utiliser `LOWER(titre) LIKE LOWER(?)`, ou `COLLATE utf8mb4_unicode_ci` dans la requête,
   sans toucher au classement des tables.
-- Les données sont datées au 06/12/2026. Ainsi l'appel PRIMA 2027 clôt à J-5 et le
-  PNR 2026 est clos.
+- Les données sont écrites au 06/12/2026, puis décalées au jour de l'import par la fin du script. Ainsi l'appel
+  PRIMA 2027 clôt à J-5 et le PNR 2026 est clos, quel que soit le jour.
 - Le script a été testé sur MariaDB : import sans erreur, classement `utf8mb4_bin` partout, au
   moins 3 lignes par table, et mots de passe vérifiés avec `password_verify`.

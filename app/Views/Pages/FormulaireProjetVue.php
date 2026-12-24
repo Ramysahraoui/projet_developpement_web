@@ -48,11 +48,11 @@ final class FormulaireProjetVue extends View
     <?= Composants::champ('text', 'budget_estime', t('Budget estimé (DA)'), $d['budget_estime'] === null ? '' : $d['budget_estime'], [], ['inputmode' => 'numeric', 'placeholder' => t('Estimation, ex. 12 500 000')], $e('budget_estime')) ?>
   </div>
   <p class="discret note-mobilite" data-si-champ="nature" data-si-valeurs="mobilite"><?= t('Projet de mobilité (ICM) : pas de budget à déclarer.') ?></p>
-  <div class="pleine-largeur"><?= Composants::champ('textarea', 'resume', t('Résumé'), $d['resume'], [], ['rows' => 4]) ?></div>
+  <div class="pleine-largeur"><?= Composants::champ('textarea', 'resume', t('Résumé'), $d['resume'], [], ['rows' => 4, 'maxlength' => 5000]) ?></div>
   <fieldset class="pleine-largeur bloc-besoins">
     <legend><?= t('Besoin d\'accompagnement') ?></legend>
     <?= Composants::champ('cases', 'besoins', t('Sur quoi avez-vous besoin d\'aide ?'), $d['besoins'], $this->ref['besoins']) ?>
-    <?= Composants::champ('textarea', 'besoin_precision', t('Précisions'), $d['besoin_precision'], [], ['rows' => 2]) ?>
+    <?= Composants::champ('textarea', 'besoin_precision', t('Précisions'), $d['besoin_precision'], [], ['rows' => 2, 'maxlength' => 2000]) ?>
   </fieldset>
   <div class="actions-formulaire pleine-largeur">
     <button class="bouton bouton-plein"><?= $this->projet ? t('Enregistrer') : t('Déclarer') ?></button>
