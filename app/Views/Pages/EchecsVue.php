@@ -68,13 +68,12 @@ final class EchecsVue extends View
         'causes' => fn($p) => e($p['causes'] ?? t('non renseignées')),
       ], t('Aucun.')) ?>
 </section>
-<section class="carte">
+<section class="commentaires">
   <h2><?= t('Commentaires des évaluateurs et recommandations') ?></h2>
+  <?php if (!$this->d['commentaires']): ?><p class="vide"><?= t('Aucun commentaire.') ?></p><?php endif; ?>
   <?php foreach ($this->d['commentaires'] as $c): ?>
-    <blockquote class="commentaire commentaire-<?= e($c['type']) ?>">
-      <p><?= nl2br(e($c['contenu'])) ?></p>
-      <footer><?= Composants::lienProjet(['id' => $c['projet_id'], 'titre' => $c['titre']]) ?> · <?= e($c['programme'] ?? '') ?> · <?= e($c['auteur']) ?> · <?= date_fr($c['cree_le']) ?></footer>
-    </blockquote>
+    <?= Composants::commentaire($c, $c['programme'] ?? t('Sans appel'),
+        Composants::lienProjet(['id' => $c['projet_id'], 'titre' => $c['titre']]) . Composants::badge($c['statut'])) ?>
   <?php endforeach; ?>
 </section>
 <?php

@@ -143,6 +143,7 @@ L'arabe, écriture liée, reste toujours à 0. Cette règle remplace celle de la
 | Bouton | Type : Primaire, Secondaire, Discret, Danger × État : Défaut, Survol, Désactivé |
 | Badge de statut | Les 8 statuts (étiquette teintée, texte de la même couleur en plus foncé ; pas de point coloré) |
 | Lien dans une liste | Texte noir au repos, vert et souligné au survol et au focus clavier |
+| Avis d'évaluateur | Deux verres : origine (programme ou type, auteur, date) sur le vert foncé, texte sur le clair. Sans bord de verre à l'intérieur d'une carte |
 | Échéance | Urgence : Normale, Proche (≤ 7 j), Dépassée |
 | Champ | État : Défaut, Focus, Erreur |
 | Carte indicateur | Tendance : Hausse, Baisse, Stable |

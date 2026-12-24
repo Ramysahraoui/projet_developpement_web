@@ -285,6 +285,21 @@ final class Composants
         return '<a href="' . e(url('/profils/' . $id)) . '">' . e($nom) . '</a>';
     }
 
+    /**
+     * Avis reçu sur un projet : l'origine sur le verre vert (programme ou type d'avis, auteur, date), le texte à côté.
+     * $origine : ce qui est écrit en grand ; $pied : HTML déjà échappé affiché sous le texte (projet et statut).
+     */
+    public static function commentaire(array $c, string $origine, string $pied = ''): string
+    {
+        // « Panel d'évaluation PRIMA » sous « PRIMA » : le nom du programme n'est pas répété
+        $auteur = preg_replace('/(?<!\bde|\bdu)\s+' . preg_quote($origine, '/') . '$/u', '', (string) $c['auteur']);
+        return '<figure class="commentaire"><figcaption class="commentaire-origine"><strong>' . e($origine) . '</strong>'
+            . ($auteur !== '' && $auteur !== $origine ? '<span>' . e($auteur) . '</span>' : '')
+            . '<time datetime="' . e(substr((string) $c['cree_le'], 0, 10)) . '">' . date_fr($c['cree_le']) . '</time></figcaption>'
+            . '<div class="commentaire-corps"><blockquote dir="auto">' . nl2br(e($c['contenu'])) . '</blockquote>'
+            . ($pied !== '' ? '<p class="commentaire-pied">' . $pied . '</p>' : '') . '</div></figure>';
+    }
+
     /** Lien vers la fiche d'un projet */
     public static function lienProjet(array $p): string
     {

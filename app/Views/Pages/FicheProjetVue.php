@@ -186,14 +186,11 @@ final class FicheProjetVue extends View
     {
         $types = ['evaluation' => t('Commentaire d\'évaluateur'), 'recommandation' => t('Recommandation'), 'accompagnement' => t('Note d\'accompagnement')];
         ?>
-<section class="carte" id="commentaires">
+<section class="carte commentaires" id="commentaires">
   <h3><?= t('Commentaires et recommandations') ?></h3>
   <?php if (!$this->d['commentaires']): ?><p class="vide"><?= t('Aucun commentaire.') ?></p><?php endif; ?>
   <?php foreach ($this->d['commentaires'] as $c): ?>
-    <blockquote class="commentaire commentaire-<?= e($c['type']) ?>">
-      <p><?= nl2br(e($c['contenu'])) ?></p>
-      <footer><?= e($types[$c['type']]) ?> · <?= e($c['auteur']) ?> · <?= date_fr($c['cree_le']) ?></footer>
-    </blockquote>
+    <?= Composants::commentaire($c, $types[$c['type']]) ?>
   <?php endforeach; ?>
   <?php if ($this->d['peutGerer']): ?>
     <details class="ajout">
