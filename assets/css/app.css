@@ -240,6 +240,7 @@ h3 { font-size: 16px; line-height: 22px; letter-spacing: -0.005em; }
 .resume { margin: var(--espace-16) 0 0; color: var(--texte-secondaire); }
 details.ajout { margin-block-start: var(--espace-16); }
 details.ajout-compact { margin-block-start: var(--espace-8); font-size: 13px; }
+[data-si-champ] > .champ + .champ { margin-block-start: var(--espace-16); }
 .liste-documents + form { margin-block-start: var(--espace-16); }
 details > summary { cursor: pointer; color: var(--accent-defaut); font-weight: 500; }
 details[open] > summary { margin-block-end: var(--espace-16); }

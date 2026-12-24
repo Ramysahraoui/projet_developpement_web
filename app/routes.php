@@ -59,6 +59,7 @@ $routeur->get('/projets/{id}', 'ProjetController@fiche');
 $routeur->get('/projets/{id}/modifier', 'ProjetController@modifier');
 $routeur->post('/projets/{id}/modifier', 'ProjetController@mettreAJour');
 $routeur->post('/projets/{id}/statut', 'ProjetController@statut');
+$routeur->post('/projets/{id}/corriger-decision', 'ProjetController@corrigerDecision');
 $routeur->post('/projets/{id}/archiver', 'ProjetController@archiver');
 $routeur->post('/projets/{id}/desarchiver', 'ProjetController@desarchiver');
 $routeur->post('/projets/{id}/valider', 'ProjetController@valider');

@@ -6,6 +6,7 @@ use App\Core\Model;
 final class Projet extends Model
 {
     public const STATUTS = ['intention', 'draft', 'preparation', 'soumis', 'evaluation', 'accepte', 'refuse'];
+    public const DECISIONS = ['accepte', 'refuse'];
     public const NATURES = ['recherche', 'cooperation', 'mobilite', 'formation'];
     public const SOUMIS = "('soumis','evaluation','accepte','refuse')"; // projets effectivement soumis
 
@@ -246,7 +247,7 @@ final class Projet extends Model
     {
         $this->db->beginTransaction();
         $date ??= date('Y-m-d');
-        $decision = in_array($nouveau, ['accepte', 'refuse'], true);
+        $decision = in_array($nouveau, self::DECISIONS, true);
         $this->executer(
             'UPDATE projet SET statut = ?,
                     date_soumission = IF(? = "soumis", ?, date_soumission),
@@ -260,6 +261,25 @@ final class Projet extends Model
         $notifications = new Notification();
         if ($nouveau === 'soumis') $notifications->classer($p['id'], 'echeance');
         if ($decision) $notifications->decision($p['id'], $u['id'], $nouveau);
+        $this->db->commit();
+    }
+
+    /**
+     * Décision mal saisie, corrigée par le gestionnaire. L'ancienne reste dans l'historique avec le motif de la correction ;
+     * les causes de refus suivent la décision corrigée, pour que l'analyse des échecs reste juste.
+     */
+    public function corrigerDecision(array $p, string $decision, array $u, array $causes, string $precision, string $date, string $motif): void
+    {
+        $this->db->beginTransaction();
+        $this->executer('UPDATE projet SET statut = ?, date_decision = ?, decision_saisie_par = ? WHERE id = ?', [$decision, $date, $u['id'], $p['id']]);
+        $this->executer("DELETE FROM projet_cause WHERE projet_id = ? AND type = 'refus'", [$p['id']]);
+        if ($decision === 'refuse') $this->enregistrerCauses($p['id'], 'refus', $causes, $precision);
+        $this->journal($p['id'], $u['id'], 'decision', $motif, $p['statut'], $decision);
+        if ($decision !== $p['statut']) {
+            $notifications = new Notification();
+            $notifications->classer($p['id'], $p['statut']); // l'annonce erronée n'est plus à lire
+            $notifications->decision($p['id'], $u['id'], $decision);
+        }
         $this->db->commit();
     }
 

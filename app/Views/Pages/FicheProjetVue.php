@@ -43,6 +43,7 @@ final class FicheProjetVue extends View
     <div class="fiche-principale">
       <?php $this->informations(); ?>
       <?php if ($gerer && Projet::TRANSITIONS[$p['statut']]) $this->cycleDeVie(); ?>
+      <?php if ($gerer && $this->u['role'] === 'gestionnaire' && in_array($p['statut'], Projet::DECISIONS, true)) $this->correctionDecision(); ?>
       <?php $this->partenaires($gerer && $this->d['partenairesModifiables']); ?>
       <?php $this->documents($gerer); ?>
       <?php $this->commentaires($gerer); ?>
@@ -128,6 +129,34 @@ final class FicheProjetVue extends View
     </div>
     <div class="actions-formulaire pleine-largeur"><button class="bouton bouton-plein"><?= t('Enregistrer') ?></button></div>
   </form>
+</section>
+<?php
+    }
+
+    /** Gestionnaire : une décision saisie par erreur se corrige, avec un motif gardé dans l'historique. */
+    private function correctionDecision(): void
+    {
+        $p = $this->p;
+        $refus = array_filter($this->d['causes'], fn($c) => $c['type'] === 'refus');
+        ?>
+<section class="carte">
+  <h3><?= t('Décision du programme') ?></h3>
+  <p class="discret"><?= t(':statut le :date. Décision saisie par :nom.', ['statut' => t('statut.' . $p['statut']), 'date' => date_fr($p['date_decision']), 'nom' => $p['decision_par']]) ?></p>
+  <details class="ajout">
+    <summary><?= t('Corriger une erreur de saisie') ?></summary>
+    <form method="post" action="<?= url('/projets/' . $p['id'] . '/corriger-decision') ?>" class="formulaire grille-formulaire">
+      <?= Composants::csrf() ?>
+      <?= Composants::champ('select', 'decision', t('Décision'), $p['statut'], array_combine(Projet::DECISIONS, array_map(fn($s) => t('statut.' . $s), Projet::DECISIONS)), ['required' => true]) ?>
+      <?= Composants::champ('date', 'date', t('Date'), $p['date_decision'], [], ['required' => true, 'min' => $p['date_soumission'], 'max' => date('Y-m-d')]) ?>
+      <div class="pleine-largeur" data-si-champ="decision" data-si-valeurs="refuse">
+        <?= Composants::champ('cases', 'causes', t('Causes du refus'), array_column($refus, 'cause_id'), $this->ref['causes']) ?>
+        <?= Composants::champ('text', 'precision', t('Précision (retour du programme)'), array_values($refus)[0]['precision_cause'] ?? '', [], ['maxlength' => 255]) ?>
+      </div>
+      <div class="pleine-largeur"><?= Composants::champ('textarea', 'motif', t('Pourquoi cette correction ?'), '', [], ['required' => true, 'rows' => 2, 'maxlength' => Projet::MOTIF_MAX]) ?></div>
+      <p class="discret aide pleine-largeur"><?= t('La décision d\'origine et ce motif restent dans l\'historique du projet.') ?></p>
+      <div class="actions-formulaire pleine-largeur"><button class="bouton bouton-plein"><?= t('Corriger la décision') ?></button></div>
+    </form>
+  </details>
 </section>
 <?php
     }
@@ -244,6 +273,9 @@ final class FicheProjetVue extends View
     private function evenement(array $h): string
     {
         $statut = ['statut' => $h['nouveau_statut'] ? t('statut.' . $h['nouveau_statut']) : ''];
+        if ($h['action'] === 'decision' && in_array($h['ancien_statut'], Projet::DECISIONS, true)) {
+            return t('Décision corrigée : :statut (au lieu de :ancien). :motif', $statut + ['ancien' => t('statut.' . $h['ancien_statut']), 'motif' => $h['description']]);
+        }
         $texte = match ($h['action']) {
             'creation'   => t('Déclaré au statut « :statut »', $statut),
             'statut'     => t('Passage au statut « :statut »', $statut),

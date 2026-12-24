@@ -197,6 +197,8 @@ et les tuiles OpenStreetMap, ce qui demande une connexion internet pendant la d�
   notification) et un avis d'évaluateur. Seul un projet déclaré alors qu'il était déjà soumis accepte encore ses partenaires.
 - La date de soumission doit tomber pendant l'ouverture de l'appel. Si le programme reporte sa clôture, l'administrateur la
   change dans *Référentiels*.
+- La décision est saisie par le porteur, ou par le gestionnaire à sa place. Une erreur de saisie se corrige ensuite, par le
+  gestionnaire seulement et avec un motif : les deux décisions restent dans l'historique, les causes de refus suivent.
 - Rien n'est effacé : un projet ou un document retiré est archivé, et le retrait d'un partenaire reste dans l'historique.
 - ORCID vérifié avec sa clé de contrôle (ISO 7064 11,2), comme sur orcid.org.
 

@@ -265,21 +265,30 @@ final class ProjetController extends Controller
 
     // --- Cycle de vie -----------------------------------------------------------------------------
 
+    /** Une décision est datée après la soumission, et un refus a au moins une cause. */
+    private function erreurDecision(array $p, string $decision, array $causes, string $date): ?string
+    {
+        return match (true) {
+            $decision === 'refuse' && !$causes => t('Indiquez au moins une cause du refus.'),
+            !date_valide($date) || $date > date('Y-m-d') => t('Date invalide'),
+            $p['date_soumission'] && $date < $p['date_soumission'] => t('La décision ne peut pas précéder la soumission.'),
+            default => null,
+        };
+    }
+
     public function statut(string $id): void
     {
         $u = $this->exigerRole('porteur', 'gestionnaire');
         $p = $this->projet((int) $id, $u, true);
         $nouveau = $this->post('statut');
         $causes = $this->causesCochees();
-        $decision = in_array($nouveau, ['accepte', 'refuse'], true);
+        $decision = in_array($nouveau, Projet::DECISIONS, true);
         $date = $this->post('date') ?: date('Y-m-d'); // utile à la soumission et à la décision
         $erreur = match (true) {
             (bool) $p['archive'] => t('Projet archivé.'),
             !in_array($nouveau, Projet::TRANSITIONS[$p['statut']], true) => t('Ce changement de statut n\'est pas possible.'),
             $nouveau === 'soumis' && !$p['appel_id'] => t('Indiquez d\'abord l\'appel visé (modifier le projet).'),
-            $nouveau === 'refuse' && !$causes => t('Indiquez au moins une cause du refus.'),
-            $decision && (!date_valide($date) || $date > date('Y-m-d')) => t('Date invalide'),
-            $decision && $p['date_soumission'] && $date < $p['date_soumission'] => t('La décision ne peut pas précéder la soumission.'),
+            $decision => $this->erreurDecision($p, $nouveau, $causes, $date),
             $nouveau === 'soumis' => $this->erreurDateSoumission($date, $p),
             default => null,
         };
@@ -288,6 +297,32 @@ final class ProjetController extends Controller
         } else {
             $this->projets->changerStatut($p, $nouveau, $u, $causes, trim($this->post('precision')), $date);
             Session::flash('succes', t('Statut mis à jour : :statut.', ['statut' => t('statut.' . $nouveau)]));
+        }
+        $this->rediriger('/projets/' . $p['id']);
+    }
+
+    /** Gestionnaire seulement : le porteur déclare la décision une fois, son établissement corrige une erreur de saisie. */
+    public function corrigerDecision(string $id): void
+    {
+        $u = $this->exigerRole('gestionnaire');
+        $p = $this->projet((int) $id, $u, true);
+        $this->exigerActif($p);
+        $decision = $this->post('decision');
+        $causes = $this->causesCochees();
+        $date = $this->post('date');
+        $motif = trim($this->post('motif'));
+        $erreur = match (true) {
+            !in_array($p['statut'], Projet::DECISIONS, true) => t('Ce projet n\'a pas encore de décision.'),
+            !in_array($decision, Projet::DECISIONS, true) => t('Choisissez la décision du programme.'),
+            $motif === '' => t('Indiquez pourquoi la décision est corrigée.'),
+            mb_strlen($motif) > Projet::MOTIF_MAX => t('Motif trop long (:n caractères au plus).', ['n' => Projet::MOTIF_MAX]),
+            default => $this->erreurDecision($p, $decision, $causes, $date),
+        };
+        if ($erreur) {
+            Session::flash('erreur', $erreur);
+        } else {
+            $this->projets->corrigerDecision($p, $decision, $u, $causes, trim($this->post('precision')), $date, $motif);
+            Session::flash('succes', t('Décision corrigée : :statut.', ['statut' => t('statut.' . $decision)]));
         }
         $this->rediriger('/projets/' . $p['id']);
     }

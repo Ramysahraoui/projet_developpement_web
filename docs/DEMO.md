@@ -67,6 +67,8 @@ Compte `gestionnaire` / `gestionnaire` (Karim Haddad, USTHB).
    validation pour l'établissement.
 3. **Projets à accompagner** : intentions sans contact et projets sans suite depuis plus de
    30 jours. **Marquer contacté** : l'action entre dans l'historique du projet.
+4. **Corriger une erreur de saisie** : ouvrir « Télémédecine pour les wilayas du Grand Sud » (refusé). Le gestionnaire peut
+   corriger la décision avec un motif ; le porteur, lui, n'a pas ce formulaire.
 
 ## 4. Ministère : les 7 questions (5 min)
 
