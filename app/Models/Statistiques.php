@@ -100,17 +100,18 @@ final class Statistiques extends Model
     /** Comparaison par programme ou établissement : taux de refus et cause principale (libellé null : projets sans appel) */
     public function echecsPar(string $par): array
     {
+        $memePerimetre = str_replace('p.', 'p2.', $this->where); // la cause principale se calcule sur les mêmes projets que les totaux
         [$id, $libelle, $id2] = $par === 'programme' ? ['pr.id', 'pr.nom', 'pr2.id'] : ['e.id', 'e.sigle', 'e2.id'];
-        return $this->q("SELECT $libelle AS libelle, COUNT(*) AS total, SUM(p.statut = 'accepte') AS acceptes, SUM(p.statut = 'refuse') AS refuses,
+        return $this->lignes("SELECT $libelle AS libelle, COUNT(*) AS total, SUM(p.statut = 'accepte') AS acceptes, SUM(p.statut = 'refuse') AS refuses,
                                 SUM(p.archive = 1 AND p.statut NOT IN " . Projet::SOUMIS . ") AS abandons,
                                 (SELECT c.libelle FROM projet_cause pc JOIN cause_echec c ON c.id = pc.cause_id JOIN projet p2 ON p2.id = pc.projet_id
                                    LEFT JOIN appel a2 ON a2.id = p2.appel_id LEFT JOIN programme pr2 ON pr2.id = a2.programme_id
                                    JOIN etablissement e2 ON e2.id = p2.etablissement_id
-                                  WHERE $id2 <=> $id
+                                  WHERE $id2 <=> $id AND $memePerimetre
                                GROUP BY c.id, c.libelle ORDER BY COUNT(*) DESC, c.id LIMIT 1) AS cause_principale
                            FROM projet p JOIN etablissement e ON e.id = p.etablissement_id
                       LEFT JOIN appel a ON a.id = p.appel_id LEFT JOIN programme pr ON pr.id = a.programme_id
-                          WHERE {W} GROUP BY $id, $libelle ORDER BY refuses DESC, total DESC, libelle");
+                          WHERE $this->where GROUP BY $id, $libelle ORDER BY refuses DESC, total DESC, libelle", [...$this->params, ...$this->params]);
     }
 
     /** Besoins d'accompagnement exprimés par les porteurs */

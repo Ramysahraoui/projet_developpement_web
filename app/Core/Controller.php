@@ -35,6 +35,36 @@ abstract class Controller
         exit;
     }
 
+    /** Champ d'un formulaire : toujours une chaîne UTF-8 valide (vide s'il manque ou si on envoie un tableau à sa place). */
+    protected function post(string $cle): string
+    {
+        return is_string($_POST[$cle] ?? null) ? mb_scrub($_POST[$cle], 'UTF-8') : '';
+    }
+
+    /** Paramètre de l'adresse, avec la même garantie. */
+    protected function requete(string $cle): string
+    {
+        return is_string($_GET[$cle] ?? null) ? mb_scrub($_GET[$cle], 'UTF-8') : '';
+    }
+
+    /** Page demandée d'une liste (bornée : un nombre démesuré ferait échouer la requête SQL). */
+    protected function numeroPage(): int
+    {
+        return min(max(1, (int) $this->requete('page')), 100000);
+    }
+
+    /**
+     * Libellés de référence stockés en français (causes, besoins, pays, régions) : écrits dans la langue de l'interface avant
+     * d'être donnés à la vue. $champs : noms des champs à traduire, à n'importe quel niveau ; « A, B » est traduit mot par mot.
+     */
+    protected function traduire(array $donnees, string ...$champs): array
+    {
+        array_walk_recursive($donnees, function (&$v, $cle) use ($champs) {
+            if (is_string($v) && in_array($cle, $champs, true)) $v = implode(', ', array_map(t(...), explode(', ', $v)));
+        });
+        return $donnees;
+    }
+
     protected function estAjax(): bool
     {
         return ($_SERVER['HTTP_X_REQUESTED_WITH'] ?? '') === 'XMLHttpRequest';

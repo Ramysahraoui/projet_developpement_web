@@ -5,6 +5,12 @@ use App\Core\Model;
 
 final class Utilisateur extends Model
 {
+    /**
+     * Coût bcrypt fixé ici, et non laissé au réglage de PHP (10 jusqu'à la 8.3, 12 ensuite) : il doit rester égal à celui de
+     * AuthController::EMPREINTE_FACTICE, sinon la durée de réponse dirait si un identifiant existe.
+     */
+    private const COUT_EMPREINTE = 10;
+
     private const CHAMPS = 'u.*, e.sigle AS etablissement, pr.photo';
     private const DEPUIS = 'FROM utilisateur u LEFT JOIN etablissement e ON e.id = u.etablissement_id LEFT JOIN profil pr ON pr.utilisateur_id = u.id';
 
@@ -54,7 +60,7 @@ final class Utilisateur extends Model
         $id = $this->executer(
             'INSERT INTO utilisateur (login, email, mot_de_passe, nom, prenom, role, etablissement_id, email_verifie, jeton_confirmation, fournisseur_identite, nin)
              VALUES (?, ?, ?, ?, ?, "porteur", ?, ?, ?, ?, ?)',
-            [$d['login'], strtolower($d['email']), password_hash($d['mot_de_passe'], PASSWORD_DEFAULT), $d['nom'], $d['prenom'],
+            [$d['login'], strtolower($d['email']), password_hash($d['mot_de_passe'], PASSWORD_BCRYPT, ['cost' => self::COUT_EMPREINTE]), $d['nom'], $d['prenom'],
              $d['etablissement_id'], $nin ? 1 : 0, $jeton, $nin ? 'dzds' : 'local', $nin]
         );
         return [$id, $jeton];

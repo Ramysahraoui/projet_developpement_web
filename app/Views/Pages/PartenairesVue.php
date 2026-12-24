@@ -21,7 +21,7 @@ final class PartenairesVue extends View
         'programme' => [t('Programme'), $this->ref['programmes']], 'etablissement' => [t('Établissement'), $this->ref['etablissements']],
         'annee' => [t('Année'), $this->ref['annees']]], $this->f, '#resultats-partenaires') ?>
 </section>
-<div id="resultats-partenaires"><?= $this->resultats() ?></div>
+<div id="resultats-partenaires" class="pile"><?= $this->resultats() ?></div>
 <?php
     }
 

@@ -85,6 +85,13 @@ function asset(string $fichier): string
     return BASE_URL . '/assets/' . $fichier . (is_file($chemin) ? '?v=' . filemtime($chemin) : '');
 }
 
+/** Vrai pour une date réelle au format AAAA-MM-JJ, seul format accepté par la base (« demain » ou 2026-02-31 : faux). */
+function date_valide(?string $date): bool
+{
+    $d = DateTimeImmutable::createFromFormat('!Y-m-d', (string) $date);
+    return $d && $d->format('Y-m-d') === $date && $date >= '2000-01-01' && $date <= '2100-12-31';
+}
+
 /** 2026-12-11 → 11/12/2026 */
 function date_fr(?string $date): string
 {

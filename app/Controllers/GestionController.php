@@ -19,7 +19,7 @@ final class GestionController extends Controller
     public function reglage(): void
     {
         $u = $this->exigerRole('gestionnaire');
-        (new Referentiel())->reglerValidation((int) $u['etablissement_id'], ($_POST['validation_requise'] ?? '') === '1');
+        (new Referentiel())->reglerValidation((int) $u['etablissement_id'], $this->post('validation_requise') === '1');
         Session::flash('succes', t('Réglage enregistré.'));
         $this->rediriger('/validations');
     }
@@ -29,6 +29,6 @@ final class GestionController extends Controller
         $u = $this->exigerRole('gestionnaire', 'ministere', 'admin');
         $projets = new Projet();
         $profils = new Profil();
-        (new AccompagnementVue($u, $profils->marquerPorteurs($u, $projets->aAccompagner($u)), $profils->marquerPorteurs($u, $projets->echeancesProches($u))))->afficher();
+        (new AccompagnementVue($u, $this->traduire($profils->marquerPorteurs($u, $projets->aAccompagner($u)), 'besoins'), $profils->marquerPorteurs($u, $projets->echeancesProches($u))))->afficher();
     }
 }

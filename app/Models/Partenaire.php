@@ -7,7 +7,7 @@ use App\Core\Model;
 final class Partenaire extends Model
 {
     /** Projets pris en compte : non archivés et visibles au niveau national */
-    private const PROJET_VISIBLE = "p.archive = 0 AND p.validation IN ('non_requise','validee')";
+    private const PROJET_VISIBLE = 'p.archive = 0 AND ' . Projet::VALIDEES;
 
     /** Filtres : pays, continent, programme, établissement, année (période) */
     private function conditions(array $f): array
@@ -103,7 +103,7 @@ final class Partenaire extends Model
                                      GROUP_CONCAT(DISTINCT e.sigle SEPARATOR ', ') AS etablissements
                                 FROM partenaire pa JOIN pays py ON py.code = pa.pays_code
                                 JOIN projet_partenaire pp ON pp.partenaire_id = pa.id
-                                JOIN projet p2 ON p2.id = pp.projet_id AND p2.statut = 'accepte'
+                                JOIN projet p2 ON p2.id = pp.projet_id AND p2.statut = 'accepte' AND p2.validation IN ('non_requise','validee')
                                 JOIN appel a ON a.id = p2.appel_id AND a.programme_id = ?
                                 JOIN etablissement e ON e.id = p2.etablissement_id
                                WHERE p2.etablissement_id <> ? AND pa.archive = 0

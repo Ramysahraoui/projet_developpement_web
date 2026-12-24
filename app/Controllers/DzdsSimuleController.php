@@ -11,10 +11,9 @@ final class DzdsSimuleController extends Controller
     /** Vérifie la demande comme le ferait le portail : client connu, retour vers ce même site. */
     private function demande(): array
     {
-        $d = [
-            'client_id' => (string) ($_REQUEST['client_id'] ?? ''), 'redirect_uri' => (string) ($_REQUEST['redirect_uri'] ?? ''),
-            'state' => (string) ($_REQUEST['state'] ?? ''), 'scope' => (string) ($_REQUEST['scope'] ?? ''),
-        ];
+        // L'écran d'autorisation reçoit la demande dans l'adresse, puis la renvoie dans son formulaire
+        $lire = fn(string $c) => $this->requete($c) ?: $this->post($c);
+        $d = ['client_id' => $lire('client_id'), 'redirect_uri' => $lire('redirect_uri'), 'state' => $lire('state'), 'scope' => $lire('scope')];
         if ($d['client_id'] !== DzdsSimule::CLIENT_ID || $d['redirect_uri'] !== url('/connexion/dzds/retour') || $d['state'] === '') {
             http_response_code(400);
             exit('Requête d\'autorisation invalide.');
@@ -33,8 +32,8 @@ final class DzdsSimuleController extends Controller
         $d = $this->demande();
         $params = ['state' => $d['state']];
         $portail = new DzdsSimule();
-        $id = (int) ($_POST['identite'] ?? 0);
-        if (($_POST['decision'] ?? '') === 'autoriser' && in_array($id, array_map('intval', array_column($portail->identites(), 'id')), true)) {
+        $id = (int) $this->post('identite');
+        if ($this->post('decision') === 'autoriser' && in_array($id, array_map('intval', array_column($portail->identites(), 'id')), true)) {
             $params['code'] = $portail->delivrerCode($id);
         } else {
             $params['error'] = 'access_denied';

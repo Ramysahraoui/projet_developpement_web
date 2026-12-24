@@ -25,9 +25,9 @@ final class AdminController extends Controller
     public function role(string $id): void
     {
         $this->pasSoiMeme($this->exigerRole('admin'), $id);
-        $role = (string) ($_POST['role'] ?? '');
-        $etab = (int) ($_POST['etablissement_id'] ?? 0) ?: null;
-        if (!in_array($role, ['porteur', 'gestionnaire', 'ministere', 'admin'], true) || (in_array($role, ['porteur', 'gestionnaire'], true) && !$etab)) {
+        $role = $this->post('role');
+        $etab = (int) $this->post('etablissement_id') ?: null;
+        if (!in_array($role, ['porteur', 'gestionnaire', 'ministere', 'admin'], true) || (in_array($role, ['porteur', 'gestionnaire'], true) && !isset((new Referentiel())->etablissements()[(int) $etab]))) {
             Session::flash('erreur', t('Un porteur ou un gestionnaire doit avoir un établissement.'));
         } else {
             (new Utilisateur())->modifierRole((int) $id, $role, in_array($role, ['porteur', 'gestionnaire'], true) ? $etab : null);
@@ -63,7 +63,7 @@ final class AdminController extends Controller
     {
         $this->exigerRole('admin');
         $journal = new JournalConnexion();
-        $f = ['evenement' => (string) ($_GET['evenement'] ?? ''), 'q' => trim((string) ($_GET['q'] ?? ''))];
+        $f = ['evenement' => $this->requete('evenement'), 'q' => trim($this->requete('q'))];
         (new JournalConnexionsVue($journal->lister($f), $journal->resume24h(), $f))->afficher();
     }
 
@@ -77,13 +77,13 @@ final class AdminController extends Controller
     public function programme(): void
     {
         $this->exigerRole('admin');
-        $nom = trim((string) ($_POST['nom'] ?? ''));
-        $organisme = trim((string) ($_POST['organisme'] ?? ''));
+        $nom = mb_substr(trim($this->post('nom')), 0, 100);
+        $organisme = mb_substr(trim($this->post('organisme')), 0, 150);
         if ($nom === '' || $organisme === '') {
             Session::flash('erreur', t('Nom et organisme sont obligatoires.'));
         } else {
             try {
-                (new Referentiel())->creerProgramme($nom, $organisme, trim((string) ($_POST['description'] ?? '')));
+                (new Referentiel())->creerProgramme($nom, $organisme, mb_substr(trim($this->post('description')), 0, 255));
                 Session::flash('succes', t('Programme ajouté.'));
             } catch (\PDOException) {
                 Session::flash('erreur', t('Ce programme existe déjà.'));
@@ -96,16 +96,17 @@ final class AdminController extends Controller
     {
         $this->exigerRole('admin');
         $ref = new Referentiel();
-        $n = fn($c) => ($v = trim((string) ($_POST[$c] ?? ''))) === '' ? null : $v;
+        $n = fn($c) => ($v = trim($this->post($c))) === '' ? null : $v;
+        $borne = fn($c) => min(max(0, (int) $this->post($c)), 50);
         $d = [
-            'programme_id' => (int) ($_POST['programme_id'] ?? 0), 'intitule' => $n('intitule'),
+            'programme_id' => (int) $this->post('programme_id'), 'intitule' => mb_substr((string) $n('intitule'), 0, 150),
             'date_ouverture' => $n('date_ouverture'), 'date_cloture' => $n('date_cloture'),
             'budget_requis' => ($_POST['budget_requis'] ?? '1') === '1' ? 1 : 0, 'budget_max' => $n('budget_max'),
-            'partenaires_min' => (int) ($_POST['partenaires_min'] ?? 0), 'pays_min' => (int) ($_POST['pays_min'] ?? 0), 'duree_max_mois' => $n('duree_max_mois'),
+            'partenaires_min' => $borne('partenaires_min'), 'pays_min' => $borne('pays_min'), 'duree_max_mois' => $n('duree_max_mois'),
         ];
-        if (!isset($ref->programmes()[$d['programme_id']]) || !$d['intitule'] || !strtotime((string) $d['date_ouverture'])
-            || !strtotime((string) $d['date_cloture']) || $d['date_cloture'] < $d['date_ouverture']
-            || ($d['budget_max'] !== null && !is_numeric($d['budget_max'])) || ($d['duree_max_mois'] !== null && !ctype_digit($d['duree_max_mois']))) {
+        if (!isset($ref->programmes()[$d['programme_id']]) || !$d['intitule'] || !date_valide($d['date_ouverture'])
+            || !date_valide($d['date_cloture']) || $d['date_cloture'] < $d['date_ouverture']
+            || ($d['budget_max'] !== null && (!is_numeric($d['budget_max']) || $d['budget_max'] < 0 || $d['budget_max'] >= 1e12)) || ($d['duree_max_mois'] !== null && (!ctype_digit($d['duree_max_mois']) || $d['duree_max_mois'] > 120))) {
             Session::flash('erreur', t('Appel incomplet : programme, intitulé et dates (clôture après ouverture) sont obligatoires.'));
         } else {
             if (!$d['budget_requis']) $d['budget_max'] = null;

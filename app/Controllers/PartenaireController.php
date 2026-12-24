@@ -12,11 +12,12 @@ final class PartenaireController extends Controller
     {
         $this->exigerRole('ministere', 'admin', 'gestionnaire');
         $cles = ['q', 'pays', 'continent', 'programme', 'etablissement', 'annee'];
-        $f = array_map(fn($c) => is_string($_GET[$c] ?? null) ? trim($_GET[$c]) : '', array_combine($cles, $cles));
+        $f = array_map(fn($c) => trim($this->requete($c)), array_combine($cles, $cles));
         $partenaires = new Partenaire();
         $ref = new Referentiel();
-        $vue = new PartenairesVue($partenaires->lister($f), $partenaires->parPays($f), $partenaires->parPays($f, 'continent'), $f, [
-            'continents' => $ref->continents(), 'pays' => $ref->pays(), 'programmes' => $ref->programmes(),
+        $vue = new PartenairesVue($this->traduire($partenaires->lister($f), 'pays', 'continent'), $this->traduire($partenaires->parPays($f), 'libelle'),
+            $this->traduire($partenaires->parPays($f, 'continent'), 'libelle'), $f, [
+            'continents' => array_map(t(...), $ref->continents()), 'pays' => array_map(t(...), $ref->pays()), 'programmes' => $ref->programmes(),
             'etablissements' => $ref->etablissements(), 'annees' => $ref->annees(),
         ]);
         if ($this->estAjax()) {
@@ -39,7 +40,7 @@ final class PartenaireController extends Controller
         // Tous les projets communs sont listés, mais seul un projet que l'utilisateur peut ouvrir porte un lien
         $projets = new Projet();
         $liste = array_map(fn($p) => $p + ['ouvrable' => $projets->peutVoir($u, $p)], $partenaires->projets($pa['id']));
-        (new FichePartenaireVue($pa, (new Profil())->marquerPorteurs($u, $liste), $u['role'] !== 'porteur'))->afficher();
+        (new FichePartenaireVue($this->traduire($pa, 'pays', 'continent'), (new Profil())->marquerPorteurs($u, $liste), $u['role'] !== 'porteur'))->afficher();
     }
 
     public function carte(): void
@@ -52,6 +53,8 @@ final class PartenaireController extends Controller
     public function donneesCarte(): void
     {
         $this->exigerRole('ministere', 'admin', 'gestionnaire');
-        $this->json((new Partenaire())->carte());
+        $donnees = (new Partenaire())->carte();
+        $donnees['pays'] = $this->traduire($donnees['pays'], 'nom'); // le continent reste la clé utilisée par carte.js
+        $this->json($donnees);
     }
 }

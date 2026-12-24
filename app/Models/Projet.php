@@ -12,6 +12,9 @@ final class Projet extends Model
     /** Statuts modifiables : une fois soumis, le projet n'est plus modifiable (seule la suite du cycle de vie). */
     public const MODIFIABLES = ['intention', 'draft', 'preparation'];
 
+    /** Déclarations visibles au niveau national (ministère, administrateur, statistiques, partenaires) */
+    public const VALIDEES = "p.validation IN ('non_requise','validee')";
+
     /** Transitions autorisées du cycle de vie */
     public const TRANSITIONS = [
         'intention'   => ['draft', 'preparation', 'soumis'],
@@ -44,7 +47,7 @@ final class Projet extends Model
         return match ($u['role']) {
             'porteur'      => ['p.porteur_id = ?', [$u['id']]],
             'gestionnaire' => ['p.etablissement_id = ?', [$u['etablissement_id']]],
-            default        => ["p.validation IN ('non_requise','validee')", []],
+            default        => [self::VALIDEES, []],
         };
     }
 
@@ -53,7 +56,7 @@ final class Projet extends Model
         return match ($u['role']) {
             'porteur'      => (int) $p['porteur_id'] === $u['id'],
             'gestionnaire' => (int) $p['etablissement_id'] === (int) $u['etablissement_id'],
-            default        => true,
+            default        => in_array($p['validation'], ['non_requise', 'validee'], true), // mêmes projets que dans les listes
         };
     }
 
@@ -163,8 +166,8 @@ final class Projet extends Model
 
     // --- Écritures --------------------------------------------------------------------------
 
-    /** Ligne d'historique (fiche projet : frise d'avancement). */
     /**
+     * Ligne d'historique (fiche projet : frise d'avancement).
      * Historique indépendant de la langue : la vue compose la phrase dans la langue de celui qui lit.
      * $description : pour un changement de statut, rien (les statuts sont dans leurs colonnes) ; pour un document ou un
      * partenaire, son nom ; sinon le texte français de référence, qui est aussi la clé de traduction.
@@ -240,6 +243,8 @@ final class Projet extends Model
     public function desarchiver(array $p, array $u): void
     {
         $this->executer('UPDATE projet SET archive = 0 WHERE id = ?', [$p['id']]);
+        // Le projet repart : ses causes d'abandon ne comptent plus dans l'analyse des échecs (un refus, lui, reste)
+        $this->executer("DELETE FROM projet_cause WHERE projet_id = ? AND type <> 'refus'", [$p['id']]);
         $this->journal($p['id'], $u['id'], 'archivage', 'Projet sorti des archives');
     }
 
@@ -256,6 +261,12 @@ final class Projet extends Model
     {
         $this->executer('UPDATE projet SET validation = ? WHERE id = ?', [$accepte ? 'validee' : 'rejetee', $p['id']]);
         $this->journal($p['id'], $u['id'], 'validation', $accepte ? 'Déclaration validée par le gestionnaire' : 'Déclaration rejetée par le gestionnaire');
+    }
+
+    public function redemanderValidation(array $p, array $u): void
+    {
+        $this->executer("UPDATE projet SET validation = 'en_attente' WHERE id = ?", [$p['id']]);
+        $this->journal($p['id'], $u['id'], 'validation', 'Déclaration renvoyée pour validation');
     }
 
     public function marquerContacte(array $p, array $u): void
@@ -366,10 +377,10 @@ final class Projet extends Model
     {
         if (!$p['programme_id']) return null;
         $r = $this->ligne("SELECT SUM(p.statut = 'refuse') AS refus, SUM(p.statut IN ('accepte','refuse')) AS decisions
-                             FROM projet p JOIN appel a ON a.id = p.appel_id WHERE a.programme_id = ? AND p.id <> ?", [$p['programme_id'], $p['id']]);
+                             FROM projet p JOIN appel a ON a.id = p.appel_id WHERE a.programme_id = ? AND p.id <> ? AND " . self::VALIDEES, [$p['programme_id'], $p['id']]);
         $cause = $this->ligne("SELECT c.libelle, COUNT(*) AS n FROM projet_cause pc JOIN cause_echec c ON c.id = pc.cause_id
                                  JOIN projet p ON p.id = pc.projet_id JOIN appel a ON a.id = p.appel_id
-                                WHERE a.programme_id = ? AND pc.type = 'refus' GROUP BY c.id, c.libelle ORDER BY n DESC, c.id LIMIT 1", [$p['programme_id']]);
+                                WHERE a.programme_id = ? AND pc.type = 'refus' AND " . self::VALIDEES . " GROUP BY c.id, c.libelle ORDER BY n DESC, c.id LIMIT 1", [$p['programme_id']]);
         return ['refus' => (int) $r['refus'], 'decisions' => (int) $r['decisions'], 'cause' => $cause['libelle'] ?? null];
     }
 

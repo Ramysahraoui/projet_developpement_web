@@ -63,6 +63,13 @@ final class FicheProjetVue extends View
           </div>
         </section>
       <?php endif; ?>
+      <?php if ($gerer && $p['validation'] === 'rejetee'): ?>
+        <section class="carte">
+          <h3><?= t('Déclaration rejetée par l\'établissement') ?></h3>
+          <p class="discret"><?= t('Corrigez les informations du projet, puis renvoyez la déclaration.') ?></p>
+          <?= Composants::action('/projets/' . $p['id'] . '/redemander-validation', t('Redemander la validation'), 'bouton bouton-plein') ?>
+        </section>
+      <?php endif; ?>
       <?php if ($this->d['peutGerer']) $this->archivage(); ?>
     </aside>
   </div>
@@ -161,7 +168,7 @@ final class FicheProjetVue extends View
   <ul class="liste-documents">
     <?php foreach ($this->d['documents'] as $doc): ?>
       <li><a href="<?= url('/documents/' . $doc['id']) ?>"><?= e($doc['nom']) ?></a>
-        <small><?= max(1, (int) round($doc['taille'] / 1024)) ?> Ko · <?= date_fr($doc['cree_le']) ?></small></li>
+        <small><?= max(1, (int) round($doc['taille'] / 1024)) ?> <?= t('Ko') ?> · <?= date_fr($doc['cree_le']) ?></small></li>
     <?php endforeach; ?>
   </ul>
   <?php if ($gerer): ?>

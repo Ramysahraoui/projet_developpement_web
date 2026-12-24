@@ -27,11 +27,10 @@ final class Referentiel extends Model
     }
 
     /** Appels ouverts (pour déclarer un projet) : en cours d'abord, puis les autres de l'année */
-    public function appelsOptions(): array
+    public function appelsDeclarables(): array
     {
-        return $this->options("SELECT a.id, CONCAT(a.intitule, IF(a.date_cloture < CURDATE(), ' (clos)', CONCAT(' · clôture ', DATE_FORMAT(a.date_cloture, '%d/%m/%Y')))) AS libelle
-                                 FROM appel a WHERE a.archive = 0 AND a.annee >= YEAR(CURDATE()) - 1
-                             ORDER BY a.date_cloture < CURDATE(), a.date_cloture, a.id");
+        return $this->lignes('SELECT a.id, a.intitule, a.date_cloture FROM appel a WHERE a.archive = 0 AND a.annee >= YEAR(CURDATE()) - 1
+                             ORDER BY a.date_cloture < CURDATE(), a.date_cloture, a.id');
     }
 
     public function appelsEnCours(): array

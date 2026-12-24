@@ -980,8 +980,8 @@ select { text-overflow: ellipsis; white-space: nowrap; overflow: hidden; }
 @supports (appearance: base-select) {
   select, ::picker(select) { appearance: base-select; }
   /* Un choix trop long s'efface avant la flèche au lieu de passer dessous */
-  select { display: inline-block; position: relative; align-content: center; padding-inline-end: 40px; overflow: hidden; white-space: nowrap; cursor: pointer; }
-  select::after { content: ""; position: absolute; inset-block: 0; inset-inline-end: 0; inline-size: 60px; background: linear-gradient(to left, #fff 65%, rgb(255 255 255 / 0)); }
+  select { display: inline-block; position: relative; align-content: center; padding-inline-end: 44px; overflow: hidden; white-space: nowrap; cursor: pointer; }
+  select::after { content: ""; position: absolute; inset-block: 0; inset-inline-end: 0; inline-size: 44px; background: linear-gradient(to left, #fff 65%, rgb(255 255 255 / 0)); }
   [dir="rtl"] select::after { background: linear-gradient(to right, #fff 65%, rgb(255 255 255 / 0)); }
   select::picker-icon { content: ""; position: absolute; z-index: 1; inset-inline-end: 18px; inset-block-start: calc(50% - 5px); inline-size: 10px; block-size: 10px; color: var(--accent-defaut);
     border: solid currentColor; border-width: 0 2px 2px 0; transform: translateY(-2px) rotate(45deg); transition: transform 300ms var(--ressort); }

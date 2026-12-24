@@ -28,14 +28,14 @@ final class ProfilController extends Controller
     {
         $u = $this->exigerRole();
         $profils = new Profil();
-        $txt = fn(string $c, int $max) => ($v = trim((string) ($_POST[$c] ?? ''))) === '' ? null : mb_substr(preg_replace('/\s+/u', ' ', $v), 0, $max);
+        $txt = fn(string $c, int $max) => ($v = trim($this->post($c))) === '' ? null : mb_substr(preg_replace('/\s+/u', ' ', $v), 0, $max);
         $d = [
-            'grade' => in_array($_POST['grade'] ?? '', Profil::GRADES, true) ? $_POST['grade'] : null,
+            'grade' => in_array($this->post('grade'), Profil::GRADES, true) ? $this->post('grade') : null,
             'fonction' => $txt('fonction', 120), 'laboratoire' => $txt('laboratoire', 150), 'domaines' => $txt('domaines', 255),
             'orcid' => $txt('orcid', 19) ? strtoupper($txt('orcid', 19)) : null, 'langues' => $txt('langues', 120),
             'telephone' => $txt('telephone', 20),
             // La présentation garde ses retours à la ligne
-            'presentation' => ($v = trim((string) ($_POST['presentation'] ?? ''))) === '' ? null : mb_substr($v, 0, 600),
+            'presentation' => ($v = trim($this->post('presentation'))) === '' ? null : mb_substr($v, 0, 600),
         ];
         $erreurs = [];
         if ($d['orcid'] !== null && !Profil::orcidValide($d['orcid'])) $erreurs['orcid'] = t('Identifiant ORCID invalide (format 0000-0000-0000-0000, clé de contrôle comprise).');

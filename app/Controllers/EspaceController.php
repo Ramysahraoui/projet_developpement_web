@@ -13,8 +13,8 @@ final class EspaceController extends Controller
         $u = $this->exigerRole();
         $projets = new Projet();
         $profils = new Profil();
-        $filtres = ['statut' => (string) ($_GET['statut'] ?? ''), 'q' => trim((string) ($_GET['q'] ?? '')), 'clos' => '1'];
-        $page = max(1, (int) ($_GET['page'] ?? 1));
+        $filtres = ['statut' => $this->requete('statut'), 'q' => trim($this->requete('q')), 'clos' => '1'];
+        $page = $this->numeroPage();
         [$lignes, $total] = $projets->lister($u, $filtres, $page, config('par_page'));
 
         $vue = new EspaceVue($u, $projets->compterParStatut($u), $profils->marquerPorteurs($u, $lignes), $total, $page, $filtres, $projets->echeancesProches($u),

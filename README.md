@@ -109,7 +109,7 @@ stockage/                documents des projets, photos de profil, emails de dém
 |---|---|
 | Comptes | inscription avec confirmation par email (lien affiché en démo, purge à 24 h), connexion locale ou DZDS simulé |
 | Projets (§1, §2) | déclaration à n'importe quel stade, fiche, statuts et décisions, causes, partenaires, documents, commentaires, archivage, historique |
-| Établissement | validation des déclarations (activable), saisie pour un porteur, projets à accompagner |
+| Établissement | validation des déclarations (activable ; une déclaration rejetée se corrige et se renvoie), saisie pour un porteur, projets à accompagner |
 | Tableau national (§3) | recherche, filtres Ajax combinés, appels en cours d'abord, export CSV |
 | Tableau de bord (§4) | indicateurs, taux, pipeline, camembert, courbe, répartitions |
 | Échecs (§5) | causes, comparaisons, besoins, commentaires des évaluateurs |
@@ -175,7 +175,9 @@ et les tuiles OpenStreetMap, ce qui demande une connexion internet pendant la d�
 - Photo : vraie image vérifiée (JPEG, PNG, WebP, 3 Mo), recadrée en carré de 400 px et ré-encodée en JPEG :
   métadonnées (position GPS) et contenu caché effacés. Stockée dans `stockage/profils/`, servie avec contrôle d'accès.
 - Qui voit quel profil : soi-même ; ministère et administrateur, tout le monde ; gestionnaire, les comptes de son
-  établissement ; porteur, ses interlocuteurs (gestionnaires de son établissement).
+  établissement ; porteur, ses interlocuteurs (gestionnaires de son établissement). Consultation seule : le nom d'un
+  porteur mène à son profil dans les listes, et l'administrateur y voit aussi l'état du compte.
+- Une déclaration non validée reste entre le porteur et son établissement : ni le ministère ni l'administrateur ne l'ouvrent.
 - ORCID vérifié avec sa clé de contrôle (ISO 7064 11,2), comme sur orcid.org.
 
 **Mise à jour d'un site déjà en ligne** : importer une fois, dans l'ordre, `database/securite.sql` (table

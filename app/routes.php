@@ -51,6 +51,7 @@ $routeur->post('/projets/{id}/statut', 'ProjetController@statut');
 $routeur->post('/projets/{id}/archiver', 'ProjetController@archiver');
 $routeur->post('/projets/{id}/desarchiver', 'ProjetController@desarchiver');
 $routeur->post('/projets/{id}/valider', 'ProjetController@valider');
+$routeur->post('/projets/{id}/redemander-validation', 'ProjetController@redemanderValidation');
 $routeur->post('/projets/{id}/contacte', 'ProjetController@contacter');
 $routeur->post('/projets/{id}/partenaires', 'ProjetController@partenaire');
 $routeur->post('/projets/{id}/documents', 'ProjetController@document');

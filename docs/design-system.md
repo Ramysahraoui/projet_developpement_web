@@ -16,20 +16,20 @@ pas de dégradés ni d'ombres colorées, libellés courts sans point final.
 
 ## Typographie
 
-Une seule famille, Inter, la plus proche de la police système d'Apple ; Noto Sans Arabic pour
+Une seule famille, Google Sans Flex (copie locale) ; Noto Sans Arabic pour
 l'arabe. La hiérarchie vient de la taille, de la graisse et de l'interligne ensemble.
 
 | Style | Police | Taille / interligne | Interlettrage |
 |---|---|---|---|
-| Titre/Affichage | Inter Semi Bold | 32 / 36 | −2 % |
-| Chiffre/KPI | Inter Semi Bold (chiffres tabulaires) | 28 / 32 | −2 % |
-| Titre/H1 | Inter Semi Bold | 24 / 30 | −1,5 % |
-| Titre/H2 | Inter Semi Bold | 20 / 26 | −1 % |
-| Titre/H3 | Inter Semi Bold | 16 / 22 | −0,5 % |
-| Texte/Corps | Inter Regular | 14 / 20 | 0 |
-| Texte/Corps fort | Inter Medium | 14 / 20 | 0 |
-| Texte/Libellé | Inter Medium | 13 / 18 | +0,5 % |
-| Texte/Petit | Inter Regular | 12 / 16 | +1 % |
+| Titre/Affichage | Google Sans Flex Semi Bold | 32 / 36 | −2 % |
+| Chiffre/KPI | Google Sans Flex Semi Bold (chiffres tabulaires) | 28 / 32 | −2 % |
+| Titre/H1 | Google Sans Flex Semi Bold | 24 / 30 | −1,5 % |
+| Titre/H2 | Google Sans Flex Semi Bold | 20 / 26 | −1 % |
+| Titre/H3 | Google Sans Flex Semi Bold | 16 / 22 | −0,5 % |
+| Texte/Corps | Google Sans Flex Regular | 14 / 20 | 0 |
+| Texte/Corps fort | Google Sans Flex Medium | 14 / 20 | 0 |
+| Texte/Libellé | Google Sans Flex Medium | 13 / 18 | +0,5 % |
+| Texte/Petit | Google Sans Flex Regular | 12 / 16 | +1 % |
 | Arabe/Corps | Noto Sans Arabic Regular | 15 / 24 | 0 |
 
 L'interlettrage dépend de la taille (passe « apple-design », d'après *The Details of UI
@@ -141,7 +141,8 @@ L'arabe, écriture liée, reste toujours à 0. Cette règle remplace celle de la
 | Composant | Variantes |
 |---|---|
 | Bouton | Type : Primaire, Secondaire, Discret, Danger × État : Défaut, Survol, Désactivé |
-| Badge de statut | Les 8 statuts (pastille colorée + texte neutre) |
+| Badge de statut | Les 8 statuts (étiquette teintée, texte de la même couleur en plus foncé ; pas de point coloré) |
+| Lien dans une liste | Texte noir au repos, vert et souligné au survol et au focus clavier |
 | Échéance | Urgence : Normale, Proche (≤ 7 j), Dépassée |
 | Champ | État : Défaut, Focus, Erreur |
 | Carte indicateur | Tendance : Hausse, Baisse, Stable |
