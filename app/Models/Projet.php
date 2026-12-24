@@ -175,7 +175,7 @@ final class Projet extends Model
     public function journal(int $projetId, int $userId, string $action, string $description = '', ?string $ancien = null, ?string $nouveau = null): void
     {
         $this->executer('INSERT INTO historique_projet (projet_id, utilisateur_id, action, ancien_statut, nouveau_statut, description) VALUES (?, ?, ?, ?, ?, ?)',
-            [$projetId, $userId, $action, $ancien, $nouveau, mb_substr($description, 0, 255)]);
+            [$projetId, $userId, $action, $ancien, $nouveau, mb_substr($description, 0, 500)]);
     }
 
     /** $d : champs validés par le contrôleur. Le porteur est l'utilisateur, sauf saisie par le gestionnaire. */
@@ -193,6 +193,7 @@ final class Projet extends Model
         );
         $this->enregistrerBesoins($id, $d['besoins']);
         $this->journal($id, $u['id'], 'creation', '', null, $statut);
+        if ($validationRequise && $u['role'] === 'porteur') (new Notification())->declarationAValider($id, $u['id']);
         $this->db->commit();
         return $id;
     }
@@ -227,6 +228,9 @@ final class Projet extends Model
         );
         if ($nouveau === 'refuse') $this->enregistrerCauses($p['id'], 'refus', $causes, $precision);
         $this->journal($p['id'], $u['id'], $decision ? 'decision' : 'statut', '', $p['statut'], $nouveau);
+        $notifications = new Notification();
+        if ($nouveau === 'soumis') $notifications->classer($p['id'], 'echeance');
+        if ($decision) $notifications->decision($p['id'], $u['id'], $nouveau);
         $this->db->commit();
     }
 
@@ -237,6 +241,7 @@ final class Projet extends Model
         $this->executer('UPDATE projet SET archive = 1 WHERE id = ?', [$p['id']]);
         if ($causes) $this->enregistrerCauses($p['id'], $type, $causes, $precision);
         $this->journal($p['id'], $u['id'], 'archivage', !$causes ? 'Projet archivé' : ($type === 'abandon' ? 'Projet archivé : abandon' : 'Projet archivé : non soumis'));
+        (new Notification())->classer($p['id']);
         $this->db->commit();
     }
 
@@ -257,16 +262,40 @@ final class Projet extends Model
         }
     }
 
-    public function valider(array $p, array $u, bool $accepte): void
+    /** Longueur du motif de rejet (colonne historique_projet.description). */
+    public const MOTIF_MAX = 500;
+
+    public function valider(array $p, array $u): void
     {
-        $this->executer('UPDATE projet SET validation = ? WHERE id = ?', [$accepte ? 'validee' : 'rejetee', $p['id']]);
-        $this->journal($p['id'], $u['id'], 'validation', $accepte ? 'Déclaration validée par le gestionnaire' : 'Déclaration rejetée par le gestionnaire');
+        $this->traiterDeclaration($p, $u, 'validee', 'validation', 'Déclaration validée par le gestionnaire');
+    }
+
+    /** Le motif est gardé dans l'historique : si la déclaration est rejetée plusieurs fois, chaque motif y reste. */
+    public function rejeter(array $p, array $u, string $motif): void
+    {
+        $this->traiterDeclaration($p, $u, 'rejetee', 'rejet', $motif);
+    }
+
+    private function traiterDeclaration(array $p, array $u, string $validation, string $action, string $description): void
+    {
+        $this->db->beginTransaction();
+        $this->executer('UPDATE projet SET validation = ? WHERE id = ?', [$validation, $p['id']]);
+        $this->journal($p['id'], $u['id'], $action, $description);
+        $notifications = new Notification();
+        $notifications->classer($p['id'], 'a_valider'); // les autres gestionnaires de l'établissement n'ont plus à la traiter
+        $notifications->declarationTraitee($p['id'], $u['id'], $validation);
+        $this->db->commit();
     }
 
     public function redemanderValidation(array $p, array $u): void
     {
+        $this->db->beginTransaction();
         $this->executer("UPDATE projet SET validation = 'en_attente' WHERE id = ?", [$p['id']]);
         $this->journal($p['id'], $u['id'], 'validation', 'Déclaration renvoyée pour validation');
+        $notifications = new Notification();
+        $notifications->classer($p['id'], 'rejetee');
+        $notifications->declarationAValider($p['id'], $u['id']);
+        $this->db->commit();
     }
 
     public function marquerContacte(array $p, array $u): void

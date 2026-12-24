@@ -49,27 +49,34 @@ final class FicheProjetVue extends View
       <?php $this->historique(); ?>
     </div>
     <aside class="fiche-laterale">
-      <?php foreach ($this->d['interlocuteurs'] as $i): ?><?= Composants::carteContact($i, t('Votre interlocuteur')) ?><?php endforeach; ?>
-      <?php if ($this->d['porteurProfil']): ?><?= Composants::carteContact($this->d['porteurProfil'], t('Porteur du projet')) ?><?php endif; ?>
-      <?php $this->aideDecision($gerer); ?>
-      <?php $this->besoinsEtCauses(); ?>
       <?php if ($this->u['role'] === 'gestionnaire' && $p['validation'] === 'en_attente'): ?>
-        <section class="carte">
+        <section class="carte" id="validation">
           <h3><?= t('Validation de la déclaration') ?></h3>
           <p class="discret"><?= t('Votre établissement demande de valider les déclarations avant qu\'elles soient visibles au niveau national.') ?></p>
           <div class="actions">
             <?= Composants::action('/projets/' . $p['id'] . '/valider', t('Valider'), 'bouton bouton-plein', ['decision' => 'valider']) ?>
-            <?= Composants::action('/projets/' . $p['id'] . '/valider', t('Rejeter'), 'bouton bouton-secondaire', ['decision' => 'rejeter']) ?>
           </div>
+          <details class="ajout">
+            <summary><?= t('Rejeter avec un motif') ?></summary>
+            <?= Composants::formulaireRejet((int) $p['id'], 'motif') ?>
+          </details>
         </section>
       <?php endif; ?>
       <?php if ($gerer && $p['validation'] === 'rejetee'): ?>
         <section class="carte">
           <h3><?= t('Déclaration rejetée par l\'établissement') ?></h3>
+          <?php if ($r = $this->d['rejet']): ?>
+            <blockquote class="motif" dir="auto"><?= nl2br(e($r['description'])) ?></blockquote>
+            <p class="motif-auteur"><?= e($r['auteur']) ?>, <time datetime="<?= e(substr($r['cree_le'], 0, 10)) ?>"><?= date_fr($r['cree_le']) ?></time></p>
+          <?php endif; ?>
           <p class="discret"><?= t('Corrigez les informations du projet, puis renvoyez la déclaration.') ?></p>
           <?= Composants::action('/projets/' . $p['id'] . '/redemander-validation', t('Redemander la validation'), 'bouton bouton-plein') ?>
         </section>
       <?php endif; ?>
+      <?php foreach ($this->d['interlocuteurs'] as $i): ?><?= Composants::carteContact($i, t('Votre interlocuteur')) ?><?php endforeach; ?>
+      <?php if ($this->d['porteurProfil']): ?><?= Composants::carteContact($this->d['porteurProfil'], t('Porteur du projet')) ?><?php endif; ?>
+      <?php $this->aideDecision($gerer); ?>
+      <?php $this->besoinsEtCauses(); ?>
       <?php if ($this->d['peutGerer']) $this->archivage(); ?>
     </aside>
   </div>
@@ -236,6 +243,7 @@ final class FicheProjetVue extends View
             'decision'   => t('Décision déclarée : :statut', $statut),
             'document'   => t('Document ajouté : :nom', ['nom' => $h['description']]),
             'partenaire' => t('Partenaire ajouté : :nom', ['nom' => $h['description']]),
+            'rejet'      => $h['description'] !== '' ? t('Déclaration rejetée par l\'établissement : :motif', ['motif' => $h['description']]) : t('Déclaration rejetée par l\'établissement'),
             default      => t($h['description']),
         };
         $parGestionnaire = $h['role_auteur'] === 'gestionnaire' && in_array($h['action'], ['statut', 'decision', 'budget'], true);

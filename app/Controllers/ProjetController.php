@@ -2,7 +2,7 @@
 namespace App\Controllers;
 
 use App\Core\{Controller, Session};
-use App\Models\{Partenaire, Profil, Projet, Referentiel, Utilisateur};
+use App\Models\{Notification, Partenaire, Profil, Projet, Referentiel, Utilisateur};
 use App\Views\Pages\{ErreurVue, FicheProjetVue, FormulaireProjetVue, ListeProjetsVue};
 
 /** §1 gestion des projets, §2 cycle de vie, §3 tableau national (mêmes listes, filtrées selon le rôle). */
@@ -212,7 +212,13 @@ final class ProjetController extends Controller
     {
         $u = $this->exigerRole();
         $p = $this->projet((int) $id, $u);
+        (new Notification())->marquerLues($u['id'], $p['id']);
+        Session::compterNotifications();
         $partenaires = $this->projets->partenaires($p['id']);
+        $historique = $this->projets->historique($p['id']);
+        $interne = in_array($u['role'], ['porteur', 'gestionnaire'], true);
+        if (!$interne) $historique = array_map(fn($h) => $h['action'] === 'rejet' ? ['description' => ''] + $h : $h, $historique); // le motif reste dans l'établissement
+        $rejets = array_filter($historique, fn($h) => $h['action'] === 'rejet'); // du plus récent au plus ancien
         $annuaire = new Partenaire();
         $ref = new Referentiel();
         // Le porteur voit son interlocuteur ; l'établissement et le ministère voient le porteur
@@ -223,7 +229,8 @@ final class ProjetController extends Controller
             'porteurProfil' => $porteurProfil && $profils->peutVoir($u, $porteurProfil) ? $porteurProfil : null,
             'peutGerer'     => $this->projets->peutGerer($u, $p),
             'partenaires'   => $partenaires,
-            'historique'    => $this->projets->historique($p['id']),
+            'historique'    => $historique,
+            'rejet'         => $p['validation'] === 'rejetee' ? (array_values($rejets)[0] ?? null) : null,
             'documents'     => $this->projets->documents($p['id']),
             'commentaires'  => $this->projets->commentaires($p['id']),
             'causes'        => $this->projets->causes($p['id']),
@@ -292,11 +299,23 @@ final class ProjetController extends Controller
     {
         $u = $this->exigerRole('gestionnaire');
         $p = $this->projet((int) $id, $u);
-        if ($p['validation'] !== 'en_attente') {
-            Session::flash('erreur', t('Cette déclaration n\'est pas en attente de validation.'));
+        $decision = $this->post('decision');
+        $motif = trim($this->post('motif'));
+        $erreur = match (true) {
+            $p['validation'] !== 'en_attente' => t('Cette déclaration n\'est pas en attente de validation.'),
+            !in_array($decision, ['valider', 'rejeter'], true) => t('Choisissez de valider ou de rejeter la déclaration.'),
+            $decision === 'rejeter' && $motif === '' => t('Indiquez le motif du rejet : le porteur en a besoin pour corriger sa déclaration.'),
+            mb_strlen($motif) > Projet::MOTIF_MAX => t('Motif trop long (:n caractères au plus).', ['n' => Projet::MOTIF_MAX]),
+            default => null,
+        };
+        if ($erreur) {
+            Session::flash('erreur', $erreur);
+        } elseif ($decision === 'valider') {
+            $this->projets->valider($p, $u);
+            Session::flash('succes', t('Déclaration validée.'));
         } else {
-            $this->projets->valider($p, $u, $this->post('decision') === 'valider');
-            Session::flash('succes', t('Déclaration traitée.'));
+            $this->projets->rejeter($p, $u, $motif);
+            Session::flash('succes', t('Déclaration rejetée. Le porteur est prévenu et peut lire le motif.'));
         }
         $this->rediriger($this->post('retour') === 'validations' ? '/validations' : '/projets/' . $p['id']);
     }

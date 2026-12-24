@@ -35,9 +35,14 @@ final class ValidationsVue extends View
         'programme' => fn($p) => e($p['programme'] ?? t('projet.sans_appel')),
         'cree_le' => fn($p) => date_fr($p['cree_le']),
         'actions' => fn($p) => '<div class="actions">' . Composants::action('/projets/' . $p['id'] . '/valider', t('Valider'), 'bouton bouton-petit bouton-plein', ['decision' => 'valider', 'retour' => 'validations'])
-            . Composants::action('/projets/' . $p['id'] . '/valider', t('Rejeter'), 'bouton bouton-petit bouton-secondaire', ['decision' => 'rejeter', 'retour' => 'validations']) . '</div>',
+            . '<button type="button" class="bouton bouton-petit bouton-secondaire si-js" data-focus="rejet-' . (int) $p['id'] . '" aria-haspopup="dialog">' . t('Rejeter') . '</button>'
+            . '<noscript><a class="bouton bouton-petit bouton-secondaire" href="' . e(url('/projets/' . $p['id'])) . '#validation">' . t('Rejeter') . '</a></noscript></div>',
       ], t('Aucune déclaration en attente.')) ?>
 </section>
+<?php foreach ($this->enAttente as $p): ?>
+<?= Composants::focus('rejet-' . $p['id'], t('Rejeter la déclaration'), '<p class="rejet-projet"><strong>' . e($p['titre']) . '</strong> · ' . e($p['porteur']) . '</p>'
+    . Composants::formulaireRejet((int) $p['id'], 'motif-' . $p['id'], 'validations')) ?>
+<?php endforeach; ?>
 <?php
     }
 }

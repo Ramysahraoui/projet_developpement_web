@@ -1,7 +1,7 @@
 # Base de données TDW
 
 Script : [`database/TDW.sql`](../database/TDW.sql). Il crée la base `TDW` (classement
-`utf8mb4_bin`), ses 19 tables et les données de démonstration.
+`utf8mb4_bin`), ses 23 tables et les données de démonstration.
 
 ## Installation
 
@@ -33,6 +33,9 @@ erDiagram
   APPEL |o--o{ PROJET : vise
   PROJET ||--o{ HISTORIQUE_PROJET : trace
   UTILISATEUR ||--o{ HISTORIQUE_PROJET : agit
+  PROJET ||--o{ NOTIFICATION : concerne
+  UTILISATEUR ||--o{ NOTIFICATION : "est prévenu par"
+  UTILISATEUR ||--o| PROFIL : complète
   PROJET ||--o{ COMMENTAIRE : recoit
   PROJET ||--o{ DOCUMENT : joint
   PROJET }o--o{ CAUSE_ECHEC : "échoue pour (type)"
@@ -63,8 +66,11 @@ Les clés primaires sont soulignées et les clés étrangères marquées #.
 - **projet** (<u>id</u>, titre, resume, nature, portee, statut, archive, validation, #etablissement_id, #porteur_id, #appel_id, budget_estime, duree_mois, besoin_precision, accompagnement_contacte_le, date_soumission, date_decision, #decision_saisie_par, cree_le, maj_le)
 - **historique_projet** (<u>id</u>, #projet_id, #utilisateur_id, action, ancien_statut, nouveau_statut, description, cree_le)
   - `description` ne contient pas de phrase traduite : rien pour un changement de statut (statuts dans leurs
-    colonnes), le nom pour un document ou un partenaire, sinon le texte français de référence (clé de traduction).
+    colonnes), le nom pour un document ou un partenaire, le motif écrit par l'établissement pour un rejet, sinon le texte français de référence (clé de traduction).
     La fiche projet compose la phrase dans la langue du lecteur.
+- **notification** (<u>id</u>, #utilisateur_id, #projet_id, type, echeance, lue_le, cree_le)
+  - `type` seulement, jamais la phrase. La clé unique (utilisateur, projet, échéance) évite deux rappels pour la même clôture.
+- **profil** (<u>#utilisateur_id</u>, photo, grade, fonction, laboratoire, domaines, orcid, langues, telephone, presentation, maj_le)
 - **commentaire** (<u>id</u>, #projet_id, type, auteur, #utilisateur_id, contenu, cree_le)
 - **document** (<u>id</u>, #projet_id, nom, chemin, type_mime, taille, archive, cree_le)
 - **cause_echec** (<u>id</u>, libelle)
@@ -101,6 +107,8 @@ son dernier statut une fois archivé.
 | Alertes d'échéance | `DATEDIFF(appel.date_cloture, CURDATE())` |
 | Projets à accompagner | intentions dont `maj_le` date de plus de 30 jours, ou dont `accompagnement_contacte_le` est vide |
 | Vérifications avant soumission | `appel.budget_max`, `partenaires_min`, `pays_min`, `duree_max_mois` comparés au projet |
+| Notifications | créées par `Projet` avec l'événement ; rappels d'échéance ajoutés à la première page ouverte dans la journée (`INSERT … SELECT … ON DUPLICATE KEY`) |
+| Annuaire des chercheurs | `profil.domaines` comparé avec `COLLATE utf8mb4_unicode_ci` (ni casse ni accents) |
 | Risque d'échec | taux de `refuse` par programme et cause la plus fréquente dans `projet_cause` |
 
 ## Points d'attention

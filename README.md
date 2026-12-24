@@ -109,7 +109,9 @@ stockage/                documents des projets, photos de profil, emails de dém
 |---|---|
 | Comptes | inscription avec confirmation par email (lien affiché en démo, purge à 24 h), connexion locale ou DZDS simulé |
 | Projets (§1, §2) | déclaration à n'importe quel stade, fiche, statuts et décisions, causes, partenaires, documents, commentaires, archivage, historique |
-| Établissement | validation des déclarations (activable ; une déclaration rejetée se corrige et se renvoie), saisie pour un porteur, projets à accompagner |
+| Établissement | validation des déclarations (activable ; un rejet exige un motif, que le porteur lit avant de corriger et de renvoyer), saisie pour un porteur, projets à accompagner |
+| Notifications | cloche de la barre du haut : déclarations à valider, validées ou rejetées, décisions, clôtures d'appel à 7 jours |
+| Annuaire des chercheurs | recherche par domaine, nom, laboratoire, établissement ou grade |
 | Tableau national (§3) | recherche, filtres Ajax combinés, appels en cours d'abord, export CSV |
 | Tableau de bord (§4) | indicateurs, taux, pipeline, camembert, courbe, répartitions |
 | Échecs (§5) | causes, comparaisons, besoins, commentaires des évaluateurs |
@@ -178,10 +180,15 @@ et les tuiles OpenStreetMap, ce qui demande une connexion internet pendant la d�
   établissement ; porteur, ses interlocuteurs (gestionnaires de son établissement). Consultation seule : le nom d'un
   porteur mène à son profil dans les listes, et l'administrateur y voit aussi l'état du compte.
 - Une déclaration non validée reste entre le porteur et son établissement : ni le ministère ni l'administrateur ne l'ouvrent.
+- Annuaire : un porteur n'y figure que s'il a indiqué un domaine de recherche. Tous les comptes connectés y voient nom, grade,
+  laboratoire, établissement et email ; la photo et le profil complet gardent leurs droits.
+- Motif d'un rejet : lu par le porteur et son établissement, jamais par le ministère. Chacun ne reçoit que les notifications
+  des projets qu'il peut encore ouvrir (`Projet::perimetre`).
 - ORCID vérifié avec sa clé de contrôle (ISO 7064 11,2), comme sur orcid.org.
 
 **Mise à jour d'un site déjà en ligne** : importer une fois, dans l'ordre, `database/securite.sql` (table
 `tentative`, colonnes de double authentification, table `journal_connexion`), `database/profils.sql`, puis
-`database/historique.sql` (historique des projets indépendant de la langue), puis ajouter `url_site` (et `forcer_https` si le site répond en HTTPS) dans `app/config.local.php`.
+`database/historique.sql` (historique des projets indépendant de la langue) et `database/notifications.sql`
+(motif de rejet, notifications, annuaire), puis ajouter `url_site` (et `forcer_https` si le site répond en HTTPS) dans `app/config.local.php`.
 
 Plan du projet : [docs/PLAN.md](docs/PLAN.md). Design system : [docs/design-system.md](docs/design-system.md).

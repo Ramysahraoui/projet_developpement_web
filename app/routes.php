@@ -29,7 +29,12 @@ if (dzds_disponible()) {
 $routeur->get('/espace', 'EspaceController@index');
 $routeur->get('/maj', 'EspaceController@version'); // mise à jour automatique des pages ouvertes
 
-// Profils
+// Notifications
+$routeur->get('/notifications', 'NotificationController@index');
+$routeur->post('/notifications/lues', 'NotificationController@marquerLues');
+
+// Profils et annuaire
+$routeur->get('/chercheurs', 'ProfilController@annuaire');
 $routeur->get('/profil', 'ProfilController@monProfil');
 $routeur->post('/profil', 'ProfilController@enregistrer');
 $routeur->post('/profil/photo', 'ProfilController@photo');

@@ -175,3 +175,14 @@ Le bouton Danger ne sert qu'à l'archivage : aucune suppression dans la platefor
 | Porteur — Mes projets (mobile 390) | Porteur | Version mobile |
 
 Toutes les données affichées sont des données de démonstration.
+
+## Notifications, rejet et annuaire
+
+- **Cloche** : même capsule de 44 px que le bouton du menu. Le nombre de non lues est écrit en blanc sur vert ; elle bouge une
+  fois quand ce nombre augmente. Sans JavaScript, c'est un lien vers la page `/notifications`.
+- **Panneau** : fond presque plein (97 %), parce que la barre est déjà en verre clair. Il sort du coin de la cloche ; Échap ou un
+  clic à côté le referme et rend le focus. Non lue : fond vert clair et titre gras, plus la mention « Non lue » aux lecteurs d'écran.
+- **Rejet** : fenêtre de verre dans la liste des validations, volet dépliable sur la fiche. Le motif s'affiche en haut de la colonne
+  de droite de la fiche, avant tout le reste : c'est ce que le porteur doit traiter.
+- **Domaines** : pastilles cliquables, partout les mêmes, qui ouvrent l'annuaire sur ce domaine.
+- **Téléphone** : la barre du haut garde le menu, le titre et la cloche ; langue et déconnexion sont en bas du menu.

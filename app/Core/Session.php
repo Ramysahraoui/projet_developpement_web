@@ -63,6 +63,18 @@ final class Session
             return;
         }
         $_SESSION['utilisateur'] = self::resume($frais);
+        // Rappels d'échéance : une fois par jour et par session, sans tâche planifiée
+        if (($_SESSION['rappels'] ?? '') !== date('Y-m-d')) {
+            (new \App\Models\Notification())->rappelerEcheances($_SESSION['utilisateur']);
+            $_SESSION['rappels'] = date('Y-m-d');
+        }
+        self::compterNotifications();
+    }
+
+    /** Nombre affiché sur la cloche : relu à chaque requête, et par le contrôleur qui vient d'en marquer comme lues. */
+    public static function compterNotifications(): void
+    {
+        $_SESSION['utilisateur']['notifications'] = (new \App\Models\Notification())->nonLues($_SESSION['utilisateur']);
     }
 
     private static function resume(array $u): array
@@ -72,6 +84,7 @@ final class Session
             'role' => $u['role'], 'etablissement_id' => $u['etablissement_id'],
             'etablissement' => $u['etablissement'] ?? null,
             'photo' => $u['photo'] ?? null,
+            'notifications' => 0, // voir compterNotifications()
         ];
     }
 
@@ -83,7 +96,7 @@ final class Session
     public static function connecter(array $u): void
     {
         session_regenerate_id(true); // empêche la fixation de session
-        unset($_SESSION['2fa']);
+        unset($_SESSION['2fa'], $_SESSION['rappels']);
         $_SESSION['utilisateur'] = self::resume($u);
         $_SESSION['debut'] = $_SESSION['derniere_activite'] = time();
         unset($_SESSION['csrf']); // nouveau jeton CSRF à chaque connexion

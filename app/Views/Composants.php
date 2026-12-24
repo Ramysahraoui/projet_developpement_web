@@ -188,9 +188,10 @@ final class Composants
      */
     public static function champ(string $type, string $nom, string $libelle, mixed $valeur = '', array $options = [], array $attrs = [], string $erreur = ''): string
     {
+        $id = $attrs['id'] ?? 'champ-' . preg_replace('/\W/', '', $nom);
+        unset($attrs['id']);
         $a = '';
         foreach ($attrs as $k => $v) $a .= $v === true ? ' ' . e($k) : ($v === false || $v === null ? '' : ' ' . e($k) . '="' . e($v) . '"');
-        $id = 'champ-' . preg_replace('/\W/', '', $nom);
         $etoile = isset($attrs['required']) ? ' <span class="requis" aria-hidden="true">*</span>' : '';
         $h = $type === 'cases'
             ? '<div class="champ" role="group" aria-labelledby="' . $id . '"><span class="libelle" id="' . $id . '">' . e($libelle) . '</span>'
@@ -298,6 +299,24 @@ final class Composants
             . '<time datetime="' . e(substr((string) $c['cree_le'], 0, 10)) . '">' . date_fr($c['cree_le']) . '</time></figcaption>'
             . '<div class="commentaire-corps"><blockquote dir="auto">' . nl2br(e($c['contenu'])) . '</blockquote>'
             . ($pied !== '' ? '<p class="commentaire-pied">' . $pied . '</p>' : '') . '</div></figure>';
+    }
+
+    /** Domaines de recherche ; chacun ouvre l'annuaire sur les chercheurs du même domaine. */
+    public static function domaines(array $domaines): string
+    {
+        return '<ul class="pastilles">' . implode('', array_map(
+            fn($d) => '<li><a href="' . e(url('/chercheurs', ['domaine' => $d])) . '">' . e($d) . '</a></li>', $domaines)) . '</ul>';
+    }
+
+    /** Rejet d'une déclaration : le motif est obligatoire, le porteur le lira. $id : identifiant unique du champ dans la page. */
+    public static function formulaireRejet(int $projetId, string $id, string $retour = ''): string
+    {
+        return '<form method="post" action="' . e(url('/projets/' . $projetId . '/valider')) . '" class="formulaire formulaire-rejet">' . self::csrf()
+            . '<input type="hidden" name="decision" value="rejeter">' . ($retour !== '' ? '<input type="hidden" name="retour" value="' . e($retour) . '">' : '')
+            . self::champ('textarea', 'motif', t('Motif du rejet'), '', [], ['id' => $id, 'required' => true, 'autofocus' => $retour !== '', 'rows' => 4, 'maxlength' => \App\Models\Projet::MOTIF_MAX,
+                'placeholder' => t('Ce qui manque ou ce qui est à corriger'), 'aria-describedby' => $id . '-aide'])
+            . '<p class="discret aide" id="' . e($id) . '-aide">' . t('Le porteur reçoit ce texte et peut corriger puis renvoyer sa déclaration.') . '</p>'
+            . '<div class="actions"><button class="bouton bouton-plein">' . t('Rejeter la déclaration') . '</button></div></form>';
     }
 
     /** Lien vers la fiche d'un projet */

@@ -8,10 +8,10 @@ use App\Views\Composants;
 final class FicheProfilVue extends View
 {
     /**
-     * $projets : projets de cette personne visibles par le lecteur ; $compte : état du compte, pour l'administrateur
+     * $domaines : domaines de recherche, un par entrée ; $projets : projets de cette personne visibles par le lecteur ; $compte : état du compte, pour l'administrateur
      * seulement (null pour les autres rôles).
      */
-    public function __construct(private array $p, private array $projets, private ?array $compte)
+    public function __construct(private array $p, private array $domaines, private array $projets, private ?array $compte)
     {
         $this->titre = $p['prenom'] . ' ' . $p['nom'];
     }
@@ -20,7 +20,6 @@ final class FicheProfilVue extends View
     {
         $p = $this->p;
         $porteur = $p['role'] === 'porteur';
-        $domaines = array_filter(array_map('trim', explode(',', (string) $p['domaines'])));
         ?>
 <div class="profil-grille">
   <aside class="carte profil-identite">
@@ -47,11 +46,11 @@ final class FicheProfilVue extends View
       <?php if ($p['langues']): ?><div><dt><?= t('Langues de travail') ?></dt><dd><?= e($p['langues']) ?></dd></div><?php endif; ?>
       <?php if ($p['orcid']): ?><div><dt>ORCID</dt><dd dir="ltr"><a href="https://orcid.org/<?= e($p['orcid']) ?>" target="_blank" rel="noopener"><?= e($p['orcid']) ?></a></dd></div><?php endif; ?>
     </dl>
-    <?php if ($domaines): ?>
+    <?php if ($this->domaines): ?>
       <h3 class="profil-sous-titre"><?= t('Domaines de recherche') ?></h3>
-      <ul class="pastilles"><?php foreach ($domaines as $dm): ?><li><?= e($dm) ?></li><?php endforeach; ?></ul>
+      <?= Composants::domaines($this->domaines) ?>
     <?php endif; ?>
-    <?php if (!$p['presentation'] && !$domaines && !$p['laboratoire']): ?><p class="vide"><?= t('Ce profil n\'a pas encore été complété.') ?></p><?php endif; ?>
+    <?php if (!$p['presentation'] && !$this->domaines && !$p['laboratoire']): ?><p class="vide"><?= t('Ce profil n\'a pas encore été complété.') ?></p><?php endif; ?>
   </section>
   <?php if ($porteur): ?>
     <section class="carte">

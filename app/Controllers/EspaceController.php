@@ -28,11 +28,11 @@ final class EspaceController extends Controller
         $vue->afficher();
     }
 
-    /** Empreinte des données (JSON), interrogée toutes les 30 s par les pages ouvertes : voir app.js. */
+    /** Empreinte des données et nombre de notifications non lues (JSON), interrogés toutes les 30 s par les pages ouvertes : voir app.js. */
     public function version(): void
     {
         $u = $this->exigerRole();
         header('Cache-Control: no-store');
-        $this->json(['v' => (new Projet())->version($u)]);
+        $this->json(['v' => (new Projet())->version($u), 'n' => $u['notifications']]);
     }
 }

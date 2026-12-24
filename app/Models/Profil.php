@@ -63,6 +63,64 @@ final class Profil extends Model
             ['id' => $l['porteur_id'], 'etablissement_id' => $l['porteur_etablissement_id'], 'role' => 'porteur'])], $lignes);
     }
 
+    /** Domaines saisis « a, b ,c » → ['a', 'b', 'c'], sans vide ni doublon (la virgule arabe compte aussi). */
+    public static function domaines(?string $texte): array
+    {
+        $uniques = [];
+        foreach (preg_split('/[,،;]/u', (string) $texte) as $d) {
+            $d = trim(preg_replace('/\s+/u', ' ', $d));
+            if ($d !== '') $uniques[mb_strtolower($d)] ??= $d;
+        }
+        return array_values($uniques);
+    }
+
+    /**
+     * Annuaire : les porteurs actifs qui ont indiqué leurs domaines de recherche. Remplir ce champ, c'est accepter d'y figurer.
+     * La recherche ignore la casse et les accents (la base, en utf8mb4_bin, les distingue).
+     * @return array{0: array, 1: int} chercheurs de la page, total
+     */
+    public function annuaire(array $f, int $page, int $parPage): array
+    {
+        $where = self::DANS_ANNUAIRE;
+        $params = [];
+        $motif = fn(string $texte) => '%' . addcslashes($texte, '%_\\') . '%';
+        if ($f['q'] !== '') {
+            $where .= " AND CONCAT_WS(' ', pr.domaines, u.prenom, u.nom, u.prenom, pr.laboratoire) COLLATE utf8mb4_unicode_ci LIKE ?";
+            $params[] = $motif($f['q']);
+        }
+        if ($f['domaine'] !== '') { // un domaine entier, pas une partie de mot
+            $where .= " AND CONCAT(',', REPLACE(pr.domaines, ', ', ','), ',') COLLATE utf8mb4_unicode_ci LIKE ?";
+            $params[] = $motif(',' . $f['domaine'] . ',');
+        }
+        if ($f['etablissement'] !== '') {
+            $where .= ' AND u.etablissement_id = ?';
+            $params[] = $f['etablissement'];
+        }
+        if ($f['grade'] !== '') {
+            $where .= ' AND pr.grade = ?';
+            $params[] = $f['grade'];
+        }
+        return [
+            $this->lignes('SELECT u.id, u.nom, u.prenom, u.email, u.role, u.etablissement_id, e.sigle AS etablissement, e.nom AS etablissement_nom,
+                                  pr.photo, pr.grade, pr.laboratoire, pr.domaines ' . self::DEPUIS . " WHERE $where
+                         ORDER BY u.nom, u.prenom, u.id LIMIT $parPage OFFSET " . ($page - 1) * $parPage, $params),
+            (int) $this->valeur('SELECT COUNT(*) ' . self::DEPUIS . " WHERE $where", $params),
+        ];
+    }
+
+    private const DANS_ANNUAIRE = "u.role = 'porteur' AND u.archive = 0 AND u.email_verifie = 1 AND pr.domaines IS NOT NULL AND pr.domaines <> ''";
+
+    /** Domaines présents dans l'annuaire, par ordre alphabétique (« énergie » et « Énergie » comptent pour un). */
+    public function domainesDeLAnnuaire(): array
+    {
+        $listes = array_column($this->lignes('SELECT pr.domaines ' . self::DEPUIS . ' WHERE ' . self::DANS_ANNUAIRE), 'domaines');
+        $domaines = self::domaines(implode(',', $listes));
+        // Tri sans les accents : « Énergies » se range à E
+        $cle = fn($d) => strtr(mb_strtolower($d), ['é' => 'e', 'è' => 'e', 'ê' => 'e', 'à' => 'a', 'â' => 'a', 'î' => 'i', 'ï' => 'i', 'ô' => 'o', 'û' => 'u', 'ù' => 'u', 'ç' => 'c']);
+        usort($domaines, fn($a, $b) => $cle($a) <=> $cle($b));
+        return $domaines;
+    }
+
     /** Taux de complétion : ce que l'on sait déjà (nom, email, établissement) compte comme rempli. */
     public static function completion(array $p): int
     {
