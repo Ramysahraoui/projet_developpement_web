@@ -6,7 +6,7 @@ use App\Core\Model;
 /** Journal des connexions : qui, quand, depuis où, avec quel résultat. Consulté par l'administrateur. */
 final class JournalConnexion extends Model
 {
-    public const EVENEMENTS = ['succes', 'echec', 'bloque', 'code_faux', 'code_bloque', '2fa_activee', '2fa_reinitialisee', 'deconnexion', 'expiration'];
+    public const EVENEMENTS = ['succes', 'echec', 'bloque', 'code_faux', 'code_bloque', '2fa_activee', '2fa_reinitialisee', 'deconnexion', 'expiration', 'mdp_change'];
 
     public function noter(string $evenement, string $identifiant, ?int $utilisateurId = null): void
     {

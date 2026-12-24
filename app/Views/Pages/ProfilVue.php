@@ -51,6 +51,7 @@ final class ProfilVue extends View
       <div><dt><?= t('Nom') ?></dt><dd><?= e($p['prenom'] . ' ' . $p['nom']) ?></dd></div>
       <div><dt><?= t('Email') ?></dt><dd dir="ltr"><?= e($p['email']) ?></dd></div>
       <div><dt><?= t('Rôle') ?></dt><dd><?= e(t('role.' . $p['role'])) ?></dd></div>
+      <div><dt><?= t('auth.mot_de_passe') ?></dt><dd><a href="<?= url('/profil/mot-de-passe') ?>"><?= t('Changer le mot de passe') ?></a></dd></div>
       <?php if ($p['etablissement_nom']): ?><div><dt><?= t('Établissement') ?></dt><dd><?= e($p['etablissement_nom']) ?></dd></div><?php endif; ?>
       <?php if ($porteur): ?><div><dt><?= t('Projets déclarés') ?></dt><dd><?= (int) $p['nb_projets'] ?></dd></div><?php endif; ?>
     </dl>

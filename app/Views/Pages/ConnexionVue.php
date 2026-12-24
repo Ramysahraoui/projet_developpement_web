@@ -32,6 +32,7 @@ final class ConnexionVue extends View
       <button class="bouton bouton-plein"><?= t('auth.se_connecter') ?></button>
     </div>
   </form>
+  <p class="discret"><a href="<?= url('/mot-de-passe/oublie') ?>"><?= t('Mot de passe oublié ?') ?></a></p>
   <p class="discret"><?= t('Pas encore de compte ?') ?> <a href="<?= url('/inscription') ?>"><?= t('Créer un compte porteur') ?></a></p>
 </section>
 <?php

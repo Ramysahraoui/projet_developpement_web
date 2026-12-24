@@ -816,7 +816,7 @@ h1, h2, h3 { font-weight: 700; }
 .evenement-succes, .evenement-2fa_activee { background: var(--accent-subtil); color: var(--accent-defaut); }
 .evenement-echec, .evenement-code_faux { background: var(--alerte-subtil); color: var(--alerte-texte); }
 .evenement-bloque, .evenement-code_bloque { background: var(--danger-subtil); color: var(--danger-defaut); }
-.evenement-deconnexion, .evenement-expiration, .evenement-2fa_reinitialisee { background: var(--fond-subtil); color: var(--texte-secondaire); }
+.evenement-deconnexion, .evenement-expiration, .evenement-2fa_reinitialisee, .evenement-mdp_change { background: var(--fond-subtil); color: var(--texte-secondaire); }
 
 /* Sélecteur de langue en verre liquide ----------------------------------------------
    Un curseur translucide et brillant : il grossit au survol, suit la main tant qu'on le tient,

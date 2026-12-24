@@ -11,6 +11,10 @@ $routeur->post('/connexion', 'AuthController@connexion');
 $routeur->post('/deconnexion', 'AuthController@deconnexion');
 $routeur->get('/connexion/code', 'AuthController@code');           // double authentification (admin, ministère)
 $routeur->post('/connexion/code', 'AuthController@verifierCode');
+$routeur->get('/mot-de-passe/oublie', 'MotDePasseController@oublie');
+$routeur->post('/mot-de-passe/oublie', 'MotDePasseController@envoyerLien');
+$routeur->get('/mot-de-passe/nouveau/{jeton}', 'MotDePasseController@nouveau');
+$routeur->post('/mot-de-passe/nouveau/{jeton}', 'MotDePasseController@enregistrerNouveau');
 $routeur->get('/inscription', 'AuthController@inscription');
 $routeur->post('/inscription', 'AuthController@inscrire');
 $routeur->get('/inscription/confirmer/{jeton}', 'AuthController@confirmer');
@@ -39,6 +43,8 @@ $routeur->get('/profil', 'ProfilController@monProfil');
 $routeur->post('/profil', 'ProfilController@enregistrer');
 $routeur->post('/profil/photo', 'ProfilController@photo');
 $routeur->post('/profil/photo/supprimer', 'ProfilController@supprimerPhoto');
+$routeur->get('/profil/mot-de-passe', 'MotDePasseController@changer');
+$routeur->post('/profil/mot-de-passe', 'MotDePasseController@enregistrerChangement');
 $routeur->get('/profils/{id}', 'ProfilController@voir');
 $routeur->get('/profils/{id}/photo', 'ProfilController@image');
 

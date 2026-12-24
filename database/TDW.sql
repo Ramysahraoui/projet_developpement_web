@@ -75,6 +75,8 @@ CREATE TABLE utilisateur (
   etablissement_id     SMALLINT UNSIGNED NULL,          -- NULL pour le ministère et l'admin
   email_verifie        TINYINT(1) NOT NULL DEFAULT 0,
   jeton_confirmation   CHAR(64) NULL,                   -- compte supprimé s'il n'est pas confirmé en 24 h
+  jeton_mdp            CHAR(64) NULL,                   -- mot de passe oublié : empreinte SHA-256 du lien envoyé, jamais le lien
+  jeton_mdp_expire     DATETIME NULL,                   -- 1 heure après la demande
   fournisseur_identite ENUM('local','dzds') NOT NULL DEFAULT 'local',
   nin                  CHAR(18) NULL UNIQUE,            -- lien avec DZDS (fictif)
   archive              TINYINT(1) NOT NULL DEFAULT 0,
@@ -524,7 +526,7 @@ CREATE TABLE IF NOT EXISTS journal_connexion (
   id              INT UNSIGNED PRIMARY KEY AUTO_INCREMENT,
   utilisateur_id  INT UNSIGNED NULL,                    -- NULL si l'identifiant saisi n'existe pas
   identifiant     VARCHAR(150) NOT NULL,                -- tel que saisi
-  evenement       ENUM('succes','echec','bloque','code_faux','code_bloque','2fa_activee','2fa_reinitialisee','deconnexion','expiration') NOT NULL,
+  evenement       ENUM('succes','echec','bloque','code_faux','code_bloque','2fa_activee','2fa_reinitialisee','deconnexion','expiration','mdp_change') NOT NULL,
   ip              VARCHAR(45)  NOT NULL,
   navigateur      VARCHAR(255) NOT NULL DEFAULT '',
   moment          DATETIME     NOT NULL DEFAULT CURRENT_TIMESTAMP,

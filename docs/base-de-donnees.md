@@ -58,7 +58,7 @@ Les clés primaires sont soulignées et les clés étrangères marquées #.
 - **wilaya** (<u>code</u>, nom, #region_id)
 - **pays** (<u>code</u>, nom, continent, latitude, longitude)
 - **etablissement** (<u>id</u>, nom, sigle, type, #wilaya_code, validation_requise, archive)
-- **utilisateur** (<u>id</u>, login, email, mot_de_passe, nom, prenom, role, #etablissement_id, email_verifie, jeton_confirmation, fournisseur_identite, nin, archive, cree_le)
+- **utilisateur** (<u>id</u>, login, email, mot_de_passe, nom, prenom, role, #etablissement_id, email_verifie, jeton_confirmation, jeton_mdp, jeton_mdp_expire, fournisseur_identite, nin, archive, cree_le)
 - **dzds_identite_test** (<u>id</u>, nin, nom, prenom, email, #wilaya_code)
 - **dzds_code_autorisation** (<u>code</u>, #identite_id, expire_le, utilise)
 - **programme** (<u>id</u>, nom, organisme, description, archive)

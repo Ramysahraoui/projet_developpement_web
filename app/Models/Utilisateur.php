@@ -11,6 +11,9 @@ final class Utilisateur extends Model
      */
     private const COUT_EMPREINTE = 10;
 
+    /** Compte administrateur imposé par le sujet : il garde toujours son rôle et reste actif. */
+    public const PRINCIPAL = 'admin';
+
     private const CHAMPS = 'u.*, e.sigle AS etablissement, pr.photo';
     private const DEPUIS = 'FROM utilisateur u LEFT JOIN etablissement e ON e.id = u.etablissement_id LEFT JOIN profil pr ON pr.utilisateur_id = u.id';
 
@@ -60,7 +63,7 @@ final class Utilisateur extends Model
         $id = $this->executer(
             'INSERT INTO utilisateur (login, email, mot_de_passe, nom, prenom, role, etablissement_id, email_verifie, jeton_confirmation, fournisseur_identite, nin)
              VALUES (?, ?, ?, ?, ?, "porteur", ?, ?, ?, ?, ?)',
-            [$d['login'], strtolower($d['email']), password_hash($d['mot_de_passe'], PASSWORD_BCRYPT, ['cost' => self::COUT_EMPREINTE]), $d['nom'], $d['prenom'],
+            [$d['login'], strtolower($d['email']), self::empreinte($d['mot_de_passe']), $d['nom'], $d['prenom'],
              $d['etablissement_id'], $nin ? 1 : 0, $jeton, $nin ? 'dzds' : 'local', $nin]
         );
         return [$id, $jeton];
@@ -70,6 +73,33 @@ final class Utilisateur extends Model
     {
         return $this->executer('UPDATE utilisateur SET email_verifie = 1, jeton_confirmation = NULL
                                  WHERE jeton_confirmation = ? AND cree_le >= NOW() - INTERVAL 24 HOUR', [$jeton]) > 0;
+    }
+
+    private static function empreinte(string $motDePasse): string
+    {
+        return password_hash($motDePasse, PASSWORD_BCRYPT, ['cost' => self::COUT_EMPREINTE]);
+    }
+
+    /**
+     * Mot de passe oublié : crée le jeton du lien (1 heure) et le renvoie. La base n'en garde que l'empreinte :
+     * qui lirait la table ne pourrait pas reconstituer un lien. Une nouvelle demande annule la précédente.
+     */
+    public function demanderMotDePasse(int $id): string
+    {
+        $jeton = bin2hex(random_bytes(32));
+        $this->executer('UPDATE utilisateur SET jeton_mdp = ?, jeton_mdp_expire = NOW() + INTERVAL 1 HOUR WHERE id = ?', [hash('sha256', $jeton), $id]);
+        return $jeton;
+    }
+
+    public function parJetonMotDePasse(string $jeton): ?array
+    {
+        return $this->ligne('SELECT ' . self::CHAMPS . ' ' . self::DEPUIS . ' WHERE u.jeton_mdp = ? AND u.jeton_mdp_expire > NOW() AND u.archive = 0', [hash('sha256', $jeton)]);
+    }
+
+    /** Le lien en attente est effacé : il ne sert qu'une fois, et un ancien email ne peut plus rien changer. */
+    public function changerMotDePasse(int $id, string $motDePasse): void
+    {
+        $this->executer('UPDATE utilisateur SET mot_de_passe = ?, jeton_mdp = NULL, jeton_mdp_expire = NULL WHERE id = ?', [self::empreinte($motDePasse), $id]);
     }
 
     /** Comptes jamais confirmés après 24 h : supprimés (appelé à l'inscription et à la connexion, sans tâche planifiée). */
@@ -92,12 +122,12 @@ final class Utilisateur extends Model
 
     public function modifierRole(int $id, string $role, ?int $etablissementId): void
     {
-        $this->executer('UPDATE utilisateur SET role = ?, etablissement_id = ? WHERE id = ?', [$role, $etablissementId, $id]);
+        $this->executer('UPDATE utilisateur SET role = ?, etablissement_id = ? WHERE id = ? AND login <> ?', [$role, $etablissementId, $id, self::PRINCIPAL]);
     }
 
     public function basculerArchive(int $id): void
     {
-        $this->executer('UPDATE utilisateur SET archive = 1 - archive WHERE id = ? AND login <> "admin"', [$id]);
+        $this->executer('UPDATE utilisateur SET archive = 1 - archive WHERE id = ? AND login <> ?', [$id, self::PRINCIPAL]);
     }
 
     /** Porteurs d'un établissement (le gestionnaire peut déclarer à leur place). */

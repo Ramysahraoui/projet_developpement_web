@@ -47,6 +47,17 @@ abstract class Controller
         return is_string($_GET[$cle] ?? null) ? mb_scrub($_GET[$cle], 'UTF-8') : '';
     }
 
+    /** Règle commune à l'inscription et aux changements de mot de passe : message d'erreur, ou null si le mot de passe convient. */
+    protected function erreurMotDePasse(string $motDePasse): ?string
+    {
+        return match (true) {
+            mb_strlen($motDePasse) < 8 => t('8 caractères au moins'),
+            // bcrypt ne prend en compte que les 72 premiers octets : au-delà, la fin du mot de passe serait ignorée sans le dire
+            strlen($motDePasse) > 72 => t('72 caractères au plus'),
+            default => null,
+        };
+    }
+
     /** Page demandée d'une liste (bornée : un nombre démesuré ferait échouer la requête SQL). */
     protected function numeroPage(): int
     {

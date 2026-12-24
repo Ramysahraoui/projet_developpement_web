@@ -14,17 +14,27 @@ final class AdminController extends Controller
         (new UtilisateursVue((new Utilisateur())->lister(), (new Referentiel())->etablissements()))->afficher();
     }
 
-    /** L'administrateur ne peut ni changer son propre rôle ni archiver son propre compte : il pourrait perdre l'accès à l'administration. */
-    private function pasSoiMeme(array $u, string $id): void
+    /**
+     * Compte visé par une action. Refusés : son propre compte et le compte principal « admin », que personne ne doit pouvoir
+     * priver de l'administration, même un autre administrateur.
+     */
+    private function compteModifiable(array $u, string $id): array
     {
-        if ((int) $id !== $u['id']) return;
-        Session::flash('erreur', t('Vous ne pouvez pas modifier votre propre compte.'));
+        $cible = (new Utilisateur())->parId((int) $id);
+        $erreur = match (true) {
+            !$cible => t('Compte introuvable.'),
+            (int) $cible['id'] === $u['id'] => t('Vous ne pouvez pas modifier votre propre compte.'),
+            $cible['login'] === Utilisateur::PRINCIPAL => t('Le compte administrateur principal ne peut pas être modifié.'),
+            default => null,
+        };
+        if ($erreur === null) return $cible;
+        Session::flash('erreur', $erreur);
         $this->rediriger('/admin/utilisateurs');
     }
 
     public function role(string $id): void
     {
-        $this->pasSoiMeme($this->exigerRole('admin'), $id);
+        $this->compteModifiable($this->exigerRole('admin'), $id);
         $role = $this->post('role');
         $etab = (int) $this->post('etablissement_id') ?: null;
         if (!in_array($role, ['porteur', 'gestionnaire', 'ministere', 'admin'], true) || (in_array($role, ['porteur', 'gestionnaire'], true) && !isset((new Referentiel())->etablissements()[(int) $etab]))) {
@@ -38,7 +48,7 @@ final class AdminController extends Controller
 
     public function archiver(string $id): void
     {
-        $this->pasSoiMeme($this->exigerRole('admin'), $id);
+        $this->compteModifiable($this->exigerRole('admin'), $id);
         (new Utilisateur())->basculerArchive((int) $id);
         Session::flash('succes', t('Compte mis à jour.'));
         $this->rediriger('/admin/utilisateurs');
@@ -47,14 +57,10 @@ final class AdminController extends Controller
     /** Téléphone perdu ou changé : la clé est effacée, une nouvelle sera associée à la prochaine connexion. */
     public function reinitialiserDoubleFacteur(string $id): void
     {
-        $this->pasSoiMeme($this->exigerRole('admin'), $id);
-        $utilisateurs = new Utilisateur();
-        $cible = $utilisateurs->parId((int) $id);
-        if ($cible) {
-            $utilisateurs->reinitialiserDoubleFacteur((int) $id);
-            (new JournalConnexion())->noter('2fa_reinitialisee', $cible['login'], (int) $id);
-            Session::flash('succes', t('Double authentification réinitialisée : une nouvelle clé sera associée à la prochaine connexion.'));
-        }
+        $cible = $this->compteModifiable($this->exigerRole('admin'), $id);
+        (new Utilisateur())->reinitialiserDoubleFacteur((int) $id);
+        (new JournalConnexion())->noter('2fa_reinitialisee', $cible['login'], (int) $id);
+        Session::flash('succes', t('Double authentification réinitialisée : une nouvelle clé sera associée à la prochaine connexion.'));
         $this->rediriger('/admin/utilisateurs');
     }
 
