@@ -111,7 +111,7 @@ stockage/                documents des projets, photos de profil, emails de dém
 | Projets (§1, §2) | déclaration à n'importe quel stade, fiche, statuts et décisions, causes, partenaires, documents, commentaires, archivage, historique |
 | Établissement | validation des déclarations (activable ; un rejet exige un motif, que le porteur lit avant de corriger et de renvoyer), saisie pour un porteur, projets à accompagner |
 | Notifications | cloche de la barre du haut : déclarations à valider, validées ou rejetées, décisions, clôtures d'appel à 7 jours |
-| Annuaire des chercheurs | recherche par domaine, nom, laboratoire, établissement ou grade |
+| Annuaire des chercheurs | recherche par domaine, nom, laboratoire, établissement ou grade ; plusieurs mots se combinent |
 | Tableau national (§3) | recherche, filtres Ajax combinés, appels en cours d'abord, export CSV |
 | Tableau de bord (§4) | indicateurs, taux, pipeline, camembert, courbe, répartitions |
 | Échecs (§5) | causes, comparaisons, besoins, commentaires des évaluateurs |
@@ -192,7 +192,8 @@ et les tuiles OpenStreetMap, ce qui demande une connexion internet pendant la d�
 - Annuaire : un porteur n'y figure que s'il a indiqué un domaine de recherche. Tous les comptes connectés y voient nom, grade,
   laboratoire, établissement et email ; la photo et le profil complet gardent leurs droits.
 - Motif d'un rejet : lu par le porteur et son établissement, jamais par le ministère. Chacun ne reçoit que les notifications
-  des projets qu'il peut encore ouvrir (`Projet::perimetre`).
+  des projets qu'il peut encore ouvrir (`Projet::perimetre`). Si la clôture d'un appel est reportée, l'ancien rappel disparaît et
+  un nouveau part 7 jours avant la nouvelle date.
 - Un projet soumis est figé : ni ses informations ni ses partenaires ne changent. On peut encore y joindre un document (accusé,
   notification) et un avis d'évaluateur. Seul un projet déclaré alors qu'il était déjà soumis accepte encore ses partenaires.
 - La date de soumission doit tomber pendant l'ouverture de l'appel. Si le programme reporte sa clôture, l'administrateur la

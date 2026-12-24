@@ -2,6 +2,7 @@
 namespace App\Views\Pages;
 
 use App\Core\View;
+use App\Models\Profil;
 use App\Views\Composants;
 
 /** Mon profil : ce que la plateforme sait déjà (lecture seule) et ce que l'utilisateur complète (photo, grade…). */
@@ -62,7 +63,7 @@ final class ProfilVue extends View
       <?php if ($porteur): ?>
         <?= Composants::champ('select', 'grade', t('Grade'), $p['grade'], $grades, ['placeholder' => t('Choisir')]) ?>
         <?= Composants::champ('text', 'laboratoire', t('Laboratoire'), $p['laboratoire'], [], ['maxlength' => 150]) ?>
-        <div class="pleine-largeur"><?= Composants::champ('text', 'domaines', t('Domaines de recherche (séparés par des virgules)'), $p['domaines'], [], ['maxlength' => 255, 'placeholder' => t('ex. Hydrologie, Télédétection')]) ?>
+        <div class="pleine-largeur"><?= Composants::champ('text', 'domaines', t('Domaines de recherche (séparés par des virgules)'), $p['domaines'], [], ['maxlength' => Profil::DOMAINES_MAX, 'placeholder' => t('ex. Hydrologie, Télédétection')], $err('domaines')) ?>
           <p class="discret aide"><?= t('Avec au moins un domaine, vous figurez dans l\'annuaire des chercheurs : les utilisateurs connectés y voient votre nom, votre grade, votre laboratoire et votre email. Laissez vide pour ne pas y figurer.') ?></p></div>
         <?= Composants::champ('text', 'orcid', t('Identifiant ORCID'), $p['orcid'], [], ['placeholder' => '0000-0000-0000-0000', 'maxlength' => 19, 'dir' => 'ltr', 'pattern' => '\d{4}-\d{4}-\d{4}-\d{3}[\dXx]'], $err('orcid')) ?>
       <?php else: ?>

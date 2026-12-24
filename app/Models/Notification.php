@@ -60,12 +60,16 @@ final class Notification extends Model
         IF(n.type = 'rejetee', (SELECT h.description FROM historique_projet h WHERE h.projet_id = p.id AND h.action = 'rejet' AND h.cree_le <= n.cree_le
                                  ORDER BY h.id DESC LIMIT 1), NULL) AS motif";
 
-    /** Seulement les projets que l'utilisateur peut encore ouvrir : un gestionnaire qui change d'établissement ne voit plus les anciens. */
+    /**
+     * Seulement les projets que l'utilisateur peut encore ouvrir : un gestionnaire qui change d'établissement ne voit plus les anciens.
+     * Un rappel dont la date n'est plus celle de l'appel (clôture reportée, projet passé à un autre appel) annoncerait une fausse échéance.
+     */
     private function conditions(array $u): array
     {
         [$where, $params] = Projet::perimetre($u);
         return ["FROM notification n JOIN projet p ON p.id = n.projet_id JOIN etablissement e ON e.id = p.etablissement_id JOIN utilisateur u ON u.id = p.porteur_id
-                 WHERE n.utilisateur_id = ? AND $where", [$u['id'], ...$params]];
+                 LEFT JOIN appel a ON a.id = p.appel_id
+                 WHERE n.utilisateur_id = ? AND $where AND (n.type <> 'echeance' OR n.echeance = a.date_cloture)", [$u['id'], ...$params]];
     }
 
     /** @return array{0: array, 1: int} notifications de la page (les plus récentes d'abord), total */

@@ -768,4 +768,6 @@ return [
     ':n déclaration(s) en attente à :e, sans gestionnaire pour les valider : nommez-en un.' => ':n تصريح في الانتظار لدى :e دون مسيّر للمصادقة عليها: عيّن واحداً.',
     'Celles déjà en attente restent à traiter ci-dessous.' => 'التصريحات التي في الانتظار تبقى للمعالجة أدناه.',
     ':n déclaration(s) rejetée(s), en cours de correction par leur porteur' => ':n تصريح مرفوض، قيد التصحيح من طرف صاحبه',
+    'Trop de domaines : gardez les principaux (:n caractères au plus).' => 'مجالات كثيرة: احتفظ بأهمها (:n حرفاً على الأكثر).',
+    'Vous' => 'أنت',
 ];

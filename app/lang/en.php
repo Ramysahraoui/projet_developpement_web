@@ -768,4 +768,6 @@ return [
     ':n déclaration(s) en attente à :e, sans gestionnaire pour les valider : nommez-en un.' => ':n declaration(s) pending at :e, with no manager to validate them: appoint one.',
     'Celles déjà en attente restent à traiter ci-dessous.' => 'Those already pending still need to be handled below.',
     ':n déclaration(s) rejetée(s), en cours de correction par leur porteur' => ':n rejected declaration(s), being corrected by their project leader',
+    'Trop de domaines : gardez les principaux (:n caractères au plus).' => 'Too many fields: keep the main ones (:n characters at most).',
+    'Vous' => 'You',
 ];
